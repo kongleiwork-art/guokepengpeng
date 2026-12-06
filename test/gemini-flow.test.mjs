@@ -613,9 +613,10 @@ test('StepFun SSE、GPT 生图的材料验收、会话隔离和任务幂等', { 
   assert.equal(calls.review[0].reasoning_effort, 'low');
   assert.equal(calls.review[0].max_tokens, 3000);
   const [checklist, candidate, materialReferences] = calls.review[0].messages[1].content;
-  assert.match(checklist.text, /橡果（光帽）.*娃娃主体，1颗/);
+  assert.match(checklist.text, /橡果（光帽）.*娃娃主体/);
   assert.match(checklist.text, /云朵棉面料.*围巾或衣片/);
-  assert.match(checklist.text, /眼睛2枚、鼻子1枚/);
+  assert.match(checklist.text, /玩偶黑眼鼻（眼睛和鼻子）/);
+  assert.doesNotMatch(checklist.text, /6段|1片|1颗|眼睛2枚/);
   assert.equal(candidate.image_url.detail, 'low');
   assert.match(candidate.image_url.url, /^data:image\/jpeg;base64,/);
   const reviewImage = Buffer.from(candidate.image_url.url.split(',')[1], 'base64');

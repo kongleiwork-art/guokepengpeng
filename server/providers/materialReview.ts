@@ -1,7 +1,6 @@
 import { dollMaterialPart } from '../../src/lib/materialCategories.ts';
 import { MATERIAL_PACK_BY_ID, materialConstructionHint } from '../data/materialPack.ts';
 import { readMaterialArtwork, resolveLocalAssetFile } from '../utils/assetFiles.ts';
-import { getMaterialAmounts } from '../data/materialAmounts.ts';
 import type { MaterialRecord } from '../db.ts';
 import { requestVisionJson } from './stepfun.ts';
 
@@ -14,10 +13,8 @@ export async function verifyGeneratedMaterials(
   materials: MaterialRecord[],
   dollDesign?: string,
 ): Promise<void> {
-  const materialList = materials.map(({ id, label, category, visualHint, amounts }) => {
-    const quantities = (amounts ?? getMaterialAmounts(id))
-      .map(({ part, quantity, unit }) => `${part ?? ''}${quantity}${unit}`).join('、');
-    return `- ${label}（${dollMaterialPart({ id, category }, materials)}，${quantities}）。${visualHint}。${materialConstructionHint(id, dollDesign)}`;
+  const materialList = materials.map(({ id, label, category, visualHint }) => {
+    return `- ${label}（${dollMaterialPart({ id, category }, materials)}）。${visualHint}。${materialConstructionHint(id, dollDesign)}`;
   }).join('\n');
   let review: { matches?: unknown; unmatchedParts?: unknown };
   try {
@@ -40,11 +37,16 @@ export async function verifyGeneratedMaterials(
     const reference = await sharp({ create: { width: columns * tile, height: Math.ceil(materials.length / columns) * tile,
       channels: 3, background: '#ffffff' } }).composite(thumbnails).jpeg({ quality: 75 }).toBuffer();
     review = await requestVisionJson(
-      '你负责日系 Zakka 水彩彩铅风格果壳娃娃的成品材料验收。对照清单核对主角材质、布样配色、核心发饰与主要配饰是否准确落地，' +
-        '第一幅图是手绘成品娃娃（应呈现图鉴同款日系 Zakka 水彩＋彩铅手绘质感，不要求照搬参考图的黑粗卡通轮廓线），第二幅是清单实材参考图册，按清单顺序从左至右逐行排列。' +
-        '允许且鼓励保持工坊图鉴娃娃的基础手工作品骨架（浅木色小圆脸、基础手缝衣边或微卷花边、垂坠麻绳小脚、淡腮红与雀斑、水彩彩铅纸纹质感），勿将娃娃基础小脸、手缝边或小脚判为“多余部件”。' +
-        '逐项严查：是否缺失关键选定果壳/发饰/布料、是否用错布样花色（素色布与印花布须准确区分）、是否出现粗黑卡通贴纸描边、是否在天然壳斗上额外长出毛线线圈、或出现清单外多余手持道具/背景摆件；忽略部分参考图中偶现的非本类杂物（如参考图里的泰迪熊、连衣裙、娃娃头、苔藓小屋或蘑菇）。' +
-        '只返回 JSON，含 matches（布尔值）和 unmatchedParts（最多三条简短问题，无问题返回空数组）。',
+      '你负责日系 Zakka 水彩彩铅风格果壳娃娃的成品材料验收（仅核对核心材质与主风格）。第一幅图是手绘成品娃娃，第二幅是清单实材参考图册（按清单顺序从左至右逐行排列）。' +
+        '只核对核心大问题（仅以下情况才判 matches=false）：' +
+        '1) 完全缺失核心选定的果壳/果实主体或完全未见选定的核心发丝/布料；' +
+        '2) 布样主色或花纹明显用错（如明确指定纯色素布却画成大花印花布，或色系完全南辕北辙）；' +
+        '3) 明显变成粗黑卡通贴纸描边或大面积非水彩彩铅画风；' +
+        '4) 画面中出现清单外的大件手持道具、多余小动物、背景摆件或文字水印。' +
+        '重要放行原则：' +
+        '- 切勿数具体段数、根数或片数：毛线/发丝自然聚成蓬松卷发团即可通过；果壳做帽檐或身躯轮廓符合图鉴造型即可，不要纠结“多一片还是少几段”。' +
+        '- 允许并保留工坊图鉴娃娃的经典手作细节（浅木色小圆脸、淡腮红与雀斑、手缝明线与蕾丝衣边、小木扣、领口或帽檐细麻绳结/小蝴蝶结、垂坠麻绳小脚），勿将这些基础收口与服化小配件判为多余部件；也忽略实材参考图中偶现的非本类杂物（如泰迪熊、连衣裙、娃娃头、苔藓小屋或蘑菇）。' +
+        '只返回 JSON，含 matches（布尔值）和 unmatchedParts（若 matches=true 必须返回空数组 []；若 matches=false 列出最多三条简短关键缺陷）。',
       [
         { type: 'text', text: materialList },
         { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${preview.toString('base64')}`, detail: 'low' } },
