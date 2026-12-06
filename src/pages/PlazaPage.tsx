@@ -32,6 +32,7 @@ import { haptic } from '../lib/haptics';
 
 type CodexMode = 'materials' | 'personas';
 type GroupFilter = 'ALL' | 'NF' | 'NT' | 'SJ' | 'SP';
+type MaterialArtMode = 'color' | 'lineart';
 
 const trialActionClass = 'inline-flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-medium btn-paper-soft whitespace-nowrap';
 
@@ -143,7 +144,7 @@ function MaterialStatusStamp({ item }: { item: MaterialCatalogItem }) {
   if (item.status === 'pending') {
     return (
       <span className="scrapbook-stamp shrink-0 font-mono !text-[#8C5B32] !border-[#CFA87E] !bg-[#FAF0E2]">
-        外观待核
+        {item.statusLabel || '图稿待核'}
       </span>
     );
   }
@@ -154,7 +155,7 @@ function MaterialStatusStamp({ item }: { item: MaterialCatalogItem }) {
       </span>
     );
   }
-  return <span className="scrapbook-stamp shrink-0 font-mono">{item.subcategory}</span>;
+  return <span className="scrapbook-stamp shrink-0 font-mono">{item.statusLabel || item.subcategory}</span>;
 }
 
 export function PlazaPage() {
@@ -166,6 +167,7 @@ export function PlazaPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [hidePending, setHidePending] = useState(false);
+  const [materialArtMode, setMaterialArtMode] = useState<MaterialArtMode>('color');
   const [activeMaterialCode, setActiveMaterialCode] = useState<string | null>(null);
 
   // Persona codex state
@@ -211,7 +213,7 @@ export function PlazaPage() {
     setSearchParams(next, { replace: true });
   };
 
-  // Filtered 173 materials
+  // Filtered 57 materials
   const filteredMaterials = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return MATERIAL_CATALOG_ITEMS.filter((item) => {
@@ -221,8 +223,11 @@ export function PlazaPage() {
       return (
         item.code.toLowerCase().includes(q) ||
         item.name.toLowerCase().includes(q) ||
+        (item.oldName ? item.oldName.toLowerCase().includes(q) : false) ||
         item.categoryName.toLowerCase().includes(q) ||
         item.subcategory.toLowerCase().includes(q) ||
+        item.partUsage.toLowerCase().includes(q) ||
+        item.storageSlot.toLowerCase().includes(q) ||
         item.usage.toLowerCase().includes(q)
       );
     });
@@ -294,7 +299,7 @@ export function PlazaPage() {
           <div className="flex items-center gap-2 text-[11px] font-atelier-num italic tracking-[0.08em] text-[#D5E2D4]">
             <span>
               {codexMode === 'materials'
-                ? 'Botanical Craft Specimen Index · 173 Materials'
+                ? 'Botanical Craft Specimen Index · 57 Materials · Color & Lineart'
                 : 'Botanical Persona Index · 16 Types'}
             </span>
           </div>
@@ -305,7 +310,7 @@ export function PlazaPage() {
             {codexMode === 'materials'
               ? activeCategoryObj
                 ? `${activeCategoryObj.name} · ${activeCategoryObj.description}`
-                : '收录 11 大类共 173 份天然果壳、种子、布料与工坊配件标本 · 轻点卡片可放大查看细节与参考用途。'
+                : '收录 6 大类共 57 款现场在库实材（支持彩色图与黑白线稿切换、部位用途与收纳架格位）· 轻点卡片可放大查看。'
               : `${activeGroupInfo.subtitle} · 每个角色都可以先试聊，也可以用来定制娃娃。`}
           </p>
         </div>
@@ -399,7 +404,7 @@ export function PlazaPage() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="搜编号（如 M02-024）、材料名或用途…"
+                placeholder="搜编号（如 A09、M13）、材料名、部位或格位…"
                 aria-label="搜索材料图鉴"
                 className="w-full pl-8 pr-8 py-2 text-xs bg-white/8 border border-[#DFD7C8]/28 rounded-[8px] text-[#F8F4EC] placeholder:text-[#D5E2D4] focus:outline-none focus:bg-white/12 focus:border-[#F6F0E3]/60 transition-colors"
               />
@@ -415,7 +420,37 @@ export function PlazaPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-between sm:justify-end gap-2.5">
+            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+              <div
+                role="group"
+                aria-label="图鉴视觉切换"
+                className="inline-flex rounded-[7px] bg-white/8 border border-[#DFD7C8]/28 p-0.5 shrink-0"
+              >
+                {(
+                  [
+                    { key: 'color' as const, label: '彩色图' },
+                    { key: 'lineart' as const, label: '黑白线稿' },
+                  ] as const
+                ).map((modeOpt) => {
+                  const active = materialArtMode === modeOpt.key;
+                  return (
+                    <button
+                      key={modeOpt.key}
+                      type="button"
+                      onClick={() => {
+                        haptic('selection');
+                        setMaterialArtMode(modeOpt.key);
+                      }}
+                      className={`px-2.5 py-1 rounded-[5px] text-xs font-medium transition-colors whitespace-nowrap ${
+                        active ? 'bg-[#F6F0E3] text-[#2F251D] shadow-xs' : 'text-[#E8F0E5] hover:text-white'
+                      }`}
+                    >
+                      {modeOpt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
@@ -434,7 +469,7 @@ export function PlazaPage() {
               </button>
 
               <span className="text-xs font-mono tabular-nums text-[#E0EAE0] whitespace-nowrap">
-                当前 {filteredMaterials.length} 张
+                当前 {filteredMaterials.length} 款
               </span>
             </div>
           </div>
@@ -478,7 +513,7 @@ export function PlazaPage() {
                   >
                     <div className="relative aspect-square w-full overflow-hidden rounded-[5px] bg-[#FAF7F1] border border-[#E7DEC9]">
                       <SafeImage
-                        src={item.imageUrl}
+                        src={materialArtMode === 'lineart' ? item.lineartUrl : item.imageUrl}
                         alt={`${item.code} ${item.name}`}
                         loading="lazy"
                         className={
@@ -752,18 +787,44 @@ export function PlazaPage() {
               </div>
             </div>
 
-            {/* Native-Capped Specimen Photo Frame */}
-            <div className="bg-[#FAF7F1] rounded-[8px] border border-[#E5DAC4] p-3 flex items-center justify-center min-h-[200px]">
+            {/* Native-Capped Specimen Photo Frame + Color/Lineart Toggle */}
+            <div className="bg-[#FAF7F1] rounded-[8px] border border-[#E5DAC4] p-3 flex flex-col items-center justify-center gap-2.5 min-h-[200px]">
               <div
                 style={{ width: '100%', maxWidth: `${Math.min(activeMaterial.width, 400)}px` }}
                 className="flex items-center justify-center"
               >
                 <SafeImage
-                  src={activeMaterial.imageUrl}
-                  alt={`${activeMaterial.code} ${activeMaterial.name}`}
-                  className="max-h-[340px] w-full h-auto object-contain rounded-[4px]"
+                  src={materialArtMode === 'lineart' ? activeMaterial.lineartUrl : activeMaterial.imageUrl}
+                  alt={`${activeMaterial.code} ${activeMaterial.name} (${materialArtMode === 'lineart' ? '线稿' : '彩色'})`}
+                  className="max-h-[320px] w-full h-auto object-contain rounded-[4px]"
                   fallbackTitle={activeMaterial.name}
                 />
+              </div>
+
+              <div className="inline-flex rounded-[7px] border border-[#DCD0BA] bg-[#F1EADE] p-0.5">
+                {(
+                  [
+                    { key: 'color' as const, label: '彩色参考图' },
+                    { key: 'lineart' as const, label: '黑白线稿版' },
+                  ] as const
+                ).map((modeOpt) => {
+                  const active = materialArtMode === modeOpt.key;
+                  return (
+                    <button
+                      key={modeOpt.key}
+                      type="button"
+                      onClick={() => {
+                        haptic('selection');
+                        setMaterialArtMode(modeOpt.key);
+                      }}
+                      className={`px-3 py-1 rounded-[5px] text-xs font-medium transition-colors ${
+                        active ? 'bg-white text-[#2F251D] shadow-xs' : 'text-[#6B5A4C] hover:text-[#2F251D]'
+                      }`}
+                    >
+                      {modeOpt.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -798,8 +859,11 @@ export function PlazaPage() {
                 </div>
               </div>
 
-              <div className="rounded-[8px] border border-[#E2D6C3] bg-[#FBF7EE] p-3 space-y-1.5">
-                <div className="text-[11px] font-medium tracking-wide text-[#7D6C5F]">参考用途</div>
+              <div className="rounded-[8px] border border-[#E2D6C3] bg-[#FBF7EE] p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-[#7D6C5F]">
+                  <span>建议部位：{activeMaterial.partUsage}</span>
+                  <span className="font-mono text-[#5B4B3E]">格位：{activeMaterial.storageSlot}</span>
+                </div>
                 <p className="text-sm text-[#342920] leading-relaxed">{activeMaterial.usage}</p>
               </div>
 

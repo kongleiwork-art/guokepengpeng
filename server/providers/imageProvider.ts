@@ -66,12 +66,13 @@ export function buildDollImagePrompt(input: ImageGenerateInput, materialImageLab
   if (input.useExactMaterialReferences) {
     const previousMismatch = input.previousMaterialMismatch?.trim().slice(0, 180);
     return [
-      'Create one small, visibly hand-assembled craft doll on a clean white studio background.',
+      'Create a hand-painted Japanese zakka storybook watercolor and colored-pencil illustration of one adorable miniature handmade nut-shell and fabric craft doll centered on a pure clean white studio paper background.',
+      'Visual & rendering style (match the workshop 16-MBTI zakka doll codex): delicate translucent watercolor washes, fine colored-pencil stitch and grain lines, warm matte natural nut-shell surfaces, soft fluffy wool and hand-stitched linen/gauze clothing, gentle coral-peach rosy cheeks and subtle freckles when face parts are present, soft grounded watercolor shadow beneath the doll, pure white background, single centered full-body doll, zero text, zero letters, zero watermark.',
+      'IMPORTANT — Reference Sheet Translation: Each numbered input image is a flat black-outlined material reference sheet showing shape, color, and material type ONLY. Re-render every selected material into the soft Japanese zakka watercolor and colored-pencil handmade doll style—NEVER copy thick black cartoon outlines or sticker borders from the reference sheets. If a reference sheet shows multiple variants or stray unrelated objects (such as a teddy bear, mannequin head, dress outline, miniature house, or mushrooms), ignore those unrelated objects and render ONLY the named material itself.',
       'The material list below is exhaustive. Use every selected material and add no other visible parts, props, paint, fabrics, or accessories. Leave out a feature if there is no selected material for it.',
-      'Each input image is an approved material from the list. Preserve its shape, texture, and palette. Use one of the shown variants if a reference shows several.',
-      'Show the actual cut and assembled pieces as a straight-on craft photograph. A shell cap must keep its dry botanical surface. Individual cuts of cord must be countable. Use the exact chosen fabric swatch, including its plain or patterned finish.',
-      'A limbless or faceless craft ornament is valid. Keep the shell body directly on the surface when no limb part is listed. Omit eyes, a mouth, limbs, footwear, straps, and hardware unless the materials and listed uses support them.',
-      `The doll’s character is ${input.personaMbti} (${input.personaName}). Express this through arrangement and pose within the allowed parts.`,
+      'Keep construction feasible for hand assembly: a shell cap must keep its dry botanical surface, individual cuts of cord must be countable, and fabric parts must use the exact chosen fabric swatch (plain solid color vs patterned print).',
+      'A limbless or faceless craft ornament is valid when no limb or eye part is listed. Omit eyes, a mouth, limbs, footwear, straps, and hardware unless the materials and listed uses support them.',
+      `The doll’s character is ${input.personaMbti} (${input.personaName}). Express this personality through its endearing zakka doll posture, tilt, and arrangement within the allowed parts.`,
       ...input.selectedMaterials.map((material, index) => {
         const amounts = (material.amounts ?? getMaterialAmounts(material.id)).map(formatMaterialAmount).join('。');
         return `Input image ${index + 1}: ${material.label} (${material.material}). Part: ${dollMaterialPart(material, input.selectedMaterials)}. Details: ${material.visualHint}. ${materialConstructionHint(material.id, input.dollDesign)} Preparation for one doll: ${amounts}`;
@@ -80,7 +81,7 @@ export function buildDollImagePrompt(input: ImageGenerateInput, materialImageLab
       previousMismatch
         ? `Previous material review identified defects in a rejected image: ${JSON.stringify(previousMismatch)}. Correct those visible defects with the numbered material references and quantities above. The review is a list of errors to fix. Use the original material list for every visible part.`
         : '',
-      'Keep the assembly feasible for hand craft. Show the whole doll and its material textures with gentle studio light. No text, graphic overlays, or watermark.',
+      'Show the whole handmade doll cleanly centered on pure white with delicate zakka watercolor-and-pencil craft texture. No text, graphic overlays, or watermark.',
     ].filter(Boolean).join('\n');
   }
 
@@ -106,7 +107,7 @@ export function buildDollImagePrompt(input: ImageGenerateInput, materialImageLab
     'Selected Real Craft Workshop Materials to Render Faithfully:',
     matLines,
     ...(materialImageLabels.length ? [
-      'Input image 1 is the portrait. Use the following material illustrations for the shape, proportions, colors and texture of the selected miniature components. If a swatch shows variants, use one appropriate variant on the doll.',
+      'Input image 1 is the portrait. The following material reference sheets show shape, color, and material type only—re-render them into the soft Japanese zakka watercolor and colored-pencil handmade style without copying black cartoon outlines or unrelated stray objects:',
       ...materialImageLabels.map((label, index) => `Input image ${index + 2}: ${label}`),
     ] : []),
     strictRules,

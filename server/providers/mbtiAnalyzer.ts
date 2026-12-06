@@ -10,7 +10,7 @@ export type { MbtiQuizAnswers } from '../../src/lib/types.ts';
 
 const PHOTO_STYLES = {
   natural: { label: '自然', personas: ['ISFP', 'ISTP', 'ESTP'], materials: ['kit_capped_acorn', 'kit_green_gauze', 'kit_hemp_twine'] },
-  soft: { label: '柔和', personas: ['INFP', 'ISFJ', 'INFJ'], materials: ['kit_walnut', 'kit_cloud_cotton', 'kit_teddy_wool'] },
+  soft: { label: '柔和', personas: ['INFP', 'ISFJ', 'INFJ'], materials: ['kit_pear_shell', 'kit_cloud_cotton', 'kit_teddy_wool'] },
   playful: { label: '俏皮', personas: ['ENFP', 'ESFP', 'ENTP'], materials: ['kit_capped_acorn', 'kit_cloud_cotton', 'kit_color_check_bows'] },
   simple: { label: '利落', personas: ['INTJ', 'ISTJ', 'INTP'], materials: ['kit_panji', 'kit_fabric_pieces', 'kit_coconut_buttons'] },
   elegant: { label: '精致', personas: ['ENFJ', 'ESFJ', 'INFJ'], materials: ['kit_pala', 'kit_satin_gradient', 'kit_micro_shells'] },

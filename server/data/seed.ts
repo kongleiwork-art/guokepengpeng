@@ -1,5 +1,6 @@
 import type { FallbackTemplate, MaterialRecord } from '../../src/lib/types.ts';
 import { MATERIAL_PACK, MATERIAL_PACK_BY_ID } from './materialPack.ts';
+import { MBTI_PROMPTS_V5 } from './mbtiPromptsV5.ts';
 
 export type { MaterialCategory } from '../../src/lib/types.ts';
 
@@ -26,14 +27,14 @@ const featured = new Set(['ENFP', 'INTJ', 'INFP', 'ESTP']);
 const personaDetails: Record<string, { cognitiveAxis: string; recommendedMaterials: string[] }> = {
   ENFP: { cognitiveAxis: 'Ne–Fi', recommendedMaterials: ['kit_capped_acorn', 'kit_cloud_cotton', 'kit_color_check_bows', 'kit_toy_eyes_nose'] },
   INTJ: { cognitiveAxis: 'Ni–Te', recommendedMaterials: ['kit_panji', 'kit_fabric_pieces', 'kit_coconut_buttons', 'kit_toy_eyes_nose'] },
-  INFP: { cognitiveAxis: 'Fi–Ne', recommendedMaterials: ['kit_walnut', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_toy_eyes_nose'] },
+  INFP: { cognitiveAxis: 'Fi–Ne', recommendedMaterials: ['kit_pear_shell', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_toy_eyes_nose'] },
   ESTP: { cognitiveAxis: 'Se–Ti', recommendedMaterials: ['kit_football_acorn', 'kit_fabric_pieces', 'kit_suede_cord', 'kit_toy_eyes_nose'] },
   INTP: { cognitiveAxis: 'Ti–Ne', recommendedMaterials: ['kit_half_bowl', 'kit_fabric_pieces', 'kit_resin_glasses', 'kit_toy_eyes_nose'] },
   ENTJ: { cognitiveAxis: 'Te–Ni', recommendedMaterials: ['kit_water_bell', 'kit_fabric_pieces', 'kit_waxed_cord', 'kit_toy_eyes_nose'] },
   ENTP: { cognitiveAxis: 'Ne–Ti', recommendedMaterials: ['kit_peace_bean', 'kit_fabric_scraps', 'kit_check_bows', 'kit_toy_eyes_nose'] },
   INFJ: { cognitiveAxis: 'Ni–Fe', recommendedMaterials: ['kit_plant_bowl', 'kit_green_gauze', 'kit_hemp_twine', 'kit_toy_eyes_nose'] },
   ENFJ: { cognitiveAxis: 'Fe–Ni', recommendedMaterials: ['kit_pala', 'kit_satin_gradient', 'kit_warm_bows', 'kit_toy_eyes_nose'] },
-  ISTJ: { cognitiveAxis: 'Si–Te', recommendedMaterials: ['kit_double_pod', 'kit_fabric_pieces', 'kit_coconut_buttons', 'kit_toy_eyes_nose'] },
+  ISTJ: { cognitiveAxis: 'Si–Te', recommendedMaterials: ['kit_large_pod', 'kit_fabric_pieces', 'kit_coconut_buttons', 'kit_toy_eyes_nose'] },
   ISFJ: { cognitiveAxis: 'Si–Fe', recommendedMaterials: ['kit_doll_blank', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_toy_eyes_nose'] },
   ESTJ: { cognitiveAxis: 'Te–Si', recommendedMaterials: ['kit_panji', 'kit_fabric_pieces', 'kit_waxed_cord', 'kit_toy_eyes_nose'] },
   ESFJ: { cognitiveAxis: 'Fe–Si', recommendedMaterials: ['kit_five_eye_fruit', 'kit_fabric_scraps', 'kit_mini_bows', 'kit_toy_eyes_nose'] },
@@ -61,15 +62,21 @@ const personaImageUrls: Record<string, string> = {
   ESFP: '/assets/personas/zakka_esfp.jpg',
 };
 
-export const PERSONA_SEEDS = characters.map(([mbti, name, tagline, prompt, openingLine]) => {
+export const PERSONA_SEEDS = characters.map(([mbti, name, tagline, _legacyPrompt, _legacyOpeningLine]) => {
   const details = personaDetails[mbti];
+  const v5 = MBTI_PROMPTS_V5[mbti];
+  if (!v5) {
+    throw new Error(`Missing MBTI v5.0 prompt definition for ${mbti}`);
+  }
   const materialHint = details.recommendedMaterials.map(id => MATERIAL_PACK_BY_ID.get(id)!.label).join('、');
   return {
-    id: 'persona_' + mbti.toLowerCase(), mbti, name, tagline, materialHint, prompt, openingLine,
+    id: 'persona_' + mbti.toLowerCase(), mbti, name, tagline, materialHint,
+    prompt: v5.prompt,
+    openingLine: v5.openingLine,
     imageUrl: personaImageUrls[mbti] ?? '',
     featured: Number(featured.has(mbti)),
     mbtiGroup: mbti[1] === 'N' ? mbti.slice(1, 3) : 'S' + mbti[3],
-    speechStyle: prompt,
+    speechStyle: v5.speechStyle,
     visualTrait: materialHint,
     ...details,
   };

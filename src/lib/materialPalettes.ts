@@ -74,7 +74,7 @@ export const CRAFT_PALETTE_PRESETS: CraftPalettePreset[] = [
     name: '奶油甜暖',
     colors: ['#E9D8BE', '#C9896B'],
     swatchKey: 'cream',
-    materialIds: ['kit_walnut', 'kit_cloud_cotton', 'kit_teddy_wig', 'kit_warm_bows', 'kit_toy_eyes_nose'],
+    materialIds: ['kit_pear_shell', 'kit_cloud_cotton', 'kit_teddy_wig', 'kit_warm_bows', 'kit_toy_eyes_nose'],
   },
   {
     key: 'denim',

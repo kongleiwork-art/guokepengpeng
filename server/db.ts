@@ -11,7 +11,7 @@ import {
   PERSONA_SEEDS,
   type MaterialCategory,
 } from './data/seed.ts';
-import { MATERIAL_PACK, MATERIAL_PACK_BY_ID } from './data/materialPack.ts';
+import { MATERIAL_PACK, MATERIAL_PACK_BY_ID, RETIRED_MATERIAL_IDS } from './data/materialPack.ts';
 import { getMaterialAmounts } from './data/materialAmounts.ts';
 import { LEGACY_SHARED_VISITOR_KEY } from '../src/lib/visitorKey.ts';
 import type { MaterialAmount } from '../src/lib/types.ts';
@@ -51,7 +51,7 @@ async function ensureColumnExists(table: string, column: string, definition: str
 }
 
 let initialization: ReturnType<typeof initialize> | undefined;
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 9;
 
 export function initDatabase() {
   initialization ??= initialize().catch((error) => {
@@ -118,6 +118,52 @@ async function initialize(): Promise<{ recoveredRunningVersions: number; recover
           PRIMARY KEY (doll_id, visit_day)
         );
       `);
+    }
+    if (version < 8) {
+      const promptRows = PERSONA_SEEDS.map(() => '(?, ?, ?, ?)').join(', ');
+      await db.prepare(`
+        WITH v5(id, prompt, speech_style, opening_line) AS (VALUES ${promptRows})
+        UPDATE personas
+        SET prompt = v5.prompt,
+            speech_style = v5.speech_style,
+            opening_line = v5.opening_line
+        FROM v5
+        WHERE v5.id = personas.id
+      `).run(...PERSONA_SEEDS.flatMap(p => [p.id, p.prompt, p.speechStyle, p.openingLine]));
+    }
+    if (version < 9) {
+      const now = new Date().toISOString();
+      const matRows = MATERIAL_PACK.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+      await db.prepare(`
+        INSERT INTO materials (id, label, category, material, visual_hint, in_stock, sort_order, created_at, updated_at)
+        VALUES ${matRows}
+        ON CONFLICT(id) DO UPDATE SET
+          label = excluded.label,
+          category = excluded.category,
+          material = excluded.material,
+          visual_hint = excluded.visual_hint,
+          sort_order = excluded.sort_order,
+          updated_at = excluded.updated_at
+      `).run(...MATERIAL_PACK.flatMap(item => [
+        item.id, item.label, item.category, item.material, item.visualHint,
+        Number(item.inStock), item.sortOrder, now, now,
+      ]));
+
+      const retiredPlaceholders = RETIRED_MATERIAL_IDS.map(() => '?').join(', ');
+      await db.prepare(
+        `UPDATE materials SET in_stock = 0, updated_at = ? WHERE id IN (${retiredPlaceholders})`,
+      ).run(now, ...RETIRED_MATERIAL_IDS);
+
+      const personaRows = PERSONA_SEEDS.map(() => '(?, ?, ?, ?)').join(', ');
+      await db.prepare(`
+        WITH sync(id, hint, visual_trait, materials) AS (VALUES ${personaRows})
+        UPDATE personas
+        SET material_hint = sync.hint,
+            visual_trait = sync.visual_trait,
+            recommended_materials = sync.materials
+        FROM sync
+        WHERE sync.id = personas.id
+      `).run(...PERSONA_SEEDS.flatMap(p => [p.id, p.materialHint, p.visualTrait, JSON.stringify(p.recommendedMaterials)]));
     }
     await db.prepare(
       "INSERT INTO app_settings (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",

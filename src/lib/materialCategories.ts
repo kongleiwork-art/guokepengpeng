@@ -21,8 +21,38 @@ const PART_BY_CATEGORY: Record<MaterialCategory, string> = {
 };
 
 const PART_BY_MATERIAL: Record<string, string> = {
-  kit_capped_acorn: '头部',
+  kit_pear_shell: '主体（身体）',
+  kit_large_pod: '主体（身体）',
+  kit_peace_bean: '主体（身体）',
+  kit_doll_blank: '头部或身体',
+  kit_panji: '头部或身体',
+  kit_water_bell: '头部或身体',
+  kit_egg_shell: '头部或身体',
+  kit_pala: '头部或身体',
+  kit_half_bowl: '头部或帽子',
+  kit_plant_bowl: '头部或帽子',
+  kit_capped_acorn: '头部或身体',
+  kit_football_acorn: '头部或身体',
   kit_walnut: '身体',
+  kit_ring_cup: '帽子或脚丫',
+  kit_five_eye_fruit: '手脚部件',
+  kit_soap_bean: '手脚部件',
+  kit_mini_acorn: '手脚部件',
+  kit_rangoon_creeper: '手脚或装饰',
+  kit_soap_pod: '手脚部件',
+  kit_red_sword_bean: '手脚部件',
+  kit_cross_fruit: '装饰或鼻尖',
+  kit_eucalyptus: '帽子或装饰',
+  kit_mini_pumpkin: '帽子或装饰',
+  kit_citrus: '自然装饰',
+  kit_camphor_slice: '帽檐或底座',
+  kit_wood_vine_slice: '帽檐或装饰',
+  kit_tie_dye_wood_slice: '花帽或裙摆点缀',
+  kit_teddy_wig: '卷曲头发',
+  kit_teddy_wool: '蓬松卷发',
+  kit_mixed_yarn: '混色发丝',
+  kit_mohair_silk: '柔软发丝',
+  kit_organza_mesh: '薄纱衣片',
   kit_cloud_cotton: '围巾或衣片',
   kit_green_gauze: '单层围布',
   kit_satin_gradient: '单层围布',
@@ -35,9 +65,10 @@ const PART_BY_MATERIAL: Record<string, string> = {
   kit_resin_eyes: '眼睛',
   kit_resin_glasses: '眼镜',
   kit_coconut_buttons: '纽扣',
-  kit_animal_buttons: '纽扣',
+  kit_animal_buttons: '纽扣或木片装饰',
   kit_screw_eyes: '挂环',
-  kit_camphor_slice: '底座',
+  kit_leaf_vine: '藤蔓装饰',
+  kit_moss_mat: '苔藓点缀',
 };
 
 export function materialPart(id: string, category: MaterialCategory = 'hardware_charm'): string {
@@ -45,7 +76,11 @@ export function materialPart(id: string, category: MaterialCategory = 'hardware_
 }
 
 export function isDollBodyMaterial(material: Pick<AccessoryOption, 'id' | 'category'>): boolean {
-  return material.id !== 'kit_camphor_slice' && (material.category === 'nut_body' || material.category === 'fruit_body');
+  return (
+    material.id !== 'kit_camphor_slice' &&
+    material.id !== 'kit_wood_vine_slice' &&
+    (material.category === 'nut_body' || material.category === 'fruit_body')
+  );
 }
 
 export function recommendedMaterialIds(

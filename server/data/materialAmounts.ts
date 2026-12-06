@@ -28,6 +28,7 @@ const amountsById: Record<string, MaterialAmount[]> = {
   kit_panji: [pick('片', 4.5)],
   kit_plant_bowl: [pick('片', 5, 'diameter')],
   kit_walnut: [pick('瓣', 3.5)],
+  kit_pear_shell: [pick('颗', 5, 'height')],
   kit_large_pod: [pick('片', 6)],
   kit_double_pod: [pick('片', 4)],
 
@@ -46,6 +47,8 @@ const amountsById: Record<string, MaterialAmount[]> = {
   kit_mini_pumpkin: [pick('个', 4, 'width')],
   kit_mini_acorn: [pick('颗', 1.5, 'height')],
   kit_camphor_slice: [pick('片', 5, 'diameter')],
+  kit_wood_vine_slice: [pick('片', 4, 'diameter')],
+  kit_red_sword_bean: [pick('颗', 3)],
 
   kit_mixed_yarn: [cutLine(5, 6)],
   kit_teddy_wig: [pick('顶', 3, 'width')],
@@ -77,6 +80,7 @@ const amountsById: Record<string, MaterialAmount[]> = {
   kit_waxed_cord: [cutLine(12)],
   kit_suede_cord: [cutLine(12)],
   kit_hemp_twine: [cutLine(6, 2)],
+  kit_tie_dye_wood_slice: [pick('片', 2.5, 'width')],
 
   hat_gingham: [pick('顶', 3, 'width')],
   bell_copper: [pick('枚', 0.8, 'diameter')],

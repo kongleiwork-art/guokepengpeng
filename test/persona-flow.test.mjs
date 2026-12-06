@@ -6,6 +6,9 @@ import { readMaterialArtwork } from '../server/utils/assetFiles.ts';
 import { SCENARIO_QUESTIONS, FOLLOW_UP_QUESTIONS } from '../server/data/mbtiQuestions.ts';
 import { runMbtiGuideTurn } from '../server/providers/mbtiGuideEngine.ts';
 import { PERSONA_SEEDS } from '../server/data/seed.ts';
+import { buildSystemPrompt } from '../server/providers/chatProvider.ts';
+import { buildDollImagePrompt } from '../server/providers/imageProvider.ts';
+import { MATERIAL_CATALOG_CATEGORIES, MATERIAL_CATALOG_ITEMS } from '../src/data/materialCatalog.ts';
 import { MATERIAL_PACK, materialConstructionHint } from '../server/data/materialPack.ts';
 import { composePhotoMaterials, recommendedMaterialIds } from '../src/lib/materialCategories.ts';
 import { getMaterialAmounts } from '../server/data/materialAmounts.ts';
@@ -56,12 +59,12 @@ test('照片配色和选定角色使用同一份在库材料与部件表', () =>
   const role = PERSONA_SEEDS.find(item => item.mbti === 'ISTJ');
   const plan = composePhotoMaterials(role.recommendedMaterials, 'kit_green_gauze', MATERIAL_PACK, '浅苔绿');
   assert.match(plan.dollDesign, /绿色古风纱布选浅苔绿/);
-  assert.match(materialConstructionHint('kit_fabric_pieces', '大块布头选酒红色。'), /纯色酒红色/);
+  assert.match(materialConstructionHint('kit_fabric_pieces', '论斤大布头选酒红色。'), /纯色酒红色/);
   assert.match(materialConstructionHint('kit_hemp_twine'), /两段独立麻绳/);
-  assert.deepEqual(plan.suggestedMaterialIds, ['kit_double_pod', 'kit_green_gauze', 'kit_coconut_buttons', 'kit_toy_eyes_nose']);
+  assert.deepEqual(plan.suggestedMaterialIds, ['kit_large_pod', 'kit_green_gauze', 'kit_coconut_buttons', 'kit_toy_eyes_nose']);
   assert.deepEqual(plan.materialPlan.map(item => item.id), plan.suggestedMaterialIds);
   for (const material of plan.materialPlan) assert.ok(plan.dollDesign.includes(material.label));
-  const limited = MATERIAL_PACK.filter(item => !['kit_double_pod', 'kit_coconut_buttons', 'kit_fabric_pieces'].includes(item.id));
+  const limited = MATERIAL_PACK.filter(item => !['kit_large_pod', 'kit_coconut_buttons', 'kit_fabric_pieces'].includes(item.id));
   assert.deepEqual(recommendedMaterialIds(role.recommendedMaterials, limited),
     ['kit_capped_acorn', 'kit_cloud_cotton', 'kit_hemp_twine', 'kit_toy_eyes_nose']);
 });
@@ -96,7 +99,7 @@ test('指定色样时发送材料包里的那一块布，保留原版多色图�
   const full = await readMaterialArtwork('kit_fabric_pieces', file);
   assert.equal((await sharp(full).metadata()).width, 480);
   for (const color of ['酒红色', '深灰色', '藏蓝色', '米白色', '蓝黄印花']) {
-    const crop = await readMaterialArtwork('kit_fabric_pieces', file, '大块布头选' + color + '。');
+    const crop = await readMaterialArtwork('kit_fabric_pieces', file, '论斤大布头选' + color + '。');
     const info = await sharp(crop).metadata();
     assert.ok(info.width < 240 && info.height < 150);
     assert.equal(info.format, 'webp');
@@ -109,4 +112,65 @@ test('指定色样时发送材料包里的那一块布，保留原版多色图�
       }
     }
   }
+});
+
+test('16 型人格均使用飞书 v5.0 完整 Prompt 且公开风格字段不泄露内部提示词', () => {
+  assert.equal(PERSONA_SEEDS.length, 16);
+  for (const p of PERSONA_SEEDS) {
+    assert.match(p.prompt, new RegExp(`你的性格是 ${p.mbti}。`));
+    assert.ok(p.prompt.includes('【你是谁】'), p.mbti + ' 缺少【你是谁】');
+    assert.ok(p.prompt.includes('【怎么说话】'), p.mbti + ' 缺少【怎么说话】');
+    assert.ok(p.prompt.includes('【口癖与禁用词】'), p.mbti + ' 缺少【口癖与禁用词】');
+    assert.ok(p.prompt.includes('【标志性动作】'), p.mbti + ' 缺少【标志性动作】');
+    assert.ok(p.prompt.includes('【OOC 防线】'), p.mbti + ' 缺少【OOC 防线】');
+    assert.ok(p.speechStyle.length > 5 && p.speechStyle.length < 120, p.mbti + ' speechStyle 应精简');
+    assert.ok(!p.speechStyle.includes('【OOC 防线】'), p.mbti + ' speechStyle 不得泄露完整 Prompt');
+    assert.ok(p.openingLine.length > 5, p.mbti + ' openingLine 不能为空');
+
+    for (const dollKind of ['personal', 'trial', 'draft']) {
+      const sys = buildSystemPrompt({
+        dollName: '测试娃娃',
+        dollKind,
+        persona: p,
+        memories: [{ type: 'user_nickname', value: '小林', source: 'explicit' }],
+        history: [],
+        userText: '你好',
+        requestId: 'req_test',
+      });
+      assert.ok(sys.includes('【标志性动作】'), `${p.mbti}/${dollKind} 应包含【标志性动作】`);
+      assert.ok(sys.includes('【OOC 防线】'), `${p.mbti}/${dollKind} 应包含【OOC 防线】`);
+    }
+  }
+});
+
+test('生图提示词对齐 16 型 Zakka 水彩彩铅风格且图鉴包含完整 57 款彩图与线稿', () => {
+  assert.equal(MATERIAL_CATALOG_CATEGORIES.length, 6);
+  assert.equal(MATERIAL_CATALOG_ITEMS.length, 57);
+  for (const item of MATERIAL_CATALOG_ITEMS) {
+    assert.ok(item.imageUrl.startsWith('/assets/materials/') && item.imageUrl.endsWith('.webp'));
+    assert.ok(item.lineartUrl.startsWith('/assets/materials/lineart/') && item.lineartUrl.endsWith('.webp'));
+    assert.ok(item.partUsage.length > 0 && item.storageSlot.length > 0);
+  }
+  const selectedMaterials = MATERIAL_PACK.filter(item => ['kit_capped_acorn', 'kit_pear_shell', 'kit_cloud_cotton'].includes(item.id));
+  const prompt = buildDollImagePrompt({
+    cardId: 'card_1',
+    versionId: 'ver_1',
+    versionNumber: 1,
+    photoBuffer: Buffer.alloc(0),
+    photoMime: 'image/jpeg',
+    userNickname: '小林',
+    personaId: 'persona_infp',
+    personaName: '梦想家',
+    personaMbti: 'INFP',
+    personaMaterialHint: '洋梨果壳、云朵棉面料',
+    accessoryIds: selectedMaterials.map(m => m.id),
+    selectedMaterials,
+    useExactMaterialReferences: true,
+    strictMaterialConstraint: true,
+    imageModelTier: 'fast',
+    imageModel: 'gpt-image-2.6-flare',
+  }, selectedMaterials.map(m => m.label));
+  assert.match(prompt, /Japanese zakka storybook watercolor and colored-pencil/);
+  assert.match(prompt, /NEVER copy thick black cartoon outlines/);
+  assert.match(prompt, /洋梨果壳/);
 });
