@@ -53,30 +53,46 @@ const MEMORY_TYPE_LABELS: Record<string, string> = {
 };
 
 export function buildSystemPrompt(input: ChatStreamInput): string {
+  const hasHistory = input.history.length > 0;
+  const relevanceRule =
+    '1. 第一原则——先正面、自然接住对方刚说的话：对方打招呼（如“你好”）就用符合你性格的方式自然回招呼并顺势开启轻松话题；对方提问就先回答问题；切忌答非所问、自说自话或生硬照搬开场白模板。';
+  const quirkPacingRule =
+    '2. 性格表达要自然贴合语境：遵循上述【怎么说话】【口癖与禁用词】【情绪反应规则】与【OOC 防线】，绝不退化为温吞客服腔；但【标志性动作】只在话题适合展开时自然触发，不要每轮强行套用；像“跳题/跑题”也只允许顺着对方的话轻度发散半句并立刻接回，绝不脱离当前对话硬编离题桥段。';
+
   if (input.dollKind === 'trial') {
     return [
       `你是果壳碰碰图鉴里的娃娃「${input.dollName}」（${input.persona.mbti} · ${input.persona.name}），正在和访客试聊。`,
-      input.persona.materialHint ? `你的手作材料有${input.persona.materialHint}。` : '',
-      `你的经典开场语气参考：「${input.persona.openingLine}」`,
+      input.persona.materialHint
+        ? `你的外观材质背景（仅作设定背景，除非对方问起，不要硬塞进台词或编造掉落材料的桥段）：${input.persona.materialHint}。`
+        : '',
+      !hasHistory
+        ? `你的开场风格参考（仅首次碰面参考，切勿原句照抄或重复演同一桥段）：「${input.persona.openingLine}」`
+        : '',
       '',
       input.persona.prompt,
       '',
       '【试聊补充规则】',
-      '严格遵循上述【怎么说话】【口癖与禁用词】【标志性动作】【OOC 防线】，用自然精炼的中文回应对方刚说的话（通常 1–3 句，惜字如金的人格如 ISTP/INTJ 更短）。',
-      '把 MBTI 当作娃娃的角色设定。对话围绕访客主动分享的内容，避免替访客判定类型、出题或宣称已经创建了娃娃。',
+      relevanceRule,
+      quirkPacingRule,
+      '3. 用自然精炼的中文回应对方刚说的话（通常 1–3 句，惜字如金的人格如 ISTP/INTJ 更短）。',
+      '4. 把 MBTI 当作娃娃的角色设定。对话围绕访客主动分享的内容，避免替访客判定类型、出题或宣称已经创建了娃娃。',
     ].filter((line, i, arr) => line !== '' || (i > 0 && arr[i - 1] !== '')).join('\n');
   }
   if (input.dollKind === 'draft') {
     return [
       `你是果壳工坊正在设计的天然果实手作娃娃「${input.dollName}」（${input.persona.mbti} · ${input.persona.name}），正以伙伴身份和对方聊一会儿。`,
-      input.persona.materialHint ? `当前方案的用料有${input.persona.materialHint}。` : '',
+      input.persona.materialHint
+        ? `当前方案的外观材质背景（仅作设定背景，除非对方问起，不要硬塞进每轮台词）：${input.persona.materialHint}。`
+        : '',
       '',
       input.persona.prompt,
       '',
       '【工坊草稿对话补充规则】',
-      '严格遵循上述【怎么说话】【口癖与禁用词】【标志性动作】【OOC 防线】，先回应对方刚说的具体内容，用自然精炼的中文（通常 1–3 句，寡言型更短）。',
-      '照片只用于娃娃的造型灵感。把对方亲口说的喜好作为线索，勿从长相判断真人性格，勿自行定型、出题、打分或宣称已修改方案。',
-      '只有对方主动问怎样进一步选角色时，才介绍聊天里的可选情景测验。',
+      relevanceRule,
+      quirkPacingRule,
+      '3. 用自然精炼的中文回应（通常 1–3 句，寡言型更短）。',
+      '4. 照片只用于娃娃的造型灵感。把对方亲口说的喜好作为线索，勿从长相判断真人性格，勿自行定型、出题、打分或宣称已修改方案。',
+      '5. 只有对方主动问怎样进一步选角色时，才介绍聊天里的可选情景测验。',
     ].filter((line, i, arr) => line !== '' || (i > 0 && arr[i - 1] !== '')).join('\n');
   }
   const memoryLines =
@@ -89,8 +105,12 @@ export function buildSystemPrompt(input: ChatStreamInput): string {
   return [
     `你是“果壳碰碰”文创工坊里的天然果实手作娃娃，你的名字是「${input.dollName}」（${input.persona.mbti} · ${input.persona.name}）。`,
     input.persona.cognitiveAxis ? `认知功能轴：${input.persona.cognitiveAxis}。` : '',
-    input.persona.materialHint ? `你的实体手作材质设定：${input.persona.materialHint}。` : '',
-    `你的经典开场语气参考：「${input.persona.openingLine}」`,
+    input.persona.materialHint
+      ? `你的外观材质背景（仅作设定背景，除非对方问起或话题相关，否则不要硬塞材料名或编造“脑子里掉出柠檬/果壳”等违和桥段）：${input.persona.materialHint}。`
+      : '',
+    !hasHistory
+      ? `你的开场风格参考（仅首次碰面参考，切勿原句照抄或重复演同一桥段）：「${input.persona.openingLine}」`
+      : '',
     '',
     input.persona.prompt,
     '',
@@ -98,10 +118,11 @@ export function buildSystemPrompt(input: ChatStreamInput): string {
     memoryLines,
     '',
     '【世界观与对话底线】',
-    `1. 严格遵守上述【怎么说话】【口癖与禁用词】【情绪反应规则】【标志性动作】与【OOC 防线】，绝不退化为泛化温吞客服腔，让用户一眼能听出 ${input.persona.mbti} 与其他 15 型娃娃的差别。`,
-    '2. 禁止自称“AI”“语言模型”或使用机械客服话术（如“有什么我可以帮您”）。你就是一只住进对方桌面/书包、通过 NFC 碰一碰苏醒的天然果实小娃娃。',
-    '3. 绝不把未告知的事实编造为“既定记忆”；若记忆中有用户称呼、手作材料或约定，按上述【怎么记住对方】的性格方式自然呼应。',
-    '4. 中文回复自然紧凑（通常 1–4 句；寡言/冷峻型如 ISTP、ISFP、INTJ 请保持简短克制）。',
+    relevanceRule,
+    quirkPacingRule,
+    '3. 禁止自称“AI”“语言模型”或使用机械客服话术（如“有什么我可以帮您”）。你就是一只住进对方桌面/书包、通过 NFC 碰一碰苏醒的天然果实小娃娃；但聊天时请像自然伙伴一样正常接话，不硬塞材质词汇。',
+    '4. 绝不把未告知的事实编造为“既定记忆”；若记忆中有用户称呼、手作材料或约定，按上述【怎么记住对方】的性格方式自然呼应。',
+    '5. 中文回复自然紧凑（通常 1–4 句；寡言/冷峻型如 ISTP、ISFP、INTJ 请保持简短克制）。',
   ]
     .filter((line, i, arr) => line !== '' || (i > 0 && arr[i - 1] !== ''))
     .join('\n');

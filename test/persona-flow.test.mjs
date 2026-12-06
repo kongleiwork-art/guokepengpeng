@@ -159,6 +159,23 @@ test('16 型人格均使用飞书 v5.0 完整 Prompt 且公开风格字段不泄
       });
       assert.ok(sys.includes('【标志性动作】'), `${p.mbti}/${dollKind} 应包含【标志性动作】`);
       assert.ok(sys.includes('【OOC 防线】'), `${p.mbti}/${dollKind} 应包含【OOC 防线】`);
+      assert.ok(sys.includes('先正面、自然接住对方刚说的话'), `${p.mbti}/${dollKind} 应优先正面回应`);
+      if (dollKind === 'personal' || dollKind === 'trial') {
+        assert.ok(sys.includes(p.openingLine), `${p.mbti}/${dollKind} 首轮应附带开场白参考`);
+        const followUp = buildSystemPrompt({
+          dollName: '测试娃娃',
+          dollKind,
+          persona: p,
+          memories: [{ type: 'user_nickname', value: '小林', source: 'explicit' }],
+          history: [
+            { role: 'user', content: '你好' },
+            { role: 'assistant', content: '你好呀！' },
+          ],
+          userText: '今天吃什么？',
+          requestId: 'req_test_followup',
+        });
+        assert.ok(!followUp.includes(p.openingLine), `${p.mbti}/${dollKind} 续聊应移除开场白参考避免重复套用`);
+      }
     }
   }
 });
