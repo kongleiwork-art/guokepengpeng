@@ -1,10 +1,62 @@
-# 果壳碰碰（NutShell Bump）｜网页演示版本
+# 果壳碰碰 · NutShell Bump
 
-结合天然果实手作娃娃与 AI 角色的参赛演示用全栈网页应用。支持固定链接即聊（对应 NFC 入口能力）、明确记忆读写与删除、照片/摄像头采集、异步形象生成与版本保留、个人娃娃绑定、模拟出图任务及受保护的演示会话重置。
+果壳碰碰把手机照片变成可以亲手制作的果壳娃娃方案。观众能看到娃娃形象、对应的材料和裁剪尺寸，也能在制作前与角色聊几句。完成后可以保存娃娃和专属链接，下次回来接着聊。
+
+[在线体验](https://www.snapunfold.online/) · [开始定制](https://www.snapunfold.online/create) · [查看图鉴](https://www.snapunfold.online/plaza)
+
+## 应用场景
+
+- **展位体验**。观众可直接和常驻娃娃对话，也可以拍照定制一只自己的娃娃。选好角色和配色后，按备料清单领取果壳、布料、绳材和配件，参考形象图做出成品。
+- **手作工坊与体验后回访**。参与者可以先从图鉴找角色和材料灵感，再按手头材料调整搭配。保存并绑定娃娃后，可通过专属链接或二维码回到角色对话，并在收藏页查看作品和定制记录。
+
+## 方案架构
+
+| 环节 | 实现 |
+| --- | --- |
+| 感知 | React 网页支持摄像头抓拍和相册上传。MediaPipe 在浏览器中检查单人、清晰度、姿态等抓拍条件。阶跃星辰 Step Plan 识别照片里的可见造型和配色，为虚构娃娃推荐角色。 |
+| 决策 | 根据推荐角色、照片配色和工坊库存，组装娃娃方案与备料清单，给出件数、长度和裁剪尺寸。参与者可手动换角色、布料和配件，也可先与推荐娃娃对话，再自主选做固定计分的情景测验。 |
+| 执行 | Express 接收定制请求，Vercel Queues 异步调度生成。GPT Image 按所选实材参考图和配色出图，工坊可切换为 Nano Banana。Step Plan 按备料清单复核画面的部件与材质，通过后保存为可选版本。 |
+| 绑定与续聊 | 选定生成版本后绑定娃娃并生成专属链接与二维码。Step Plan 提供流式角色对话，聊天记录和明确写入的记忆按会话隔离。Turso 保存会话、任务和版本，私有 Vercel Blob 存储照片及作品图。 |
+
+## 成员贡献
+
+| 署名 | 分工与交付 |
+| --- | --- |
+| 星星 | 团队需求文档中的产品与体验分工，涉及人格设定、文案、视觉方向、路演与现场引导。 |
+| `kongleiwork-art` | 仓库的网页开发提交署名，覆盖定制与对话流程、材料图鉴、碰碰广场、部署与测试。 |
+
+以上为需求文档与仓库中的可见署名，其他成员的个人贡献待团队核对后补录。[团队需求文档](https://github.com/kongleiwork-art/guokepengpeng/blob/main/docs/team/%E6%9E%9C%E5%A3%B3%E7%A2%B0%E7%A2%B0-%E7%BD%91%E9%A1%B5%E7%AB%AF%E9%9C%80%E6%B1%82.md) · [提交记录](https://github.com/kongleiwork-art/guokepengpeng/commits/main/)
+
+## 已有基础
+
+以 2026 年 11 月 28 日的网页演示版为赛前基线。[基线提交](https://github.com/kongleiwork-art/guokepengpeng/commit/d14bc28)
+
+- 已有 16 个虚构娃娃角色、4 个可对话的常驻娃娃，以及 55 种可定制材料的参考图。
+- 已跑通照片分析、角色与配色推荐、带数量和尺寸的备料清单、异步生图、版本选择和绑定。
+- 已有固定链接、流式角色对话、明确记忆、访客会话隔离与恢复，以及正式站部署。
+
+## 现场新增
+
+2026 年 12 月 6 日的两次提交记录了本次网页迭代。[视觉与图鉴](https://github.com/kongleiwork-art/guokepengpeng/commit/20197f8) · [定制与广场](https://github.com/kongleiwork-art/guokepengpeng/commit/5f139aa)
+
+- **角色图鉴与材料图鉴**。把网站改成布贴手帐风格，更新 16 个角色的档案和形象。材料图鉴扩展到 11 大类、173 个条目，支持搜索、筛选和查看参考用途。
+- **开放配色与选材**。定制页新增主题配色、布料实物色卡、分类筛选和关键词搜索。观众可在库存材料里自由搭配，备料清单随选择更新。
+- **碰碰广场与收藏**。首页新增同好匹配、话题打卡、晒娃和留言演示。广场互动保存在当前浏览器。收藏页汇集常驻娃娃、专属娃娃和定制记录。
+
+## 测试结果
+
+2026 年 12 月 6 日对网页版本进行复测。[测试代码](https://github.com/kongleiwork-art/guokepengpeng/tree/main/test)
+
+| 测试 | 结果 |
+| --- | --- |
+| 类型检查与生产构建 | `npm run lint`、`npm run build` 均通过。 |
+| 自动化回归 | `npm test` 通过 17 项。覆盖抓拍质检、用料和色样映射、定制入队与幂等、成品材料验收、绑定、会话隔离和断线恢复。模型服务在测试中使用本地替身。 |
+| 浏览器复测 | 在本地演示环境发布晒娃动态后，刷新仍能看到。材料图鉴可搜索并打开条目，套用「复古丹宁」配色后备料清单同步更新。展馆的常驻典藏、我的相册和定制记录入口可用。 |
+| 正式站冒烟 | 首页和健康检查均返回 HTTP 200，角色接口返回 16 个角色及 4 个常驻角色，能力接口确认照片分析和生图已开启。 |
 
 ## 本地运行
 
-使用 Node.js 24 和 npm。服务会建立 SQLite 表并初始化 16 种人格、4 个展示娃娃和工坊材料。
+使用 Node.js 24 和 npm。
 
 ```bash
 npm ci
@@ -12,92 +64,6 @@ cp .env.example .env
 npm run dev
 ```
 
-本地数据默认在 `data/nutshell.sqlite`，媒体文件在 `storage`。可以设置 `CHAT_PROVIDER=mock` 和 `IMAGE_PROVIDER=mock` 运行离线演示。
+在 `.env` 中设置 `CHAT_PROVIDER=mock` 和 `IMAGE_PROVIDER=mock` 可用示例服务演示。本地使用 SQLite 和文件存储。摄像头体验需要 HTTPS 或 localhost。[环境变量示例](https://github.com/kongleiwork-art/guokepengpeng/blob/main/.env.example) · [API 文档](https://github.com/kongleiwork-art/guokepengpeng/blob/main/docs/API.md)
 
-## Vercel 预览部署
-
-Vite 构建前端。Express API 和 NFC 跳转运行在 Vercel Functions。预览连接独立 Turso Starter 数据库与私有 Vercel Blob，后台任务使用 Vercel Queues。首次初始化只导入演示内容。
-
-| 预览环境变量 | 用途 |
-| --- | --- |
-| `TURSO_DATABASE_URL`、`TURSO_AUTH_TOKEN` | 独立预览数据库，由 Turso 集成提供 |
-| `BLOB_READ_WRITE_TOKEN` | 私有 Blob 读写，由 Vercel Storage 集成提供 |
-| `SESSION_SECRET` | 会话与队列消息的签名密钥，预览内固定以支持跨部署恢复 |
-| `DEMO_ADMIN_TOKEN` | `/dev` 工坊管理密钥 |
-| `STEPFUN_API_KEY`、`STEPFUN_CHAT_MODEL` | 阶跃星辰流式对话和照片分析的服务端认证，聊天模型由后者指定 |
-| `STEPFUN_VISION_MODEL` | 照片分析使用的阶跃星辰视觉模型，预览使用 `step-5-preview` |
-| `IMAGE_GENERATION_ENABLED` | 设为 `true` 开放娃娃形象生成 |
-| `OPENAI_API_KEY` | GPT Image 的服务端密钥 |
-| `PREVIEW_APP_URL` | 固定 HTTPS 预览地址，用于测试贴纸和角色分享链接 |
-
-通过 `/api/health` 检查后端就绪情况。在 `/create` 点「拍照并分析」或「选照片并分析」，阶跃星辰会为虚构娃娃推荐角色与配色，页面直接显示方案和备料清单。点推荐角色的邀请可以自由聊天。想再选选角色时，可以从聊天里打开情景测验，采用结果后沿用照片配色更新材料。情景题和四题快测都按固定规则计分。
-
-摄像头在设备上用 MediaPipe Face Detector 筛选单人、稳定且清晰的画面，再用 Face Landmarker 检查候选帧的朝向与闭眼情况。模型和运行文件随站点发布。
-
-工坊材料图册包含团队素材包中的 55 种彩色材料图。已有数据库会追加这些条目，工坊可在 `/dev` 更新可用状态。严格实材模式只将本次选中的材料图交给生图服务。线上任务在保存成品前会用 StepFun 核对部件。
-
-开放定制的环境使用 `OPENAI_API_KEY` 配置 GPT Image。工坊人员可在 `/dev` 手动切换至 Nano Banana，凭据使用 `GEMINI_API_KEY`。任务保存提交时的模型与质量档位。远程结果未知时，核对服务商的结果与费用后方可继续提交。原始照片保留 24 小时，已生成的作品按作品权限读取。
-
-云端生图默认每个会话同时接受 1 个任务，全站排队和运行任务合计上限为 5。每天全站 60 单、单会话 10 单、单 IP 每 10 分钟 20 单，日额度在北京时间零点重置。额度以接受的生成任务计，重试同一幂等请求沿用原任务。工坊可通过 `.env.example` 中的 `IMAGE_*_LIMIT` 环境变量调整。
-
-跨浏览器续聊口令有效期最长 10 分钟，使用后失效。重新生成会替换上一条未用口令，各浏览器保有自己的会话恢复标识。
-
-### NFC 写签和检查
-
-- 测试贴纸使用固定预览地址下的 `/nfc/acorn`、`/nfc/chestnut`、`/nfc/walnut` 或 `/nfc/hazelnut`。每张贴纸只写一条 HTTPS URL/URI 记录。
-- iPhone 写签使用 NFC Tools。写完从同一张贴纸读回地址，到 `/dev` 对应行核对。Android Chrome 支持在该行直接写入和读回。
-- 兼容机型亮屏时，用 iPhone 顶部靠近标签并点击系统通知。HTTP 短链接直接跳转到娃娃聊天。正式域名接入后，通过 `PUBLIC_APP_URL` 指定正式写签域名。
-
-
-### 构建与生产运行
-
-```bash
-npm run build
-NODE_ENV=production npm start
-```
-
----
-
-## 核心业务演示步骤（核心闭环验收）
-
-1. **打开首页 `/`**：查看 4 个预置展示娃娃，点击任意一个（如 `/d/demo-acorn`）可查看公开资料、固定链接二维码并进入 `/d/demo-acorn/chat` 进行真实流式对话。
-2. **前往 `/create` 创作个人娃娃**：
-   - 选择「拍照并分析」或「选照片并分析」。摄像头需要 HTTPS 或 localhost，客户端自动校正照片方向并压缩到 2 MB 以内。
-   - 查看推荐角色、备料数量和尺寸。假如推荐的是观察者，点「让观察者陪你继续聊」就能与它对话。回到方案也可更换在库材料。
-   - 填写称呼。
-   - 点击 **生成娃娃形象**，自动跳转到 `/create/processing?cardId=...`（刷新页面按 `cardId` 恢复轮询，不重复提交）。
-3. **在 `/card/{cardId}` 查看版本、重生成与绑定**：
-   - 查看生成结果、耗时与 `resultKind`（`generated` / `mock` / `template`），支持下载成品图；
-   - 可点击 **重新生成新版本**（旧版本永久保留，最多重生成 2 次）或 **使用预设模板兜底**（不计入模型次数）；
-   - 选定一个成功版本，给娃娃起名（如：`栗子`），点击 **确认绑定并生成固定链接**；卡片随即冻结锁定，生成专属 `dollUrl` 与二维码。
-4. **固定链接恢复与记忆验证**：
-   - 打开或复制 `dollUrl`（`/d/{dollId}`）并进入对话页 `/d/{dollId}/chat`；
-   - 角色会读取创建时写入的称呼（`小林`）、娃娃名（`栗子`）、人格与配饰；
-   - 通过输入框“同时记住一件事”、发送 `记住：……` 前缀消息或右侧记忆栏添加明确事实，关闭标签页并重新打开同一固定链接，所有历史与记忆完整保留；
-   - 在无痕窗口或另一浏览器打开同一链接，验证会话隔离（读不到另一浏览器的聊天和记忆，且无法访问私有 `/card/{cardId}`）。
-5. **提交模拟出图**：
-   - 在 `/card/{cardId}` 选择纸张规格（`A6` / `A5` / `SQUARE_100`）点击 **提交模拟出图**；
-   - 任务推进 `queued -> running -> succeeded`，返回 `mode=mock`、`physicalExecuted=false`。
-6. **下一轮演示重置**：
-   - 打开 `/dev`，输入 `DEMO_ADMIN_TOKEN`；
-   - 查看 Provider 配置、分模式性能指标与运行记录，点击对应会话的 **重置此会话** 清理当前演示数据；预置娃娃、人格配置与其他会话不受影响。
-
----
-
-## 明确记忆与对话历史的区分
-
-- **写入规则**：本版不依赖二次 LLM 抽取，不自动将任意聊天永久存为记忆。记忆仅来自：
-  1. 个人娃娃绑定时直接写入的创建选项（`user_nickname`、`doll_name`、`persona`、`accessories`）；
-  2. 对话请求中显式携带的 `rememberText` 字段，或消息严格以 `记住：` / `记住:` 开头触发的显式规则；
-  3. 用户在右侧“明确记忆档案”手动添加（`POST /api/dolls/{id}/memory`）。
-- **删除行为**：通过 `DELETE /api/dolls/{id}/memory/{memoryId}` 删除某条记忆后，后续模型调用立即不再注入该条 Memory；但若同一事实仍出现在最近 20 条已完成聊天记录中，模型仍可能从对话历史上下文读到。如需彻底清空当前演示者的全部记忆与历史，请使用 `/dev` 中的受保护重置功能。
-
----
-
-## 后续硬件与端侧接入说明（RDK / NFC / 机械臂）
-
-接口文档详见 [`docs/API.md`](docs/API.md)，代码预留位置在 `server/providers/rdkAdapter.ts`：
-
-- **NFC 碰一碰**使用一条 HTTPS NDEF URI 记录。打开 /nfc/{alias} 会跳转到娃娃聊天页。
-- **RDK 本地生图**：实现 `ImageProvider` 契约（`server/providers/imageProvider.ts` 中的 `ImageGenerateInput -> ImageGenerateResult`），在 `RdkImageProvider` 调用板端 HTTP 推理服务并落盘到 `STORAGE_PATH/generated`。
-- **机械臂 / 实体打印机**：实现 `OutputProvider` 契约（`server/providers/outputProvider.ts`），接收已锁定的 `cardVersionId`、`resultUrl`、`paperSize`，在适配器内执行位图转 SVG/路径与硬件调度，完成后返回 `mode: 'arm' | 'printer'` 与 `physicalExecuted: true`。
+## 硬件部分
