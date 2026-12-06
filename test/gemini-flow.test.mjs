@@ -917,3 +917,89 @@ test('独立视觉分析配置将照片分析与成品验收路由到 OpenAI 兼
   assert.equal(stepfunCalls[0].auth, 'Bearer fixture-stepfun-key');
   assert.equal(visionCalls.length, 2);
 });
+
+test('空 NFC 卡先跳转唤醒定制欢迎页，定制绑定后同一卡直接一碰开聊且不可被覆写', { timeout: 20000 }, async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'nutshell-nfc-activate-'));
+  const { base } = await startApp(t, dir, {
+    IMAGE_GENERATION_ENABLED: 'true',
+    IMAGE_PROVIDER: 'mock',
+  });
+  t.after(() => rm(dir, { recursive: true, force: true }));
+
+  const firstTap = await fetch(base + '/nfc/Card-001', { redirect: 'manual' });
+  assert.equal(firstTap.status, 302);
+  assert.equal(firstTap.headers.get('location'), '/activate/card-001');
+
+  assert.equal((await fetch(base + '/nfc/bad!alias', { redirect: 'manual' })).status, 404);
+
+  const visitor = 'vk_nfc_card_owner_01';
+  const createCard = async (idemKey) => {
+    const form = new FormData();
+    form.set('photo', new Blob([photo], { type: 'image/jpeg' }), 'sample.jpg');
+    form.set('userNickname', '小橡豆主人');
+    form.set('personaId', 'persona_enfp');
+    form.set('accessoryIds', JSON.stringify(['kit_capped_acorn', 'kit_cloud_cotton']));
+    const created = await json(await fetch(base + '/api/cards', {
+      method: 'POST',
+      headers: { 'X-Visitor-Key': visitor, 'Idempotency-Key': idemKey },
+      body: form,
+    }), 202);
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const version = await json(await fetch(base + '/api/card-versions/' + created.versionId, {
+        headers: { 'X-Visitor-Key': visitor },
+      }));
+      if (!['queued', 'running'].includes(version.status)) {
+        assert.equal(version.status, 'succeeded', version.errorMessage);
+        return created;
+      }
+      await delay(50);
+    }
+    throw new Error('生成任务超时');
+  };
+
+  const card1 = await createCard('nfc-bind-card-1');
+  const bind1 = await json(await fetch(base + '/api/cards/' + card1.cardId + '/bind', {
+    method: 'POST',
+    headers: {
+      'X-Visitor-Key': visitor,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': 'nfc-bind-req-1',
+    },
+    body: JSON.stringify({
+      versionId: card1.versionId,
+      dollName: '小橡豆',
+      nfcAlias: 'Card-001',
+    }),
+  }), 201);
+  assert.equal(bind1.nfcAlias, 'card-001');
+  assert.match(bind1.nfcUrl, /\/nfc\/card-001$/);
+
+  const detail1 = await json(await fetch(base + '/api/cards/' + card1.cardId, {
+    headers: { 'X-Visitor-Key': visitor },
+  }));
+  assert.equal(detail1.boundDoll.nfcAlias, 'card-001');
+
+  const secondTap = await fetch(base + '/nfc/Card-001', { redirect: 'manual' });
+  assert.equal(secondTap.status, 302);
+  assert.equal(
+    secondTap.headers.get('location'),
+    `/d/${encodeURIComponent(bind1.dollId)}/chat?entry=nfc&alias=card-001`,
+  );
+
+  const card2 = await createCard('nfc-bind-card-2');
+  const conflict = await fetch(base + '/api/cards/' + card2.cardId + '/bind', {
+    method: 'POST',
+    headers: {
+      'X-Visitor-Key': visitor,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': 'nfc-bind-req-2',
+    },
+    body: JSON.stringify({
+      versionId: card2.versionId,
+      dollName: '抢卡娃娃',
+      nfcAlias: 'card-001',
+    }),
+  });
+  assert.equal(conflict.status, 409);
+  assert.equal((await conflict.json()).error.code, 'NFC_ALIAS_ALREADY_BOUND');
+});

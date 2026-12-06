@@ -49,6 +49,9 @@ function getRouteMeta(pathname: string, myDollBackPath?: string, fromCodex?: boo
   if (pathname.startsWith('/nfc/')) {
     return { isRootTab: false, title: 'NFC 唤醒', backTo: '/me', backLabel: '我的', hideBottomTab: false };
   }
+  if (pathname.startsWith('/activate/')) {
+    return { isRootTab: false, title: '唤醒新果壳', backTo: '/', backLabel: '广场', hideBottomTab: true };
+  }
   if (pathname.startsWith('/d/') && pathname.endsWith('/chat')) {
     const dollId = pathname.split('/')[2];
     return {

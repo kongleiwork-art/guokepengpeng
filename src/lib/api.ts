@@ -300,15 +300,23 @@ export const api = {
     cardId: string,
     versionId: string,
     dollName: string,
-    idempotencyKey: string
-  ): Promise<{ dollId: string; dollUrl: string; cardUrl: string; cardVersionId: string }> {
+    idempotencyKey: string,
+    nfcAlias?: string
+  ): Promise<{
+    dollId: string;
+    dollUrl: string;
+    cardUrl: string;
+    cardVersionId: string;
+    nfcAlias?: string | null;
+    nfcUrl?: string | null;
+  }> {
     return requestJson(`/api/cards/${encodeURIComponent(cardId)}/bind`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Idempotency-Key': idempotencyKey,
       },
-      body: JSON.stringify({ versionId, dollName }),
+      body: JSON.stringify({ versionId, dollName, ...(nfcAlias ? { nfcAlias } : {}) }),
     });
   },
 

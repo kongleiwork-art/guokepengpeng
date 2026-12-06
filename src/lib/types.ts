@@ -244,6 +244,8 @@ export interface CardDetail {
     avatarUrl: string;
     cardVersionId: string;
     dollUrl: string;
+    nfcAlias?: string | null;
+    nfcUrl?: string | null;
     qrSvg: string | null;
     createdAt: string;
   } | null;

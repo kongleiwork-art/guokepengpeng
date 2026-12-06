@@ -7,6 +7,7 @@ import {
   Check,
   MessageCircle,
   Palette,
+  Radio,
   RotateCcw,
   Search,
   Sparkles,
@@ -27,6 +28,12 @@ import { PortraitCapture } from '../components/PortraitCapture';
 import { MaterialPlanList } from '../components/MaterialPlanList';
 import { PersonaChatDialog } from '../components/PersonaChatDialog';
 import { haptic } from '../lib/haptics';
+import {
+  clearPendingNfcAlias,
+  getPendingNfcAlias,
+  normalizePendingNfcAlias,
+  setPendingNfcAlias,
+} from '../lib/pendingNfc';
 import { composePhotoMaterials, recommendedMaterialIds, MATERIAL_CATEGORY_LABELS } from '../lib/materialCategories';
 import {
   buildCustomDollDesign,
@@ -58,8 +65,29 @@ const QUIZ_QUESTIONS = [
 
 export function CreatePage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const presetPersonaId = searchParams.get('personaId') || '';
+  const queryNfcAlias = normalizePendingNfcAlias(searchParams.get('nfcAlias'));
+  const [pendingNfcAlias, setPendingNfcAliasState] = useState<string | null>(() =>
+    queryNfcAlias ? setPendingNfcAlias(queryNfcAlias) : getPendingNfcAlias()
+  );
+
+  useEffect(() => {
+    if (queryNfcAlias) {
+      setPendingNfcAliasState(setPendingNfcAlias(queryNfcAlias));
+    }
+  }, [queryNfcAlias]);
+
+  const handleClearPendingNfc = () => {
+    haptic('selection');
+    clearPendingNfcAlias();
+    setPendingNfcAliasState(null);
+    if (searchParams.has('nfcAlias')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('nfcAlias');
+      setSearchParams(next, { replace: true });
+    }
+  };
 
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false
@@ -1256,6 +1284,23 @@ export function CreatePage() {
 
   return (
     <div className="max-w-[1160px] mx-auto px-3.5 sm:px-8 py-3 sm:py-6 space-y-3.5 sm:space-y-5">
+      {pendingNfcAlias && (
+        <div className="rounded-[12px] border border-[#9BB99E] bg-[#EEF5EC] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#2B533F] shadow-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Radio className="w-4 h-4 shrink-0 text-[#3B6D54]" />
+            <span className="truncate">
+              已感应新果壳 NFC 卡（<strong className="font-mono">{pendingNfcAlias}</strong>）· 完成定制并起名后将自动绑定此卡
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleClearPendingNfc}
+            className="text-[11px] font-medium text-[#4F6C5D] hover:text-[#213E30] underline underline-offset-2 shrink-0"
+          >
+            取消关联
+          </button>
+        </div>
+      )}
       {/* Mobile Native 3-Step Segmented Wizard Bar (lg:hidden) */}
       {showWorkshopTools && <div className="lg:hidden ios-segmented grid grid-cols-3">
         {(

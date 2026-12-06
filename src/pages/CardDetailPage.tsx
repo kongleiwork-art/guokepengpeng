@@ -10,9 +10,11 @@ import {
   Lock,
   MessageSquare,
   Printer,
+  Radio,
   RefreshCw,
 } from 'lucide-react';
 import { api, ApiError, generateIdempotencyKey } from '../lib/api';
+import { clearPendingNfcAlias, getPendingNfcAlias } from '../lib/pendingNfc';
 import { startTaskPolling } from '../lib/taskPolling';
 import type { CardDetail, FallbackTemplate, OutputJob } from '../lib/types';
 import { SafeImage } from '../components/SafeImage';
@@ -54,6 +56,7 @@ export function CardDetailPage() {
 
   const [selectedVersionId, setSelectedVersionId] = useState<string>('');
   const [dollName, setDollName] = useState('');
+  const [pendingNfcAlias, setPendingNfcAliasState] = useState<string | null>(() => getPendingNfcAlias());
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<{ kind: 'ok' | 'err'; text: string; selectMaterials?: boolean } | null>(null);
 
@@ -195,17 +198,25 @@ export function CardDetailPage() {
     setActionBusy('bind');
     setActionMsg(null);
     try {
+      const targetNfcAlias = pendingNfcAlias || undefined;
       const res = await api.bindCard(
         card.id,
         selectedVersionId,
         dollName.trim(),
-        generateIdempotencyKey('bind')
+        generateIdempotencyKey('bind'),
+        targetNfcAlias,
       );
+      if (res.nfcAlias) {
+        clearPendingNfcAlias();
+        setPendingNfcAliasState(null);
+      }
       await refreshCardAndJobs();
       haptic('success');
       setActionMsg({
         kind: 'ok',
-        text: `已成功绑定个人娃娃「${dollName.trim()}」（ID: ${res.dollId}），本作品卡片已冻结锁定。`,
+        text: res.nfcAlias
+          ? `已成功绑定个人娃娃「${dollName.trim()}」及 NFC 卡（${res.nfcAlias}），以后贴近手机即可唤醒聊天。`
+          : `已成功绑定个人娃娃「${dollName.trim()}」（ID: ${res.dollId}），本作品卡片已冻结锁定。`,
       });
     } catch (err) {
       const text = err instanceof ApiError ? `[${err.code}] ${err.message}` : '绑定个人娃娃失败';
@@ -641,6 +652,14 @@ export function CardDetailPage() {
                   <p className="text-xs text-[#6E5C50] leading-relaxed">
                     已绑定版本 <span className="font-mono text-[#382A22]">{card.boundDoll.cardVersionId}</span>，称呼「{card.userNickname}」、人格「{card.persona.mbti} · {card.persona.name}」与配饰均已写入角色记忆。
                   </p>
+                  {card.boundDoll.nfcAlias && (
+                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#9BB99E] bg-[#EEF5EC] px-2.5 py-1 text-[11.5px] font-medium text-[#2B533F]">
+                      <Radio className="w-3.5 h-3.5 text-[#3B6D54]" />
+                      <span>
+                        已绑定 NFC 卡 · <span className="font-mono">{card.boundDoll.nfcAlias}</span>（以后一碰即聊）
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-xl studio-inset">
@@ -686,11 +705,11 @@ export function CardDetailPage() {
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <Link
-                    to={`/d/${card.boundDoll.id}/chat`}
+                    to={`/d/${card.boundDoll.id}/chat${card.boundDoll.nfcAlias ? `?entry=nfc&alias=${encodeURIComponent(card.boundDoll.nfcAlias)}` : ''}`}
                     className="group inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium btn-capsule-primary whitespace-nowrap"
                   >
                     <MessageSquare className="w-4 h-4 transition-transform duration-200 group-hover:-rotate-6" />
-                    <span>立即与 {card.boundDoll.name} 对话</span>
+                    <span>立刻和 {card.boundDoll.name} 开聊</span>
                   </Link>
                   <Link
                     to={`/d/${card.boundDoll.id}`}
@@ -716,6 +735,28 @@ export function CardDetailPage() {
                     选定左侧满意的成功版本并命名。绑定采用一次绑定机制，完成后卡片将锁定并生成专属固定链接与二维码。
                   </p>
                 </div>
+
+                {pendingNfcAlias && (
+                  <div className="rounded-xl border border-[#9BB99E] bg-[#EEF5EC] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-[#2B533F]">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Radio className="w-3.5 h-3.5 shrink-0 text-[#3B6D54]" />
+                      <span>
+                        起名并绑定后，将自动锁定到 NFC 卡「<strong className="font-mono">{pendingNfcAlias}</strong>」，之后一碰即可聊天。
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        haptic('selection');
+                        clearPendingNfcAlias();
+                        setPendingNfcAliasState(null);
+                      }}
+                      className="text-[11px] font-medium text-[#4F6C5D] hover:text-[#213E30] underline underline-offset-2 shrink-0"
+                    >
+                      暂不绑卡
+                    </button>
+                  </div>
+                )}
 
                 <div className="p-3.5 rounded-xl studio-inset text-xs text-[#6E5C50] flex items-center justify-between gap-2">
                   <span>当前选定版本</span>

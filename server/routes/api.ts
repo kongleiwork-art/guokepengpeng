@@ -52,7 +52,7 @@ import { recommendMbti, type MbtiQuizAnswers } from '../providers/mbtiAnalyzer.t
 import { runMbtiGuideTurn } from '../providers/mbtiGuideEngine.ts';
 import { validateImageBuffer } from '../utils/imageValidation.ts';
 import { deleteMedia, mediaExists, openMedia, writeMedia, type MediaKey } from '../mediaStore.ts';
-import { findNfcTarget } from '../nfc.ts';
+import { findNfcTarget, normalizeNfcAlias } from '../nfc.ts';
 import { checkClaimAttempt, checkImageAdmission } from '../usageLimits.ts';
 import {
   enqueueImageVersion,
@@ -1418,15 +1418,23 @@ router.get('/cards/:id', ensureSession, async (req, res) => {
   let boundDoll = null;
   if (card.bound_doll_id) {
     const dRow = await db
-      .prepare(`SELECT id, name, avatar_url, card_version_id, created_at FROM dolls WHERE id = ?`)
+      .prepare(
+        `SELECT d.id, d.name, d.avatar_url, d.card_version_id, d.created_at,
+                (SELECT alias FROM nfc_tags nt WHERE nt.doll_id = d.id LIMIT 1) AS nfc_alias
+         FROM dolls d
+         WHERE d.id = ?`
+      )
       .get(card.bound_doll_id) as Record<string, unknown> | undefined;
     if (dRow) {
+      const boundNfcAlias = typeof dRow.nfc_alias === 'string' && dRow.nfc_alias ? dRow.nfc_alias : null;
       boundDoll = {
         id: dRow.id,
         name: dRow.name,
         avatarUrl: dRow.avatar_url,
         cardVersionId: dRow.card_version_id,
         dollUrl,
+        nfcAlias: boundNfcAlias,
+        nfcUrl: boundNfcAlias ? `${baseUrl}/nfc/${encodeURIComponent(boundNfcAlias)}` : null,
         qrSvg,
         createdAt: dRow.created_at,
       };
@@ -1838,6 +1846,8 @@ router.post('/cards/:id/bind', ensureSession, async (req, res) => {
   const sessionId = req.session!.id;
   const versionId = typeof req.body?.versionId === 'string' ? req.body.versionId.trim() : '';
   const dollName = typeof req.body?.dollName === 'string' ? req.body.dollName.trim() : '';
+  const rawNfcAlias = typeof req.body?.nfcAlias === 'string' ? req.body.nfcAlias.trim() : '';
+  const nfcAlias = rawNfcAlias ? normalizeNfcAlias(rawNfcAlias) : null;
   const idempotencyKey = extractIdempotencyKey(req);
 
   if (!versionId) {
@@ -1848,8 +1858,12 @@ router.post('/cards/:id/bind', ensureSession, async (req, res) => {
     sendError(req, res, 400, 'INVALID_INPUT', '请给娃娃起一个 1–32 字的名字');
     return;
   }
+  if (rawNfcAlias && !nfcAlias) {
+    sendError(req, res, 400, 'INVALID_INPUT', 'NFC 标签编号格式无效');
+    return;
+  }
 
-  const requestHash = hashObject({ cardId, versionId, dollName });
+  const requestHash = hashObject({ cardId, versionId, dollName, nfcAlias });
   const idem = await checkIdempotency(sessionId, `bind:${cardId}`, idempotencyKey, requestHash);
   if (idem.hit) {
     if (idem.conflict) {
@@ -1863,6 +1877,7 @@ router.post('/cards/:id/bind', ensureSession, async (req, res) => {
   const baseUrl = await getLiveBaseUrl(req);
   let resultStatus = 201;
   let resultDollId = '';
+  let resultNfcAlias: string | null = null;
 
   try {
     const bindTx = db.transaction(async () => {
@@ -1903,7 +1918,11 @@ router.post('/cards/:id/bind', ensureSession, async (req, res) => {
           .get(card.bound_doll_id) as { id: string; card_version_id: string } | undefined;
 
         if (existingDoll && existingDoll.card_version_id === versionId) {
+          const existingTag = await db
+            .prepare(`SELECT alias FROM nfc_tags WHERE doll_id = ? LIMIT 1`)
+            .get(existingDoll.id) as { alias: string } | undefined;
           resultDollId = existingDoll.id;
+          resultNfcAlias = existingTag?.alias ?? null;
           resultStatus = 200;
           return;
         }
@@ -1911,6 +1930,21 @@ router.post('/cards/:id/bind', ensureSession, async (req, res) => {
           status: 409,
           code: 'CARD_LOCKED',
         });
+      }
+
+      if (nfcAlias) {
+        const existingTag = await db
+          .prepare(`SELECT doll_id FROM nfc_tags WHERE LOWER(alias) = ? LIMIT 1`)
+          .get(nfcAlias) as { doll_id: string } | undefined;
+        const existingDollId = await db
+          .prepare(`SELECT id FROM dolls WHERE id = ? LIMIT 1`)
+          .get(nfcAlias) as { id: string } | undefined;
+        if (existingTag || existingDollId) {
+          throw Object.assign(
+            new Error('这张 NFC 卡已绑定其他娃娃，请换一张空白卡或取消关联此卡后再绑定'),
+            { status: 409, code: 'NFC_ALIAS_ALREADY_BOUND' },
+          );
+        }
       }
 
       const dollId = `doll_${crypto.randomBytes(6).toString('hex')}`;
@@ -1935,6 +1969,14 @@ router.post('/cards/:id/bind', ensureSession, async (req, res) => {
         versionId,
         cardId
       );
+
+      if (nfcAlias) {
+        await db.prepare(
+          `INSERT INTO nfc_tags (alias, doll_id, label, last_written_at, created_at)
+           VALUES (?, ?, ?, ?, ?)`
+        ).run(nfcAlias, dollId, `${dollName} · NFC 专属卡`.slice(0, 60), nowIso, nowIso);
+        resultNfcAlias = nfcAlias;
+      }
 
       const insertMem = db.prepare(
         `INSERT INTO memories (id, session_id, doll_id, type, value, source, created_at)
@@ -1994,6 +2036,8 @@ router.post('/cards/:id/bind', ensureSession, async (req, res) => {
       dollUrl: `${baseUrl}/d/${resultDollId}`,
       cardUrl: `${baseUrl}/card/${cardId}`,
       cardVersionId: versionId,
+      nfcAlias: resultNfcAlias,
+      nfcUrl: resultNfcAlias ? `${baseUrl}/nfc/${encodeURIComponent(resultNfcAlias)}` : null,
     },
   };
   await saveIdempotency(sessionId, `bind:${cardId}`, idempotencyKey, requestHash, resultStatus, responsePayload);

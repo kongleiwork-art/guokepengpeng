@@ -3,7 +3,7 @@ import cookieParser from 'cookie-parser';
 import { config, isPhotoMbtiEnabled } from './config.ts';
 import { initDatabase } from './db.ts';
 import { hasRemoteDatabase } from './databaseClient.ts';
-import { findNfcTarget, findSeedNfcTarget, nfcChatPath } from './nfc.ts';
+import { findNfcTarget, findSeedNfcTarget, nfcActivatePath, nfcChatPath, normalizeNfcAlias } from './nfc.ts';
 import { attachRequestId, sendError, sendSuccess } from './middleware/session.ts';
 import apiRouter from './routes/api.ts';
 
@@ -51,10 +51,19 @@ export function createApiApp() {
     previewAwaitingDatabase ? findSeedNfcTarget(alias) : findNfcTarget(alias);
   const nfcHandler: RequestHandler = async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    const target = await resolveTag(String(req.params.alias));
-    if (target) res.redirect(302, nfcChatPath(target.dollId, target.alias));
-    else res.status(404).type('html').send(
-      '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NFC 标签未绑定</title><main><h1>NFC 标签未绑定</h1><p>请核对贴纸链接。</p><a href="/">返回果壳展馆</a></main></html>',
+    const rawAlias = String(req.params.alias);
+    const target = await resolveTag(rawAlias);
+    if (target) {
+      res.redirect(302, nfcChatPath(target.dollId, target.alias));
+      return;
+    }
+    const cleanAlias = normalizeNfcAlias(rawAlias);
+    if (config.imageGenerationEnabled && cleanAlias) {
+      res.redirect(302, nfcActivatePath(cleanAlias));
+      return;
+    }
+    res.status(404).type('html').send(
+      '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NFC 标签未绑定</title><main><h1>NFC 标签未绑定</h1><p>请核对贴纸链接。</p><a href="/">返回果壳碰碰</a></main></html>',
     );
   };
   if (previewAwaitingDatabase) app.get('/nfc/:alias', nfcHandler);

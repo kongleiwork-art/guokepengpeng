@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Radio } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { haptic } from '../lib/haptics';
+import { normalizePendingNfcAlias } from '../lib/pendingNfc';
 
 export function NfcRedirectPage() {
   const { alias = '' } = useParams();
@@ -21,6 +22,11 @@ export function NfcRedirectPage() {
         });
       } catch (err) {
         if (!active) return;
+        const cleanAlias = normalizePendingNfcAlias(alias);
+        if (err instanceof ApiError && err.status === 404 && cleanAlias) {
+          navigate(`/activate/${encodeURIComponent(cleanAlias)}`, { replace: true });
+          return;
+        }
         setError(err instanceof Error ? err.message : '未找到该 NFC 标签对应的果壳娃娃');
       }
     })();

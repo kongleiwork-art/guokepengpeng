@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { SquarePage } from './pages/SquarePage';
 import { PlazaPage } from './pages/PlazaPage';
 import { NfcRedirectPage } from './pages/NfcRedirectPage';
+import { NfcActivatePage } from './pages/NfcActivatePage';
 import { DollProfilePage } from './pages/DollProfilePage';
 import { DollChatPage } from './pages/DollChatPage';
 import { CreatePage } from './pages/CreatePage';
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/gallery" element={<Navigate to="/me" replace />} />
           <Route path="/plaza" element={<PlazaPage />} />
           <Route path="/nfc/:alias" element={<NfcRedirectPage />} />
+          <Route path="/activate/:alias" element={<NfcActivatePage />} />
           <Route path="/d/:dollId" element={<DollProfilePage />} />
           <Route path="/d/:dollId/chat" element={<DollChatPage />} />
           <Route path="/create" element={<CreatePage />} />
