@@ -170,7 +170,7 @@ export function DollProfilePage() {
           initial={{ opacity: 0, y: -8, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.45, ease: EASE_STUDIO }}
-          className="relative overflow-hidden rounded-[10px] border border-[#C6DBC9] bg-gradient-to-r from-[#EFF5EE] via-[#F6F0E3] to-[#F4ECE0] px-4 py-3 flex items-center justify-between gap-3 shadow-[0_10px_24px_-10px_rgba(10,18,28,0.45)]"
+          className="relative overflow-hidden rounded-[10px] border border-[#C6DBC9] bg-gradient-to-r from-[#EFF5EE] via-[#F6F0E3] to-[#F4ECE0] px-4 py-3 flex items-center justify-between gap-3 shadow-[0_10px_24px_-10px_rgba(20,36,25,0.38)]"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#4A8276]/15 text-[#356B5F]">
@@ -211,7 +211,7 @@ export function DollProfilePage() {
           <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-1" />
           <span>返回角色展馆</span>
         </Link>
-        <span className="font-atelier-num italic text-[13.5px] text-[#AEBFD1]">
+        <span className="font-atelier-num italic text-[13.5px] text-[#D5E2D4]">
           Atelier Dossier · {doll.id}
         </span>
       </div>

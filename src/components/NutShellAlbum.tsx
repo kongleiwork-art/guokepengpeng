@@ -320,9 +320,9 @@ export function NutShellAlbum({
 
   return (
     <section className="space-y-3" aria-label="果壳相册">
-      {/* Compact Album Filter Strip on Indigo Denim Canvas */}
+      {/* Compact Album Filter Strip on Moss-Green Linen Canvas */}
       <div className="flex items-center justify-between gap-2 pt-0.5">
-        <span className="text-[11.5px] text-[#B8C6D6] truncate">
+        <span className="text-[11.5px] text-[#DAE6D9] truncate">
           轻点或长按卡片可分享与重命名
         </span>
 
@@ -344,7 +344,7 @@ export function NutShellAlbum({
                     setFilter(tab.key);
                   }}
                   className={`relative pb-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                    active ? 'text-[#FAF5EA]' : 'text-[#AEBDCF] hover:text-[#FAF5EA]'
+                    active ? 'text-[#FAF5EA]' : 'text-[#D5E2D4] hover:text-[#FAF5EA]'
                   }`}
                 >
                   {tab.label}
@@ -484,7 +484,7 @@ export function NutShellAlbum({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
               onClick={closeModal}
-              className="absolute inset-0 bg-[#132232]/62 backdrop-blur-[3px]"
+              className="absolute inset-0 bg-[#18291E]/62 backdrop-blur-[3px]"
             />
 
             <motion.div
@@ -492,7 +492,7 @@ export function NutShellAlbum({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 6 }}
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="relative w-full max-w-[360px] scrapbook-card rounded-[12px] p-5 space-y-4 shadow-[0_24px_60px_rgba(10,18,28,0.48)]"
+              className="relative w-full max-w-[360px] scrapbook-card rounded-[12px] p-5 space-y-4 shadow-[0_24px_60px_rgba(18,32,22,0.44)]"
             >
               {/* Modal Top Bar */}
               <div className="flex items-center justify-between gap-3">

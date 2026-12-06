@@ -392,22 +392,22 @@ export function SquarePage() {
 
   return (
     <div className="max-w-[1160px] mx-auto px-3.5 sm:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
-      {/* Header on Indigo Denim Canvas */}
+      {/* Header on Moss-Green Linen Canvas */}
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-dashed border-[#DFD7C8]/30 pb-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-[11px] font-atelier-num italic tracking-[0.08em] text-[#AEBFD1]">
+          <div className="flex items-center gap-2 text-[11px] font-atelier-num italic tracking-[0.08em] text-[#D5E2D4]">
             <span>NutShell Bump Square · 线上相遇，线下相连</span>
           </div>
           <h1 className="font-editorial text-2xl sm:text-[28px] font-semibold tracking-tight text-[#F8F4EC]">
             碰碰广场
           </h1>
-          <p className="text-xs sm:text-[13px] text-[#C8D4E1] max-w-2xl">
+          <p className="text-xs sm:text-[13px] text-[#E0EAE0] max-w-2xl">
             晒出你的手作果壳娃娃，按 MBTI 碰一碰遇见同好，参与每周手帐话题打卡。
           </p>
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-          <span className="px-2.5 py-1 rounded-[7px] bg-white/8 border border-[#DFD7C8]/25 text-[11.5px] font-mono tabular-nums text-[#DCE5EF] whitespace-nowrap">
+          <span className="px-2.5 py-1 rounded-[7px] bg-white/8 border border-[#DFD7C8]/25 text-[11.5px] font-mono tabular-nums text-[#E8F0E5] whitespace-nowrap">
             {posts.length} 条动态 · {totalBumps} 次碰一碰
           </span>
           <button
@@ -550,7 +550,7 @@ export function SquarePage() {
         </AnimatePresence>
       </section>
 
-      {/* Module B: Weekly Topic Pills on Indigo Denim */}
+      {/* Module B: Weekly Topic Pills on Moss-Green Linen */}
       <section aria-label="每周手帐话题" className="space-y-2.5">
         <div className="flex items-center sm:flex-wrap gap-1.5 overflow-x-auto pb-1 sm:pb-0">
           <button
@@ -562,7 +562,7 @@ export function SquarePage() {
             className={`px-3 py-1.5 rounded-[7px] text-xs font-medium whitespace-nowrap transition-colors ${
               activeTopicTag === 'ALL'
                 ? 'bg-[#F6F0E3] text-[#2F251D] border border-[#F6F0E3] shadow-sm'
-                : 'bg-white/8 border border-[#DFD7C8]/28 text-[#DCE5EF] hover:bg-white/14 hover:text-white'
+                : 'bg-white/8 border border-[#DFD7C8]/28 text-[#E8F0E5] hover:bg-white/14 hover:text-white'
             }`}
           >
             全部话题
@@ -581,7 +581,7 @@ export function SquarePage() {
                 className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-[7px] text-xs font-medium whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-[#F6F0E3] text-[#2F251D] border border-[#F6F0E3] shadow-sm'
-                    : 'bg-white/8 border border-[#DFD7C8]/28 text-[#DCE5EF] hover:bg-white/14 hover:text-white'
+                    : 'bg-white/8 border border-[#DFD7C8]/28 text-[#E8F0E5] hover:bg-white/14 hover:text-white'
                 }`}
               >
                 <Hash className="w-3 h-3 opacity-80" />
@@ -593,7 +593,7 @@ export function SquarePage() {
         </div>
 
         {activeTopicMeta && (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[8px] bg-white/8 border border-[#DFD7C8]/25 text-xs text-[#DCE5EF]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[8px] bg-white/8 border border-[#DFD7C8]/25 text-xs text-[#E8F0E5]">
             <span>
               <strong className="text-[#F8F4EC]">{activeTopicMeta.tag}</strong> ·{' '}
               {activeTopicMeta.subtitle}
@@ -646,7 +646,7 @@ export function SquarePage() {
             })}
           </div>
 
-          <span className="text-xs font-mono text-[#C8D4E1]">
+          <span className="text-xs font-mono text-[#E0EAE0]">
             当前展示 {filteredPosts.length} 条
           </span>
         </div>
@@ -905,7 +905,7 @@ export function SquarePage() {
           aria-modal="true"
           aria-labelledby="square-composer-title"
           onClick={() => setComposerOpen(false)}
-          className="fixed inset-0 z-50 bg-[#0F1B27]/78 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-[#18291E]/76 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
         >
           <form
             onSubmit={handlePublishPost}

@@ -6,7 +6,7 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Quicksand", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-paper: #253D55;
+  --color-paper: #527359;
   --color-surface: #F6F0E3;
   --color-surface-subtle: #EFE7D7;
   --color-border-hairline: #D6CBB8;
@@ -23,7 +23,7 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #243B53;
+    background-color: #4D6D54;
     color: #F5EFE4;
     scroll-behavior: smooth;
     overflow-x: clip;
@@ -73,29 +73,29 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* Deep Indigo Denim Book-Cover Canvas — fine twill + warm cotton threads */
+/* Warm Vintage Moss-Green Woven Linen Book-Cover Canvas */
 .journal-paper {
-  background-color: #253D55;
+  background-color: #527359;
   background-image:
-    radial-gradient(ellipse 85% 65% at 50% 0%, rgba(56, 88, 120, 0.36) 0%, transparent 72%),
-    radial-gradient(ellipse 75% 65% at 15% 100%, rgba(20, 35, 52, 0.42) 0%, transparent 74%),
-    radial-gradient(ellipse 70% 55% at 92% 94%, rgba(18, 32, 48, 0.38) 0%, transparent 72%),
+    radial-gradient(ellipse 88% 60% at 50% 0%, rgba(114, 150, 118, 0.24) 0%, transparent 72%),
+    radial-gradient(ellipse 75% 65% at 14% 100%, rgba(44, 68, 50, 0.34) 0%, transparent 74%),
+    radial-gradient(ellipse 70% 55% at 92% 94%, rgba(42, 65, 48, 0.3) 0%, transparent 72%),
     repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.018) 0px,
-      rgba(255, 255, 255, 0.018) 1px,
+      0deg,
+      rgba(255, 252, 244, 0.022) 0px,
+      rgba(255, 252, 244, 0.022) 1px,
       transparent 1px,
-      transparent 5px
+      transparent 3px
     ),
     repeating-linear-gradient(
-      -45deg,
-      rgba(12, 22, 34, 0.09) 0px,
-      rgba(12, 22, 34, 0.09) 1px,
+      90deg,
+      rgba(22, 38, 26, 0.045) 0px,
+      rgba(22, 38, 26, 0.045) 1px,
       transparent 1px,
-      transparent 6px
+      transparent 4px
     ),
-    radial-gradient(rgba(235, 226, 206, 0.045) 0.75px, transparent 0.75px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, auto, auto, 18px 18px;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.11'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 100% 100%, auto, auto, 160px 160px;
   background-attachment: fixed, fixed, fixed, scroll, scroll, scroll;
 }
 
@@ -110,35 +110,48 @@
     position: fixed;
     top: 0;
     bottom: 0;
-    left: 16px;
-    width: 14px;
+    left: 0;
+    width: 22px;
     pointer-events: none;
     z-index: 25;
-    border-left: 1.5px dashed rgba(235, 226, 206, 0.24);
+    background-color: rgba(154, 188, 156, 0.14);
+    border-right: 1.5px dashed rgba(235, 226, 206, 0.42);
     background-image: repeating-linear-gradient(
       to bottom,
       transparent 0px,
       transparent 44px,
-      rgba(235, 226, 206, 0.26) 44px,
-      rgba(235, 226, 206, 0.26) 46px,
+      rgba(235, 226, 206, 0.34) 44px,
+      rgba(235, 226, 206, 0.34) 46px,
       transparent 46px,
       transparent 96px
     );
     background-size: 10px 96px;
     background-repeat: repeat-y;
-    background-position: left center;
+    background-position: right 6px center;
+  }
+
+  .denim-book-shell::after {
+    content: "";
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    right: 12px;
+    width: 2px;
+    pointer-events: none;
+    z-index: 25;
+    border-right: 1.5px dashed rgba(235, 226, 206, 0.24);
   }
 }
 
-/* Indigo Denim Stitched Top Header Bar */
+/* Moss-Green Linen Stitched Top Header Bar */
 .ios-glass-bar {
-  background-color: rgba(33, 55, 78, 0.9);
+  background-color: rgba(76, 108, 84, 0.92);
   -webkit-backdrop-filter: saturate(140%) blur(18px);
   backdrop-filter: saturate(140%) blur(18px);
-  border-bottom: 1.5px dashed rgba(235, 226, 206, 0.34);
+  border-bottom: 1.5px dashed rgba(235, 226, 206, 0.42);
   box-shadow:
-    inset 0 -1px 0 rgba(12, 22, 34, 0.26),
-    0 4px 16px -6px rgba(10, 18, 28, 0.48);
+    inset 0 -1px 0 rgba(28, 46, 33, 0.24),
+    0 4px 16px -6px rgba(18, 34, 22, 0.36);
 }
 
 /* Floating Warm Cotton-Paper Bottom Tab Strip (Deckle Edge on Desktop) */
@@ -153,7 +166,7 @@
   border-top: 1px solid rgba(255, 253, 248, 0.72);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    0 -6px 24px -8px rgba(10, 18, 28, 0.45);
+    0 -6px 24px -8px rgba(20, 36, 25, 0.36);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
@@ -162,7 +175,7 @@
     background: transparent;
     border: none;
     box-shadow: none;
-    filter: drop-shadow(0 2px 4px rgba(10, 18, 28, 0.22)) drop-shadow(0 14px 30px rgba(10, 18, 28, 0.5));
+    filter: drop-shadow(0 2px 4px rgba(20, 36, 25, 0.2)) drop-shadow(0 14px 30px rgba(20, 36, 25, 0.4));
     padding-bottom: 0;
   }
 
@@ -188,12 +201,12 @@
 
 /* Forest-Green Stitched Cloth Patch for Active Bottom Tab */
 .denim-nav-patch {
-  background: linear-gradient(180deg, #547561 0%, #446452 100%);
+  background: linear-gradient(180deg, #54725B 0%, #44604B 100%);
   border-radius: 6px;
-  border: 1px solid #385445;
+  border: 1px solid #39523F;
   box-shadow:
     inset 0 0 0 2px rgba(246, 241, 231, 0.16),
-    0 2px 6px rgba(24, 38, 30, 0.28);
+    0 2px 6px rgba(20, 36, 25, 0.26);
 }
 
 .denim-nav-patch::after {
@@ -211,7 +224,7 @@
   isolation: isolate;
   padding: 4px;
   background: transparent;
-  filter: drop-shadow(0 2px 5px rgba(10, 18, 28, 0.24)) drop-shadow(0 8px 18px rgba(10, 18, 28, 0.34));
+  filter: drop-shadow(0 2px 5px rgba(20, 36, 25, 0.22)) drop-shadow(0 8px 18px rgba(20, 36, 25, 0.3));
 }
 
 .ios-segmented::before {
@@ -242,13 +255,13 @@
     0 1px 3px rgba(56, 42, 34, 0.12);
 }
 
-/* Muted Sage Handmade Deckle-Edge Paper CTA Button on Denim Surface */
+/* Muted Sage Handmade Deckle-Edge Paper CTA Button on Linen Surface */
 .btn-denim-sage {
   position: relative;
   isolation: isolate;
   background: transparent;
   color: #253A2F;
-  filter: drop-shadow(0 2px 5px rgba(10, 18, 28, 0.26)) drop-shadow(0 6px 14px rgba(10, 18, 28, 0.34));
+  filter: drop-shadow(0 2px 5px rgba(20, 36, 25, 0.24)) drop-shadow(0 6px 14px rgba(20, 36, 25, 0.3));
   transition:
     filter 180ms ease,
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -261,7 +274,7 @@
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(180deg, #CFDACC 0%, #C0CEBC 100%),
+    linear-gradient(180deg, #D1DEC9 0%, #C2D1BA 100%),
     radial-gradient(rgba(37, 58, 47, 0.06) 0.75px, transparent 0.75px);
   background-size: 100% 100%, 12px 12px;
   clip-path: polygon(
@@ -272,18 +285,27 @@
   );
 }
 
+.btn-denim-sage::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px dashed rgba(42, 66, 50, 0.24);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
 .btn-denim-sage:hover:not(:disabled) {
-  filter: brightness(1.04) drop-shadow(0 4px 8px rgba(10, 18, 28, 0.32)) drop-shadow(0 10px 20px rgba(10, 18, 28, 0.42));
+  filter: brightness(1.04) drop-shadow(0 4px 8px rgba(20, 36, 25, 0.28)) drop-shadow(0 10px 20px rgba(20, 36, 25, 0.36));
 }
 
 .btn-denim-sage:active:not(:disabled) {
   transform: scale(0.97);
 }
 
-/* Light Cream Link / Ghost Action on Dark Denim Canvas */
+/* Light Cream Link / Ghost Action on Dark Moss-Green Linen Canvas */
 .denim-link-ghost {
   background-color: transparent;
-  color: #D7E1EC;
+  color: #E4EDE3;
   transition:
     color 180ms ease,
     opacity 180ms ease,
@@ -303,7 +325,7 @@
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
 
-/* Handmade Cotton-Paper Card on Indigo Denim Canvas */
+/* Handmade Cotton-Paper Card on Moss-Green Linen Canvas */
 .studio-card {
   color: #342920;
   background-color: #F6F0E3;
@@ -315,8 +337,8 @@
   border: 1px solid rgba(255, 252, 244, 0.42);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    0 2px 4px rgba(10, 18, 28, 0.2),
-    0 12px 28px -12px rgba(10, 18, 28, 0.48);
+    0 2px 4px rgba(20, 36, 25, 0.2),
+    0 12px 28px -12px rgba(20, 36, 25, 0.42);
 }
 
 .studio-card-hover {
@@ -332,8 +354,8 @@
   border-color: rgba(255, 252, 244, 0.65);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    0 4px 10px rgba(10, 18, 28, 0.24),
-    0 20px 38px -12px rgba(10, 18, 28, 0.56);
+    0 4px 10px rgba(20, 36, 25, 0.22),
+    0 20px 38px -12px rgba(20, 36, 25, 0.48);
 }
 
 /* Understated sunlit parchment inset panel */
@@ -452,7 +474,7 @@
   background-size: 100% 100%, 100% 100%, 16px 16px;
 }
 
-/* Tactile stationery chat bubbles (Indigo Denim Sticky Notes) */
+/* Tactile stationery chat bubbles (Moss-Green Linen Sticky Notes) */
 .chat-bubble-doll {
   color: #342920;
   background-color: #F6F0E3;
@@ -463,7 +485,7 @@
   border: 1px solid rgba(255, 252, 244, 0.45);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.86),
-    0 4px 14px -6px rgba(10, 18, 28, 0.42);
+    0 4px 14px -6px rgba(20, 36, 25, 0.36);
 }
 
 .chat-bubble-user {
@@ -472,7 +494,7 @@
   border: 1px solid rgba(255, 253, 248, 0.46);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    0 4px 14px -6px rgba(10, 18, 28, 0.42);
+    0 4px 14px -6px rgba(20, 36, 25, 0.36);
 }
 
 /* =========================================================
@@ -489,7 +511,7 @@
   border-radius: 8px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 3px 10px -3px rgba(14, 24, 34, 0.32);
+    0 3px 10px -3px rgba(20, 36, 25, 0.32);
   transition:
     filter 200ms ease,
     border-color 200ms ease,
@@ -503,7 +525,7 @@
   filter: brightness(1.04);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 6px 16px -4px rgba(14, 24, 34, 0.38);
+    0 6px 16px -4px rgba(20, 36, 25, 0.36);
 }
 
 .btn-capsule-primary:active:not(:disabled),
@@ -623,7 +645,7 @@
   border-radius: 9px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 3px 10px -2px rgba(10, 18, 28, 0.36);
+    0 3px 10px -2px rgba(20, 36, 25, 0.32);
   transition:
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
     filter 180ms ease,
@@ -1004,16 +1026,16 @@
   border: 1px solid rgba(255, 252, 244, 0.44);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    0 2px 5px rgba(10, 18, 28, 0.22),
-    0 12px 28px -12px rgba(10, 18, 28, 0.5);
+    0 2px 5px rgba(20, 36, 25, 0.2),
+    0 12px 28px -12px rgba(20, 36, 25, 0.42);
 }
 
 .journal-album-card:hover {
   border-color: rgba(255, 252, 244, 0.68);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.94),
-    0 4px 10px rgba(10, 18, 28, 0.26),
-    0 20px 38px -12px rgba(10, 18, 28, 0.58);
+    0 4px 10px rgba(20, 36, 25, 0.24),
+    0 20px 38px -12px rgba(20, 36, 25, 0.48);
 }
 
 /* Gentle doll voice soundwave button & whispering breeze sweep */
@@ -1030,7 +1052,7 @@
 .btn-voice-playing {
   background: linear-gradient(135deg, #E2EDE4 0%, #F4ECE0 100%);
   border: 1px solid rgba(110, 148, 126, 0.6);
-  box-shadow: 0 2px 10px -2px rgba(10, 18, 28, 0.35);
+  box-shadow: 0 2px 10px -2px rgba(20, 36, 25, 0.3);
 }
 
 @keyframes breeze-ribbon-drift {
@@ -1813,15 +1835,15 @@
 }
 
 .scrapbook-under-b-wrap {
-  filter: drop-shadow(0 3px 6px rgba(10, 18, 28, 0.36)) drop-shadow(0 14px 26px rgba(10, 18, 28, 0.44));
+  filter: drop-shadow(0 3px 6px rgba(20, 36, 25, 0.3)) drop-shadow(0 14px 26px rgba(20, 36, 25, 0.38));
 }
 
 .scrapbook-under-a-wrap {
-  filter: drop-shadow(0 2px 5px rgba(10, 18, 28, 0.26));
+  filter: drop-shadow(0 2px 5px rgba(20, 36, 25, 0.22));
 }
 
 .scrapbook-top-wrap {
-  filter: drop-shadow(0 2px 4px rgba(18, 16, 12, 0.18)) drop-shadow(0 10px 20px rgba(10, 18, 28, 0.3));
+  filter: drop-shadow(0 2px 4px rgba(18, 16, 12, 0.16)) drop-shadow(0 10px 20px rgba(20, 36, 25, 0.26));
 }
 
 .scrapbook-card-messy:hover .scrapbook-under-b-wrap {
@@ -1884,10 +1906,10 @@
   background-size: 100% 100%, 100% 100%, 120px 120px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 2px 5px rgba(10, 18, 28, 0.22),
+    0 2px 5px rgba(20, 36, 25, 0.2),
     3px 4px 0 -1px #DDD4C1,
-    3px 4px 0 0 rgba(14, 24, 34, 0.22),
-    0 16px 32px -12px rgba(10, 18, 28, 0.56);
+    3px 4px 0 0 rgba(20, 36, 25, 0.2),
+    0 16px 32px -12px rgba(20, 36, 25, 0.46);
   transition:
     transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),

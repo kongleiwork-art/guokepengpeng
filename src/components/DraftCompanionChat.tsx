@@ -85,7 +85,7 @@ export function DraftCompanionChat({ open, persona, materialIds, onClose, onRequ
   return (
     <dialog ref={dialog} aria-labelledby="draft-chat-heading"
       onCancel={event => { event.preventDefault(); onClose(); }}
-      className="m-auto w-[92vw] max-w-md overflow-hidden rounded-[12px] border border-[#D6CBB8] bg-[#F6F0E3] p-0 text-[#342920] shadow-xl backdrop:bg-[#0F1B29]/60">
+      className="m-auto w-[92vw] max-w-md overflow-hidden rounded-[12px] border border-[#D6CBB8] bg-[#F6F0E3] p-0 text-[#342920] shadow-xl backdrop:bg-[#18291E]/60">
       <div className="flex max-h-[85dvh] flex-col">
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-dashed border-[#D8CCB7] px-4 py-3">
           <h2 ref={heading} id="draft-chat-heading" tabIndex={-1}

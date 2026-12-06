@@ -60,7 +60,7 @@ export function NfcRedirectPage() {
         <Radio className="w-5 h-5" />
       </div>
       <p className="font-editorial text-base font-semibold text-[#F6F1E7]">正在唤醒果壳娃娃…</p>
-      <p className="text-xs font-mono text-[#AEBFD1]">NFC · {alias}</p>
+      <p className="text-xs font-mono text-[#D5E2D4]">NFC · {alias}</p>
     </div>
   );
 }

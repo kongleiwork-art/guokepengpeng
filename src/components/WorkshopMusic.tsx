@@ -128,7 +128,7 @@ export function WorkshopMusic() {
         onPause={event => { if (event.currentTarget.paused) setStatus(previous => previous === 'failed' ? previous : 'paused'); }}
         onError={() => { waitingForGesture.current = false; setStatus('failed'); }} />
       <button ref={button} type="button" onClick={toggle} aria-label={label} aria-pressed={playing} title={label}
-        className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-[7px] px-2 text-xs font-medium text-[#D8E1EC] hover:text-[#FAF6EE] hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-[#DDA959]">
+        className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-[7px] px-2 text-xs font-medium text-[#E6EFE4] hover:text-[#FAF6EE] hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-[#DDA959]">
         {playing ? <Pause aria-hidden="true" size={14} /> : <Music2 aria-hidden="true" size={14} />}
         <span>{failed ? '重试' : '音乐'}</span>
       </button>

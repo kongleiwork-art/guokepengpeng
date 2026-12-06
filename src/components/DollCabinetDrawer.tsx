@@ -434,19 +434,19 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
               haptic('selection');
               onClose();
             }}
-            className="absolute inset-0 bg-[#0F1B29]/62 backdrop-blur-[3px]"
+            className="absolute inset-0 bg-[#18291E]/62 backdrop-blur-[3px]"
           />
 
-          {/* Slide-Over Deep Indigo Denim Stitched Cabinet Drawer */}
+          {/* Slide-Over Moss-Green Linen Stitched Cabinet Drawer */}
           <motion.aside
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.9 }}
-            className="relative z-10 w-[92vw] max-w-[430px] h-dvh journal-paper text-[#F5EFE4] border-l-2 border-dashed border-[#DFD7C8]/38 shadow-[-18px_0_46px_-10px_rgba(8,15,24,0.65)] flex flex-col rounded-l-[12px] overflow-hidden"
+            className="relative z-10 w-[92vw] max-w-[430px] h-dvh journal-paper text-[#F5EFE4] border-l-2 border-dashed border-[#DFD7C8]/38 shadow-[-18px_0_46px_-10px_rgba(18,32,22,0.55)] flex flex-col rounded-l-[12px] overflow-hidden"
           >
-            {/* Stitched Indigo Denim Top Header */}
-            <div className="px-5 pt-5 pb-3.5 border-b border-dashed border-[#DFD7C8]/32 bg-[#20354B]/94 backdrop-blur-md space-y-3.5 shrink-0">
+            {/* Stitched Moss-Green Linen Top Header */}
+            <div className="px-5 pt-5 pb-3.5 border-b border-dashed border-[#DFD7C8]/32 bg-[#46644E]/94 backdrop-blur-md space-y-3.5 shrink-0">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#DDA959]">
@@ -536,7 +536,7 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11.5px] font-medium transition-all duration-200 whitespace-nowrap border ${
                               active
                                 ? 'bg-[#4B6B58] text-[#FAF6EE] border-[#DFD7C8]/35 shadow-sm'
-                                : 'bg-white/8 text-[#D4DEE9] border-[#DFD7C8]/25 hover:bg-white/14 hover:text-white'
+                                : 'bg-white/8 text-[#E5EFE3] border-[#DFD7C8]/25 hover:bg-white/14 hover:text-white'
                             }`}
                           >
                             <Icon className="w-3 h-3 shrink-0" />
@@ -589,13 +589,13 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] transition-all whitespace-nowrap shrink-0 border ${
                                 active
                                   ? 'bg-[#F6F0E3] text-[#2F251D] border-[#F6F0E3] font-semibold shadow-xs'
-                                  : 'bg-white/8 text-[#D4DEE9] border-[#DFD7C8]/25 hover:bg-white/14 hover:text-white'
+                                  : 'bg-white/8 text-[#E5EFE3] border-[#DFD7C8]/25 hover:bg-white/14 hover:text-white'
                               }`}
                             >
                               <span>{opt.label}</span>
                               <span
                                 className={`text-[10px] tabular-nums ${
-                                  active ? 'text-[#6B5A4C]' : 'text-[#9FB0C4]'
+                                  active ? 'text-[#6B5A4C]' : 'text-[#CADACA]'
                                 }`}
                               >
                                 {count}
@@ -629,13 +629,13 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] transition-all whitespace-nowrap shrink-0 border ${
                             voiceTagFilter === 'all'
                               ? 'bg-[#F6F0E3] text-[#2F251D] border-[#F6F0E3] font-semibold shadow-xs'
-                              : 'bg-white/8 text-[#D4DEE9] border-[#DFD7C8]/25 hover:bg-white/14 hover:text-white'
+                              : 'bg-white/8 text-[#E5EFE3] border-[#DFD7C8]/25 hover:bg-white/14 hover:text-white'
                           }`}
                         >
                           <span>全部声纹</span>
                           <span
                             className={`text-[10px] tabular-nums ${
-                              voiceTagFilter === 'all' ? 'text-[#6B5A4C]' : 'text-[#9FB0C4]'
+                              voiceTagFilter === 'all' ? 'text-[#6B5A4C]' : 'text-[#CADACA]'
                             }`}
                           >
                             {scopedItems.length}
@@ -655,13 +655,13 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] transition-all whitespace-nowrap shrink-0 border ${
                                 active
                                   ? 'bg-[#4B6B58] text-[#FAF6EE] border-[#DFD7C8]/35 font-medium shadow-xs'
-                                  : 'bg-white/8 text-[#D4DEE9] border-[#DFD7C8]/25 hover:bg-white/14 hover:text-white'
+                                  : 'bg-white/8 text-[#E5EFE3] border-[#DFD7C8]/25 hover:bg-white/14 hover:text-white'
                               }`}
                             >
                               <span>{tag}</span>
                               <span
                                 className={`text-[10px] tabular-nums ${
-                                  active ? 'text-[#E5B869]' : 'text-[#9FB0C4]'
+                                  active ? 'text-[#E5B869]' : 'text-[#CADACA]'
                                 }`}
                               >
                                 {count}
@@ -1073,9 +1073,9 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
               )}
             </div>
 
-            {/* Stitched Indigo Denim Footer Quick Action */}
-            <div className="px-4 py-3 border-t border-dashed border-[#DFD7C8]/32 bg-[#1F3449]/94 backdrop-blur-md flex items-center justify-between gap-3 shrink-0 safe-pb">
-              <span className="text-[11px] text-[#B8C7D7]">
+            {/* Stitched Moss-Green Linen Footer Quick Action */}
+            <div className="px-4 py-3 border-t border-dashed border-[#DFD7C8]/32 bg-[#425F4A]/94 backdrop-blur-md flex items-center justify-between gap-3 shrink-0 safe-pb">
+              <span className="text-[11px] text-[#D7E4D6]">
                 点击声纹标签即可轻听娃娃音色
               </span>
               <button

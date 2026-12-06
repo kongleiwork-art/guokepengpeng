@@ -313,7 +313,7 @@ export function CardDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] font-mono text-[#B8C7D7]">
+        <div className="flex items-center gap-2 text-[11px] font-mono text-[#DAE6D9]">
           {isLocked ? (
             <span className="inline-flex items-center gap-1 font-medium text-[#9EC4AD]">
               <Lock className="w-3.5 h-3.5" />

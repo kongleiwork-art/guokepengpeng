@@ -83,7 +83,7 @@ export function AcornCraftEmblem({ size = 22 }: { size?: number }) {
       viewBox="0 0 28 28"
       fill="none"
       aria-hidden="true"
-      className="shrink-0 drop-shadow-[0_1px_2px_rgba(10,18,28,0.38)] transition-transform duration-300 group-hover:rotate-[-8deg]"
+      className="shrink-0 drop-shadow-[0_1px_2px_rgba(20,36,25,0.36)] transition-transform duration-300 group-hover:rotate-[-8deg]"
     >
       <path d="M14 3.5V6.6" stroke="#8C592E" strokeWidth="2.1" strokeLinecap="round" />
       <path

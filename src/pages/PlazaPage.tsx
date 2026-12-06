@@ -288,7 +288,7 @@ export function PlazaPage() {
       {/* Museum Header + Mode Switcher on Indigo Denim Canvas */}
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-dashed border-[#DFD7C8]/30 pb-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-[11px] font-atelier-num italic tracking-[0.08em] text-[#AEBFD1]">
+          <div className="flex items-center gap-2 text-[11px] font-atelier-num italic tracking-[0.08em] text-[#D5E2D4]">
             <span>
               {codexMode === 'materials'
                 ? 'Botanical Craft Specimen Index · 173 Materials'
@@ -298,7 +298,7 @@ export function PlazaPage() {
           <h1 className="font-editorial text-2xl sm:text-[28px] font-semibold tracking-tight text-[#F8F4EC]">
             {codexMode === 'materials' ? '果壳手作材料图鉴' : '16 型果壳人格图鉴'}
           </h1>
-          <p className="text-xs sm:text-[13px] text-[#C8D4E1] max-w-2xl">
+          <p className="text-xs sm:text-[13px] text-[#E0EAE0] max-w-2xl">
             {codexMode === 'materials'
               ? activeCategoryObj
                 ? `${activeCategoryObj.name} · ${activeCategoryObj.description}`
@@ -358,7 +358,7 @@ export function PlazaPage() {
               className={`px-3 py-1.5 rounded-[7px] text-xs font-medium whitespace-nowrap transition-colors ${
                 selectedCategory === 'ALL'
                   ? 'bg-[#F6F0E3] text-[#2F251D] border border-[#F6F0E3] shadow-sm'
-                  : 'bg-white/8 border border-[#DFD7C8]/28 text-[#DCE5EF] hover:bg-white/14 hover:text-white'
+                  : 'bg-white/8 border border-[#DFD7C8]/28 text-[#E8F0E5] hover:bg-white/14 hover:text-white'
               }`}
             >
               全部 ({MATERIAL_CATALOG_ITEMS.length})
@@ -376,7 +376,7 @@ export function PlazaPage() {
                   className={`px-3 py-1.5 rounded-[7px] text-xs font-medium whitespace-nowrap transition-colors ${
                     active
                       ? 'bg-[#F6F0E3] text-[#2F251D] border border-[#F6F0E3] shadow-sm'
-                      : 'bg-white/8 border border-[#DFD7C8]/28 text-[#DCE5EF] hover:bg-white/14 hover:text-white'
+                      : 'bg-white/8 border border-[#DFD7C8]/28 text-[#E8F0E5] hover:bg-white/14 hover:text-white'
                   }`}
                 >
                   {cat.shortName} ({cat.count})
@@ -389,7 +389,7 @@ export function PlazaPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="relative flex-1 max-w-md">
               <Search
-                className="w-3.5 h-3.5 text-[#AEBFD1] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-3.5 h-3.5 text-[#D5E2D4] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -398,14 +398,14 @@ export function PlazaPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="搜编号（如 M02-024）、材料名或用途…"
                 aria-label="搜索材料图鉴"
-                className="w-full pl-8 pr-8 py-2 text-xs bg-white/8 border border-[#DFD7C8]/28 rounded-[8px] text-[#F8F4EC] placeholder:text-[#AEBFD1] focus:outline-none focus:bg-white/12 focus:border-[#F6F0E3]/60 transition-colors"
+                className="w-full pl-8 pr-8 py-2 text-xs bg-white/8 border border-[#DFD7C8]/28 rounded-[8px] text-[#F8F4EC] placeholder:text-[#D5E2D4] focus:outline-none focus:bg-white/12 focus:border-[#F6F0E3]/60 transition-colors"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="清空搜索"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#AEBFD1] hover:text-white p-0.5"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#D5E2D4] hover:text-white p-0.5"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -423,14 +423,14 @@ export function PlazaPage() {
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] text-xs font-medium whitespace-nowrap transition-colors ${
                   hidePending
                     ? 'bg-[#F6F0E3] text-[#2F251D] border border-[#F6F0E3] shadow-sm'
-                    : 'bg-white/8 border border-[#DFD7C8]/28 text-[#DCE5EF] hover:bg-white/14 hover:text-white'
+                    : 'bg-white/8 border border-[#DFD7C8]/28 text-[#E8F0E5] hover:bg-white/14 hover:text-white'
                 }`}
               >
                 {hidePending ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                 <span>{hidePending ? '已隐藏待核' : `隐藏待核 (${PENDING_MATERIAL_COUNT})`}</span>
               </button>
 
-              <span className="text-xs font-mono tabular-nums text-[#C8D4E1] whitespace-nowrap">
+              <span className="text-xs font-mono tabular-nums text-[#E0EAE0] whitespace-nowrap">
                 当前 {filteredMaterials.length} 张
               </span>
             </div>
@@ -471,7 +471,7 @@ export function PlazaPage() {
                       setActiveMaterialCode(item.code);
                     }}
                     aria-label={`查看 ${item.code} ${item.name} 详情`}
-                    className="group flex flex-col text-left rounded-[8px] bg-[#F6F0E3] border border-[#DFD4C0]/90 p-1.5 shadow-[0_2px_8px_-3px_rgba(10,18,28,0.42)] hover:-translate-y-0.5 hover:border-[#FAF5EA] hover:shadow-[0_6px_14px_-4px_rgba(10,18,28,0.52)] transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6F0E3]/80"
+                    className="group flex flex-col text-left rounded-[8px] bg-[#F6F0E3] border border-[#DFD4C0]/90 p-1.5 shadow-[0_2px_8px_-3px_rgba(20,36,25,0.36)] hover:-translate-y-0.5 hover:border-[#FAF5EA] hover:shadow-[0_6px_14px_-4px_rgba(20,36,25,0.44)] transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6F0E3]/80"
                   >
                     <div className="relative aspect-square w-full overflow-hidden rounded-[5px] bg-[#FAF7F1] border border-[#E7DEC9]">
                       <SafeImage
@@ -539,7 +539,7 @@ export function PlazaPage() {
                   className={`relative px-3 py-1.5 rounded-[7px] text-xs font-medium whitespace-nowrap transition-colors ${
                     active
                       ? 'bg-[#F6F0E3] text-[#2F251D] border border-[#F6F0E3] shadow-sm'
-                      : 'bg-white/8 border border-[#DFD7C8]/28 text-[#DCE5EF] hover:bg-white/14 hover:text-white'
+                      : 'bg-white/8 border border-[#DFD7C8]/28 text-[#E8F0E5] hover:bg-white/14 hover:text-white'
                   }`}
                 >
                   {g.label}
@@ -670,7 +670,7 @@ export function PlazaPage() {
           aria-modal="true"
           aria-labelledby="specimen-modal-title"
           onClick={() => setActiveMaterialCode(null)}
-          className="fixed inset-0 z-50 bg-[#0F1B27]/78 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-[#18291E]/76 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}

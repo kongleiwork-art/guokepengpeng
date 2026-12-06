@@ -118,7 +118,7 @@ export function Layout({ children }: LayoutProps) {
 
   return (
     <div className="min-h-dvh flex flex-col journal-paper text-[#F5EFE4] denim-book-shell">
-      {/* Unified Deep Indigo Stitched Top Header Bar */}
+      {/* Unified Moss-Green Linen Stitched Top Header Bar */}
       <header className="sticky top-0 z-30 ios-glass-bar">
         <div className="mx-auto h-13 max-w-[1160px] grid grid-cols-3 items-center px-3.5 sm:px-8 md:h-14">
           {/* Left: Acorn Brand Mark + Wordmark (or Back affordance on detail pages) */}
@@ -141,7 +141,7 @@ export function Layout({ children }: LayoutProps) {
                   haptic('light');
                   navigate(routeMeta.backTo);
                 }}
-                className="inline-flex items-center gap-0.5 text-[14px] font-medium text-[#DCE5EF] hover:text-white active:opacity-60 transition-colors min-h-[40px] pr-2 whitespace-nowrap"
+                className="inline-flex items-center gap-0.5 text-[14px] font-medium text-[#E8F0E5] hover:text-white active:opacity-60 transition-colors min-h-[40px] pr-2 whitespace-nowrap"
               >
                 <ChevronLeft className="w-5 h-5 -ml-1" strokeWidth={2} />
                 <span>{routeMeta.backLabel}</span>
@@ -156,7 +156,7 @@ export function Layout({ children }: LayoutProps) {
 
           {/* Right: Atelier Signature + Cabinet (Home) + Music */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 min-w-0">
-            <span className="hidden md:inline font-atelier-num italic text-[13.5px] tracking-[0.06em] text-[#C8D3E0]">
+            <span className="hidden md:inline font-atelier-num italic text-[13.5px] tracking-[0.06em] text-[#D9E5D8]">
               NutShell Atelier
             </span>
             <span

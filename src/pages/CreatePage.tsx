@@ -1219,7 +1219,7 @@ export function CreatePage() {
   );
 
   if (loadingInit) {
-    return <div role="status" className="mx-auto max-w-2xl p-6 text-sm text-[#D8E2EC]">正在加载工坊…</div>;
+    return <div role="status" className="mx-auto max-w-2xl p-6 text-sm text-[#E6EFE4]">正在加载工坊…</div>;
   }
 
   if (!creationEnabled || loadError) {

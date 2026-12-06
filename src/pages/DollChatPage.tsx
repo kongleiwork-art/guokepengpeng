@@ -495,7 +495,7 @@ export function DollChatPage() {
             <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-1" />
             <span>角色档案</span>
           </Link>
-          <span className="text-[#7890A8]" aria-hidden="true">/</span>
+          <span className="text-[#AEC2AF]" aria-hidden="true">/</span>
           <span className="font-medium text-[#F6F1E7]">{doll.name}</span>
           <span className="font-mono text-[#DDA959]">{doll.persona.mbti}</span>
         </div>
@@ -521,13 +521,13 @@ export function DollChatPage() {
         </button>
       </div>
 
-      {/* Indigo Denim Stitched Workspace + Cotton Sticky-Note Messages */}
+      {/* Moss-Green Linen Stitched Workspace + Cotton Sticky-Note Messages */}
       <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-6 items-start">
-        <section className="relative lg:col-span-8 lg:rounded-[10px] lg:border lg:border-dashed lg:border-[#DFD7C8]/30 lg:bg-[#1E3348]/45 lg:shadow-[0_14px_34px_-14px_rgba(10,18,28,0.48)] flex flex-col min-h-[calc(100dvh-3.25rem)] lg:min-h-[620px]">
+        <section className="relative lg:col-span-8 lg:rounded-[10px] lg:border lg:border-dashed lg:border-[#DFD7C8]/30 lg:bg-[#3F5B46]/45 lg:shadow-[0_14px_34px_-14px_rgba(18,32,22,0.42)] flex flex-col min-h-[calc(100dvh-3.25rem)] lg:min-h-[620px]">
           {/* Sticky Character Header Bar */}
-          <div className="sticky top-13 md:top-14 lg:static z-20 px-4 sm:px-5 py-2.5 sm:py-3.5 border-b border-dashed border-[#DFD7C8]/30 flex items-center justify-between gap-2.5 sm:gap-3 bg-[#223950]/94 backdrop-blur-md lg:rounded-t-[10px]">
+          <div className="sticky top-13 md:top-14 lg:static z-20 px-4 sm:px-5 py-2.5 sm:py-3.5 border-b border-dashed border-[#DFD7C8]/30 flex items-center justify-between gap-2.5 sm:gap-3 bg-[#496851]/94 backdrop-blur-md lg:rounded-t-[10px]">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-[6px] overflow-hidden border border-[#DFD7C8]/50 bg-[#FFFDF9] p-0.5 shrink-0 shadow-[0_2px_8px_rgba(10,18,28,0.3)]">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-[6px] overflow-hidden border border-[#DFD7C8]/50 bg-[#FFFDF9] p-0.5 shrink-0 shadow-[0_2px_8px_rgba(20,36,25,0.28)]">
                 <SafeImage
                   src={doll.avatarUrl}
                   alt={doll.name}
@@ -543,7 +543,7 @@ export function DollChatPage() {
                     {doll.persona.mbti}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#B8C7D7] truncate">{doll.persona.name}</p>
+                <p className="text-[11px] text-[#DAE6D9] truncate">{doll.persona.name}</p>
               </div>
             </div>
 
@@ -572,7 +572,7 @@ export function DollChatPage() {
                 className={`inline-flex items-center gap-1.5 py-1.5 px-2 rounded-[6px] text-xs font-medium transition-colors whitespace-nowrap ${
                   speakingId || autoVoice
                     ? 'bg-white/12 text-[#E5B869]'
-                    : 'text-[#C8D4E1] hover:text-white hover:bg-white/8'
+                    : 'text-[#E2ECE0] hover:text-white hover:bg-white/8'
                 }`}
               >
                 <SoundwaveGlyph compact playing={Boolean(speakingId)} />
@@ -613,7 +613,7 @@ export function DollChatPage() {
                 type="button"
                 onClick={handleCopyFixedLink}
                 aria-label="复制固定链接"
-                className="md:hidden inline-flex items-center justify-center p-1.5 text-[#D8E1EC] hover:text-white"
+                className="md:hidden inline-flex items-center justify-center p-1.5 text-[#E8F0E5] hover:text-white"
               >
                 {copied ? (
                   <Check className="w-4 h-4 text-[#DDA959]" />
@@ -681,13 +681,13 @@ export function DollChatPage() {
                 </div>
                 {renderMemoryPanelContent()}
               </div>
-              <p className="px-1 text-[11px] text-[#AFC0D2] leading-relaxed">
+              <p className="px-1 text-[11px] text-[#D3E1D2] leading-relaxed">
                 说明：删除记忆后，后续请求将不再注入该条目；若近期 20 条对话原文仍包含相同内容，角色仍可能从历史上下文中读取。
               </p>
             </div>
           )}
 
-          {/* Messages Stream on Indigo Denim Canvas */}
+          {/* Messages Stream on Moss-Green Linen Canvas */}
           <div
             onClick={handleBlankCanvasClick}
             className={`relative z-10 ${
@@ -716,7 +716,7 @@ export function DollChatPage() {
                     <SafeImage src={doll.avatarUrl} alt={doll.name} className="w-full h-full object-cover" />
                   </div>
                   <div data-memory-bubble-ignore="true" className="space-y-1.5 min-w-0">
-                    <div className="text-[11px] text-[#B8C7D7] flex items-center gap-1.5">
+                    <div className="text-[11px] text-[#DAE6D9] flex items-center gap-1.5">
                       <span>{doll.name}</span>
                       {isOpeningSpeaking && (
                         <>
@@ -728,7 +728,7 @@ export function DollChatPage() {
                     <div
                       className={`relative overflow-hidden px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-[10px] rounded-tl-[3px] text-[14.5px] sm:text-sm leading-relaxed transition-all duration-300 ${
                         isOpeningSpeaking
-                          ? 'bg-[#EEF5EF] border border-[#6E947E] text-[#22382C] shadow-[0_6px_18px_rgba(10,18,28,0.38)]'
+                          ? 'bg-[#EEF5EF] border border-[#6E947E] text-[#22382C] shadow-[0_6px_18px_rgba(20,36,25,0.34)]'
                           : 'chat-bubble-doll text-[#342920]'
                       }`}
                     >
@@ -785,7 +785,7 @@ export function DollChatPage() {
                     <SafeImage src={doll.avatarUrl} alt={doll.name} className="w-full h-full object-cover" />
                   </div>
                   <div data-memory-bubble-ignore="true" className="space-y-1.5 min-w-0">
-                    <div className="text-[11px] text-[#B8C7D7] flex flex-wrap items-center gap-1.5">
+                    <div className="text-[11px] text-[#DAE6D9] flex flex-wrap items-center gap-1.5">
                       <span>{doll.name}</span>
                       {msg.provider && (
                         <>
@@ -826,7 +826,7 @@ export function DollChatPage() {
                         isFailed
                           ? 'bg-[#FDF2F0] border border-[#E5B8B0] text-[#382A22]'
                           : isSpeaking
-                            ? 'bg-[#EEF5EF] border border-[#6E947E] text-[#22382C] shadow-[0_6px_18px_rgba(10,18,28,0.38)]'
+                            ? 'bg-[#EEF5EF] border border-[#6E947E] text-[#22382C] shadow-[0_6px_18px_rgba(20,36,25,0.34)]'
                             : 'chat-bubble-doll text-[#342920]'
                       }`}
                     >
@@ -906,7 +906,7 @@ export function DollChatPage() {
 
             {/* Whisper-quiet blank-space interaction cue */}
             <div className="pt-4 pb-1 text-center select-none">
-              <span className="text-[11px] tracking-wide text-[#AFC0D2]/75">
+              <span className="text-[11px] tracking-wide text-[#D3E1D2]/75">
                 轻点空白手帐布面，浮现近期记忆气泡
               </span>
             </div>
@@ -914,12 +914,12 @@ export function DollChatPage() {
             <div ref={bottomRef} />
           </div>
 
-          {/* Sticky Bottom Composer on Deep Indigo Denim Canvas */}
+          {/* Sticky Bottom Composer on Moss-Green Linen Canvas */}
           <form
             onSubmit={handleSubmit}
             className={`${
               mobileTab === 'memory' ? 'hidden lg:block' : 'block'
-            } sticky bottom-0 z-20 px-3.5 sm:px-4 pt-2.5 safe-pb border-t border-dashed border-[#DFD7C8]/30 space-y-2 bg-[#20364C]/96 backdrop-blur-md lg:rounded-b-[10px]`}
+            } sticky bottom-0 z-20 px-3.5 sm:px-4 pt-2.5 safe-pb border-t border-dashed border-[#DFD7C8]/30 space-y-2 bg-[#46644E]/96 backdrop-blur-md lg:rounded-b-[10px]`}
           >
             <div className="flex items-center justify-between gap-2 px-0.5">
               <button
@@ -929,7 +929,7 @@ export function DollChatPage() {
                   setRememberToggle((v) => !v);
                 }}
                 className={`inline-flex items-center gap-1.5 text-xs font-medium transition-colors ${
-                  rememberToggle ? 'text-[#E5B869]' : 'text-[#C8D4E2] hover:text-[#FAF5EA]'
+                  rememberToggle ? 'text-[#E5B869]' : 'text-[#E2ECE0] hover:text-[#FAF5EA]'
                 }`}
               >
                 <BookmarkPlus
@@ -937,7 +937,7 @@ export function DollChatPage() {
                 />
                 <span>{rememberToggle ? '已开启：同步写入记忆' : '附带记住一件事'}</span>
               </button>
-              <span className="hidden sm:inline text-[11px] text-[#9EB0C4]">
+              <span className="hidden sm:inline text-[11px] text-[#CADACA]">
                 支持以“记住：……”开头直接写入
               </span>
             </div>
@@ -1009,7 +1009,7 @@ export function DollChatPage() {
             </div>
             {renderMemoryPanelContent()}
           </div>
-          <p className="px-1 text-[11px] text-[#AFC0D2] leading-relaxed">
+          <p className="px-1 text-[11px] text-[#D3E1D2] leading-relaxed">
             说明：删除记忆后，后续请求将不再注入该条目；若近期 20 条对话原文仍包含相同内容，角色仍可能从历史上下文中读取。
           </p>
         </aside>
