@@ -26,7 +26,8 @@ async function startApp(t, dir, settings) {
       ...process.env, NODE_ENV: 'production', HOST: '127.0.0.1', PORT: '0',
       DATABASE_URL: path.join(dir, 'test.sqlite'), STORAGE_PATH: path.join(dir, 'files'),
       SESSION_SECRET: '', DEMO_ADMIN_TOKEN: '', IMAGE_API_KEY: '', CHAT_PROVIDER: 'mock',
-      STEPFUN_API_KEY: '', STEPFUN_VISION_MODEL: '', ...settings,
+      STEPFUN_API_KEY: '', STEPFUN_VISION_MODEL: '',
+      VISION_API_BASE: '', VISION_API_KEY: '', VISION_MODEL: '', ...settings,
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
@@ -778,4 +779,140 @@ test('旧卡重生成受严格材料核对和并发、日额度限制', { timeou
   assert.equal(overBudget.status, 429);
   assert.equal((await overBudget.json()).error.code, 'IMAGE_RATE_LIMIT');
   assert.equal(imageBodies.length, 2);
+});
+
+test('独立视觉分析配置将照片分析与成品验收路由到 OpenAI 兼容端点且保留阶跃对话', { timeout: 25000 }, async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'nutshell-vision-route-'));
+  const visionCalls = [];
+  const stepfunCalls = [];
+  let imageCalls = 0;
+
+  const visionProvider = createServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = JSON.parse(Buffer.concat(chunks));
+    visionCalls.push({ url: req.url, auth: req.headers.authorization, body });
+    const isReview = Array.isArray(body.messages?.[1]?.content) &&
+      body.messages[1].content.filter(part => part.type === 'image_url').length === 2;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({
+      choices: [{
+        message: {
+          content: JSON.stringify(
+            isReview
+              ? { matches: true, unmatchedParts: [] }
+              : { style: 'playful', dollRole: '探险家', photoStyle: '棕褐卷发搭配格子外套。' },
+          ),
+        },
+      }],
+    }));
+  });
+
+  const stepfunProvider = createServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = JSON.parse(Buffer.concat(chunks));
+    stepfunCalls.push({ url: req.url, auth: req.headers.authorization, body });
+    if (body.stream) {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.end('data: ' + JSON.stringify({ choices: [{ delta: { content: '我还在工坊里等着呢。' } }] }) + '\n\ndata: [DONE]\n\n');
+      return;
+    }
+    res.writeHead(500).end('should not receive vision calls');
+  });
+
+  const imageProvider = createServer(async (req, res) => {
+    for await (const _chunk of req) { /* drain */ }
+    imageCalls++;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ data: [{ b64_json: output.toString('base64') }] }));
+  });
+
+  for (const srv of [visionProvider, stepfunProvider, imageProvider]) {
+    srv.listen(0, '127.0.0.1');
+    await once(srv, 'listening');
+    t.after(() => new Promise(resolve => srv.close(resolve)));
+  }
+
+  const visionBase = 'http://127.0.0.1:' + visionProvider.address().port + '/v1';
+  const stepfunBase = 'http://127.0.0.1:' + stepfunProvider.address().port + '/v1';
+  const imageBase = 'http://127.0.0.1:' + imageProvider.address().port + '/v1';
+
+  const { base } = await startApp(t, dir, {
+    IMAGE_GENERATION_ENABLED: 'true',
+    IMAGE_VENDOR: 'openai',
+    IMAGE_PROVIDER: 'cloud',
+    OPENAI_API_KEY: 'fixture-image-key',
+    OPENAI_IMAGE_API_BASE: imageBase,
+    VISION_API_BASE: visionBase,
+    VISION_API_KEY: 'fixture-vision-key',
+    VISION_MODEL: 'gpt-6.2-sol',
+    CHAT_PROVIDER: 'cloud',
+    STEPFUN_API_KEY: 'fixture-stepfun-key',
+    STEPFUN_API_BASE: stepfunBase,
+    STEPFUN_VISION_MODEL: 'step-5-preview',
+    DEMO_ADMIN_TOKEN: 'fixture-admin',
+  });
+  t.after(() => rm(dir, { recursive: true, force: true }));
+
+  assert.deepEqual(await json(await fetch(base + '/api/capabilities')), {
+    imageGenerationEnabled: true,
+    photoMbtiEnabled: true,
+  });
+
+  const visitor = 'vk_vision_route_owner';
+  const form = new FormData();
+  form.set('photo', new Blob([photo], { type: 'image/jpeg' }), 'sample.jpg');
+  const rec = await json(await fetch(base + '/api/mbti/recommend', {
+    method: 'POST',
+    headers: { 'X-Visitor-Key': visitor },
+    body: form,
+  }));
+  assert.equal(rec.source, 'cloud_vision');
+  assert.equal(rec.primaryMbti, 'ENFP');
+  assert.equal(visionCalls.length, 1);
+  assert.equal(visionCalls[0].url, '/v1/chat/completions');
+  assert.equal(visionCalls[0].auth, 'Bearer fixture-vision-key');
+  assert.equal(visionCalls[0].body.model, 'gpt-6.2-sol');
+  assert.equal(visionCalls[0].body.reasoning_effort, 'low');
+  assert.deepEqual(visionCalls[0].body.response_format, { type: 'json_object' });
+  assert.equal(stepfunCalls.length, 0);
+
+  const createForm = new FormData();
+  createForm.set('photo', new Blob([photo], { type: 'image/jpeg' }), 'sample.jpg');
+  createForm.set('userNickname', '路线测试');
+  createForm.set('personaId', 'persona_enfp');
+  createForm.set('accessoryIds', JSON.stringify(['kit_capped_acorn', 'kit_cloud_cotton']));
+  const created = await json(await fetch(base + '/api/cards', {
+    method: 'POST',
+    headers: { 'X-Visitor-Key': visitor, 'Idempotency-Key': 'vision-route-card' },
+    body: createForm,
+  }), 202);
+
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const version = await json(await fetch(base + '/api/card-versions/' + created.versionId, {
+      headers: { 'X-Visitor-Key': visitor },
+    }));
+    if (!['queued', 'running'].includes(version.status)) {
+      assert.equal(version.status, 'succeeded', version.errorMessage);
+      break;
+    }
+    await delay(80);
+  }
+  assert.equal(imageCalls, 1);
+  assert.equal(visionCalls.length, 2);
+  assert.equal(visionCalls[1].body.model, 'gpt-6.2-sol');
+  assert.equal(visionCalls[1].body.reasoning_effort, 'low');
+  assert.equal(stepfunCalls.length, 0);
+
+  const chatRes = await fetch(base + '/api/dolls/demo-acorn/chat', {
+    method: 'POST',
+    headers: { 'X-Visitor-Key': visitor, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clientMessageId: 'stepfun-kept-for-chat', text: '今天天气不错' }),
+  });
+  assert.equal(chatRes.status, 200);
+  assert.match(await chatRes.text(), /我还在工坊里等着呢/);
+  assert.equal(stepfunCalls.length, 1);
+  assert.equal(stepfunCalls[0].auth, 'Bearer fixture-stepfun-key');
+  assert.equal(visionCalls.length, 2);
 });

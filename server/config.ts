@@ -16,6 +16,7 @@ const key = (name: string) => {
   return value && value !== 'MY_' + name ? value : '';
 };
 const chatApiKey = key('STEPFUN_API_KEY');
+const visionApiKey = key('VISION_API_KEY');
 const openaiImageKey = key('OPENAI_API_KEY');
 const geminiApiKey = key('GEMINI_API_KEY') || key('IMAGE_API_KEY');
 const imageVendor: ImageVendor = process.env.IMAGE_VENDOR === 'gemini' ? 'gemini' : 'openai';
@@ -76,6 +77,9 @@ export const config = {
   chatApiKey,
   chatModel: process.env.STEPFUN_CHAT_MODEL?.trim() || 'step-3.5-flash',
   stepfunVisionModel: process.env.STEPFUN_VISION_MODEL?.trim() || '',
+  visionApiBase: (process.env.VISION_API_BASE || '').trim().replace(/\/+$/, ''),
+  visionApiKey,
+  visionModel: process.env.VISION_MODEL?.trim() || '',
   chatFirstTokenTimeoutMs: Math.max(1000, Number(process.env.CHAT_FIRST_TOKEN_TIMEOUT_MS || 15000)),
   chatContextMaxMessages: Math.max(4, Number(process.env.CHAT_CONTEXT_MAX_MESSAGES || 20)),
   imageGenerationEnabled,
@@ -100,8 +104,16 @@ export function isChatCloudConfigured(): boolean {
   return Boolean(config.chatApiKey);
 }
 
+export function isDedicatedVisionConfigured(): boolean {
+  return Boolean(config.visionApiKey && config.visionApiBase && config.visionModel);
+}
+
+export function getActiveVisionModel(): string {
+  return isDedicatedVisionConfigured() ? config.visionModel : config.stepfunVisionModel;
+}
+
 export function isPhotoMbtiEnabled(): boolean {
-  return Boolean(config.stepfunVisionModel) && isChatCloudConfigured();
+  return isDedicatedVisionConfigured() || (Boolean(config.stepfunVisionModel) && isChatCloudConfigured());
 }
 
 export function isImageCloudConfigured(vendor: ImageVendor): boolean {

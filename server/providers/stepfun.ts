@@ -1,5 +1,5 @@
 import { setTimeout as wait } from 'node:timers/promises';
-import { config } from '../config.ts';
+import { config, isDedicatedVisionConfigured } from '../config.ts';
 import { canRelayStepPlan, postStepPlan, postStepPlanViaRelay, useStepPlanTransport } from './stepPlanTransport.ts';
 
 type ContentPart =
@@ -61,6 +61,22 @@ export async function requestStepFun(body: StepFunRequest, signal: AbortSignal) 
   }
 }
 
+function jsonCompletionError(status: number, label: string) {
+  if (status === 401 || status === 403) {
+    return Object.assign(new Error(`${label}的服务权限异常，请联系工坊`), { code: 'PROVIDER_ACCESS_DENIED', status: 503 });
+  }
+  if (status === 402 || status === 429) {
+    return Object.assign(new Error(`${label}额度不足或请求过于频繁，请稍后重试`), {
+      code: 'PROVIDER_QUOTA',
+      status: 503,
+    });
+  }
+  return Object.assign(new Error(`${label}暂时不可用（HTTP ${status}）`), {
+    code: 'PROVIDER_ERROR',
+    status: 502,
+  });
+}
+
 export function stepFunError(status: number) {
   if (status === 401 || status === 403) {
     return Object.assign(new Error('阶跃星辰的服务权限异常，请联系工坊'), { code: 'PROVIDER_ACCESS_DENIED', status: 503 });
@@ -83,40 +99,48 @@ function transportCode(error: unknown): string {
   return typeof code === 'string' ? code : error instanceof Error ? error.name : 'unknown';
 }
 
-function readStepFunObject<T>(payload: StepFunCompletion): T {
+function readJsonCompletionObject<T>(payload: StepFunCompletion, label: string): T {
   const choice = payload?.choices?.[0];
   if (choice?.finish_reason === 'content_filter' || choice?.message?.refusal) {
-    throw new InvalidStepFunOutput('阶跃星辰未返回可用描述', false);
+    throw new InvalidStepFunOutput(`${label}未返回可用描述`, false);
   }
   if (choice?.finish_reason === 'length') {
-    console.warn('[stepfun] completion reached its output token limit');
-    throw new InvalidStepFunOutput('阶跃星辰返回的分析不完整');
+    console.warn('[vision-json] completion reached its output token limit');
+    throw new InvalidStepFunOutput(`${label}返回的分析不完整`);
   }
   const text = choice?.message?.content;
-  if (typeof text !== 'string' || !text.trim()) throw new InvalidStepFunOutput('阶跃星辰未返回有效分析');
+  if (typeof text !== 'string' || !text.trim()) throw new InvalidStepFunOutput(`${label}未返回有效分析`);
   const json = text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1');
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
   } catch {
-    throw new InvalidStepFunOutput('阶跃星辰分析格式无效');
+    throw new InvalidStepFunOutput(`${label}分析格式无效`);
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new InvalidStepFunOutput('阶跃星辰分析格式无效');
+    throw new InvalidStepFunOutput(`${label}分析格式无效`);
   }
   return parsed as T;
 }
 
-export async function requestStepFunJson<T>(
+type JsonCompletionTarget = {
+  apiBase: string;
+  apiKey: string;
+  model: string;
+  label: string;
+  allowStepPlanRelay: boolean;
+};
+
+async function requestJsonCompletion<T>(
+  target: JsonCompletionTarget,
   system: string,
   user: Message['content'],
-  model?: string,
   options?: { maxTokens: number; attemptTimeoutsMs: readonly [number, number] },
 ): Promise<T> {
   const hasImage = Array.isArray(user);
-  const useLowEffort = hasImage && (model === 'step-3.7-flash' || model === 'step-5-preview');
+  const useLowEffort = hasImage && /^(?:step-3\.7-flash|step-5-preview|gpt-5|gpt-6|o[134])/i.test(target.model);
   const body: StepFunRequest = {
-    model: model || config.chatModel,
+    model: target.model,
     ...(useLowEffort ? { reasoning_effort: 'low' as const } : {}),
     messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
     response_format: { type: 'json_object' },
@@ -124,7 +148,16 @@ export async function requestStepFunJson<T>(
   };
   const serialized = JSON.stringify(body);
   const deadline = options ? undefined : AbortSignal.timeout(hasImage ? 38_000 : 25_000);
-  let post = postStepFun;
+  const postDirect = (payload: string, signal: AbortSignal) => fetch(target.apiBase + '/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + target.apiKey,
+    },
+    body: payload,
+    signal,
+  });
+  let post = target.allowStepPlanRelay ? postStepFun : postDirect;
   for (let attempt = 0; ; attempt++) {
     const signal = options ? AbortSignal.timeout(options.attemptTimeoutsMs[attempt]) : deadline!;
     let response: Response | undefined;
@@ -132,9 +165,9 @@ export async function requestStepFunJson<T>(
       response = await post(serialized, signal);
       if (!response.ok) {
         void response.body?.cancel().catch(() => {});
-        throw stepFunError(response.status);
+        throw target.allowStepPlanRelay ? stepFunError(response.status) : jsonCompletionError(response.status, target.label);
       }
-      return readStepFunObject<T>(await response.json());
+      return readJsonCompletionObject<T>(await response.json(), target.label);
     } catch (error) {
       const code = transportCode(error);
       const timedOut = signal.aborted || response?.status === 504 || (!response && CONNECTION_TIMEOUT_CODES.has(code));
@@ -143,18 +176,51 @@ export async function requestStepFunJson<T>(
       const gatewayFailed = [502, 503, 504].includes(response?.status ?? 0);
       const incomplete = options && error instanceof InvalidStepFunOutput && error.retryable;
       if (attempt === 0 && !deadline?.aborted && (timedOut || connectionFailed || gatewayFailed || incomplete)) {
-        if (canRelayStepPlan()) post = postStepPlanViaRelay;
-        console.warn('[stepfun] retrying analysis', process.env.VERCEL_REGION,
-          post === postStepPlanViaRelay ? 'alternate region' : 'same region', incomplete ? 'incomplete output' : response?.status ?? code);
+        if (target.allowStepPlanRelay && canRelayStepPlan()) post = postStepPlanViaRelay;
+        console.warn('[vision-json] retrying analysis', process.env.VERCEL_REGION,
+          target.allowStepPlanRelay && post === postStepPlanViaRelay ? 'alternate region' : 'same region',
+          incomplete ? 'incomplete output' : response?.status ?? code);
         await wait(250);
         continue;
       }
       if (!timedOut && typeof (error as { status?: unknown })?.status === 'number') throw error;
-      console.warn('[stepfun] analysis request failed', process.env.VERCEL_REGION, transportCode(error));
+      console.warn('[vision-json] analysis request failed', process.env.VERCEL_REGION, transportCode(error));
       const message = timedOut
-        ? (options ? '照片分析重试后仍超时，可以稍后重试' : '阶跃星辰分析超时，请重试')
-        : '暂时无法连接阶跃星辰，请重试';
+        ? (options ? '照片分析重试后仍超时，可以稍后重试' : `${target.label}分析超时，请重试`)
+        : `暂时无法连接${target.label}，请重试`;
       throw Object.assign(new Error(message), { code: timedOut ? 'PROVIDER_TIMEOUT' : 'PROVIDER_ERROR', status: timedOut ? 504 : 502 });
     }
   }
+}
+
+export function requestStepFunJson<T>(
+  system: string,
+  user: Message['content'],
+  model?: string,
+  options?: { maxTokens: number; attemptTimeoutsMs: readonly [number, number] },
+): Promise<T> {
+  return requestJsonCompletion<T>({
+    apiBase: config.chatApiBase,
+    apiKey: config.chatApiKey,
+    model: model || config.chatModel,
+    label: '阶跃星辰',
+    allowStepPlanRelay: true,
+  }, system, user, options);
+}
+
+export function requestVisionJson<T>(
+  system: string,
+  user: Message['content'],
+  options?: { maxTokens: number; attemptTimeoutsMs: readonly [number, number] },
+): Promise<T> {
+  if (isDedicatedVisionConfigured()) {
+    return requestJsonCompletion<T>({
+      apiBase: config.visionApiBase,
+      apiKey: config.visionApiKey,
+      model: config.visionModel,
+      label: '视觉分析服务',
+      allowStepPlanRelay: false,
+    }, system, user, options);
+  }
+  return requestStepFunJson<T>(system, user, config.stepfunVisionModel, options);
 }

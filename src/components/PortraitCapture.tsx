@@ -231,7 +231,7 @@ export function PortraitCapture({ photoUrl, busy, analyzeOnCapture, onPhoto, onC
                 <ScanFace className="h-7 w-7 opacity-80" aria-hidden="true" />
                 <p className="max-w-[26ch] text-sm leading-relaxed" role="status">{hint}</p>
                 {stage === 'idle' && analyzeOnCapture && <p className="max-w-[32ch] text-xs text-[#E9DDCD]">
-                  拍好或选好后，这张照片会发给阶跃星辰，推荐娃娃角色和用料。
+                  拍好或选好后，这张照片会发给 AI 视觉分析，推荐娃娃角色和用料。
                 </p>}
                 {stage === 'idle' && (
                   <button type="button" disabled={busy} onClick={() => void startCamera()}

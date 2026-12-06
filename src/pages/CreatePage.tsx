@@ -895,7 +895,7 @@ export function CreatePage() {
           {pendingAnalysis === 'photo' ? (
             <p role="status" className="text-xs leading-relaxed text-[#6E5C50]">识别超时后会自动用这张照片再试一次。</p>
           ) : (
-            <p className="text-xs leading-relaxed text-[#6E5C50]">确认后，将这张照片发送给阶跃星辰用于娃娃创作。</p>
+            <p className="text-xs leading-relaxed text-[#6E5C50]">确认后，将这张照片发送给 AI 视觉分析用于娃娃创作。</p>
           )}
           {photoRecommendError && (
             <div className="space-y-2">

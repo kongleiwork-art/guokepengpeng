@@ -1,5 +1,5 @@
-import { config, isPhotoMbtiEnabled } from '../config.ts';
-import { requestStepFunJson } from './stepfun.ts';
+import { isDedicatedVisionConfigured, isPhotoMbtiEnabled } from '../config.ts';
+import { requestVisionJson } from './stepfun.ts';
 import { PALETTE_FABRICS } from '../data/materialPack.ts';
 import { PERSONA_SEEDS } from '../data/seed.ts';
 import type { MaterialRecord } from '../db.ts';
@@ -50,7 +50,7 @@ export async function recommendMbti(input: {
       source: 'quiz_rule',
     };
   }
-  if (!isPhotoMbtiEnabled() || input.providerMode !== 'cloud') {
+  if (!isPhotoMbtiEnabled() || (!isDedicatedVisionConfigured() && input.providerMode !== 'cloud')) {
     throw Object.assign(new Error('照片推荐暂未开放，请使用情景测验或快测'), { status: 409, code: 'PHOTO_MBTI_UNAVAILABLE' });
   }
   const selected = personaId === undefined ? fromQuiz : PERSONA_SEEDS.find(persona => persona.id === personaId);
@@ -61,13 +61,12 @@ export async function recommendMbti(input: {
 
   const roleInstruction = selected ? '' : ' 再返回 dollRole，从' +
     PERSONA_SEEDS.map(persona => persona.name).join('、') + '中任选一个作为虚构娃娃的创作角色。';
-  const observation = await requestStepFunJson<{ style?: unknown; photoStyle?: unknown; palette?: unknown; dollRole?: unknown }>(
+  const observation = await requestVisionJson<{ style?: unknown; photoStyle?: unknown; palette?: unknown; dollRole?: unknown }>(
     '只观察主体可见的发型轮廓与上衣配色，用于虚构娃娃创作。忽略背景、文字、标识与道具。勿推断真人的性格、身份、年龄或健康。只返回 JSON。',
     [
       { type: 'text', text: '返回 style（natural 自然、soft 柔和、playful 俏皮、simple 利落、elegant 精致，选最接近的一项）、palette（上衣最接近 green、cream、dark、blue、warm（红橙）、pastel、patterned 哪一种，均不接近或看不清填 other）和 photoStyle（用 30 字以内中文描述可见的发型或配色，看不清的部分省略）。' + roleInstruction },
       { type: 'image_url', image_url: { url: `data:${photoMime};base64,${photoBuffer.toString('base64')}`, detail: 'low' } },
     ],
-    config.stepfunVisionModel,
     // 两次请求和短暂退避需给 Vercel 的 60 秒 API 留出其他操作的时间。
     { maxTokens: 1280, attemptTimeoutsMs: [20_000, 28_000] },
   );

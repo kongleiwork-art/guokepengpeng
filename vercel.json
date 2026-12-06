@@ -19,7 +19,7 @@
     },
     "api/task-worker.ts": {
       "maxDuration": 180,
-      "includeFiles": "{src/assets/images/**,public/assets/materials/**}",
+      "includeFiles": "{src/assets/images/**,public/assets/materials/**,public/assets/personas/**}",
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
