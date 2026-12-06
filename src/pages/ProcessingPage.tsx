@@ -213,7 +213,12 @@ export function ProcessingPage() {
           {materialMismatch && card?.materialPlan && card.materialPlan.length > 0 && (
             <details className="space-y-3">
               <summary className="cursor-pointer text-sm font-medium text-[#3B5847]">查看备料清单</summary>
-              <MaterialPlanList materials={card.materialPlan} />
+              <MaterialPlanList
+                materials={card.materialPlan}
+                personaMbti={card.persona.mbti}
+                fabricChoice={card.fabricChoice}
+                personaAccentIds={card.persona.recommendedMaterials}
+              />
             </details>
           )}
 

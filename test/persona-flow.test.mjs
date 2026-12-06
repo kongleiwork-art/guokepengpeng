@@ -11,7 +11,7 @@ import { buildSystemPrompt } from '../server/providers/chatProvider.ts';
 import { buildDollImagePrompt } from '../server/providers/imageProvider.ts';
 import { MATERIAL_CATALOG_CATEGORIES, MATERIAL_CATALOG_ITEMS } from '../src/data/materialCatalog.ts';
 import { MATERIAL_PACK, materialConstructionHint } from '../server/data/materialPack.ts';
-import { composePhotoMaterials, isDollBodyMaterial, PRIMARY_BODY_SHELL_IDS, recommendedMaterialIds, ROBOTIC_ARM_BODY_SHELL_IDS } from '../src/lib/materialCategories.ts';
+import { composePhotoMaterials, isDollBodyMaterial, PRIMARY_BODY_SHELL_IDS, recommendedMaterialIds, resolvePhotoMotifMaterials, ROBOTIC_ARM_BODY_SHELL_IDS } from '../src/lib/materialCategories.ts';
 import { getPersonaHairColor, PERSONA_HAIR_COLORS } from '../src/lib/personaHairColors.ts';
 import { getMaterialAmounts } from '../server/data/materialAmounts.ts';
 import { measureFacePixels, portraitPoseHint } from '../src/lib/portraitQuality.ts';
@@ -63,12 +63,30 @@ test('照片配色和选定角色使用同一份在库材料与部件表', () =>
   assert.match(plan.dollDesign, /绿色古风纱布选浅苔绿/);
   assert.match(materialConstructionHint('kit_fabric_pieces', '论斤大布头选酒红色。'), /纯色酒红色/);
   assert.match(materialConstructionHint('kit_hemp_twine'), /两段独立麻绳/);
-  assert.deepEqual(plan.suggestedMaterialIds, ['kit_plant_bowl', 'kit_green_gauze', 'kit_teddy_wool', 'kit_coconut_buttons', 'kit_toy_eyes_nose']);
+  assert.deepEqual(plan.suggestedMaterialIds, ['kit_plant_bowl', 'kit_green_gauze', 'kit_teddy_wool', 'kit_check_bows', 'kit_toy_eyes_nose']);
   assert.deepEqual(plan.materialPlan.map(item => item.id), plan.suggestedMaterialIds);
   for (const material of plan.materialPlan) assert.ok(plan.dollDesign.includes(material.label));
-  const limited = MATERIAL_PACK.filter(item => !['kit_plant_bowl', 'kit_coconut_buttons', 'kit_fabric_pieces'].includes(item.id));
+  const limited = MATERIAL_PACK.filter(item => !['kit_plant_bowl', 'kit_check_bows', 'kit_fabric_pieces'].includes(item.id));
   assert.deepEqual(recommendedMaterialIds(role.recommendedMaterials, limited),
     ['kit_half_bowl', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_hemp_twine', 'kit_toy_eyes_nose']);
+
+  // 16 人格各自拥有不重样的招牌饰件
+  assert.equal(new Set(PERSONA_SEEDS.map(p => p.recommendedMaterials[3])).size, 16);
+
+  // 照片视觉元素动态映射不重样、且防双蝴蝶结冲突
+  const witchMotifs = resolvePhotoMotifMaterials(['pumpkin', 'hat', 'bow'], 'playful', 'dark', MATERIAL_PACK);
+  assert.deepEqual(witchMotifs.accentIds, ['kit_mini_pumpkin', 'kit_matte_bows']);
+  const witchPlan = composePhotoMaterials(role.recommendedMaterials, 'kit_fabric_pieces', MATERIAL_PACK, '深灰色', witchMotifs.accentIds, witchMotifs.faceId);
+  assert.ok(witchPlan.suggestedMaterialIds.includes('kit_mini_pumpkin'));
+  assert.ok(witchPlan.suggestedMaterialIds.includes('kit_matte_bows'));
+  assert.ok(!witchPlan.suggestedMaterialIds.includes('kit_check_bows'));
+
+  const geekMotifs = resolvePhotoMotifMaterials(['glasses', 'botanical', 'googly'], 'soft', 'green', MATERIAL_PACK);
+  assert.deepEqual(geekMotifs, { accentIds: ['kit_resin_glasses', 'kit_leaf_vine'], faceId: 'kit_resin_eyes' });
+  const geekPlan = composePhotoMaterials(role.recommendedMaterials, 'kit_green_gauze', MATERIAL_PACK, '浅苔绿', geekMotifs.accentIds, geekMotifs.faceId);
+  assert.ok(geekPlan.suggestedMaterialIds.includes('kit_resin_glasses'));
+  assert.ok(geekPlan.suggestedMaterialIds.includes('kit_leaf_vine'));
+  assert.ok(geekPlan.suggestedMaterialIds.includes('kit_resin_eyes'));
 });
 
 test('抓拍质检分别识别曝光、虚焦、侧脸、倾斜、闭眼和多人', () => {

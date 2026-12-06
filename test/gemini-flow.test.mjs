@@ -167,7 +167,7 @@ test('Gemini 参考图创作、绑定与首次初始化后重启', { timeout: 30
   const intjDbRow = (await dbCheck.execute("SELECT prompt FROM personas WHERE id = 'persona_intj'")).rows[0];
   const retiredRows = (await dbCheck.execute("SELECT id, in_stock FROM materials WHERE id IN ('kit_walnut', 'kit_double_pod', 'kit_moss_sprite')")).rows;
   dbCheck.close();
-  assert.equal(String(schemaRow.value), '12');
+  assert.equal(String(schemaRow.value), '13');
   assert.ok(String(intjDbRow.prompt).includes('【标志性动作】'));
   assert.ok(String(intjDbRow.prompt).includes('【OOC 防线】'));
   assert.ok(retiredRows.every(r => Number(r.in_stock) === 0));
@@ -243,13 +243,15 @@ test('预览支持单张照片分析和娃娃方案，同时保留生图限制',
   const dir = await mkdtemp(path.join(tmpdir(), 'nutshell-photo-analysis-'));
   const requests = [];
   let proposedRole;
+  let proposedMotifs;
+  let proposedPalette;
   const provider = createServer(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     requests.push(JSON.parse(Buffer.concat(chunks)));
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({
-      style: 'soft', dollRole: proposedRole,
+      style: 'soft', dollRole: proposedRole, palette: proposedPalette, motifs: proposedMotifs,
       photoStyle: '画面有暖棕与浅米色。',
     }) } }] }));
   });
@@ -298,7 +300,17 @@ test('预览支持单张照片分析和娃娃方案，同时保留生图限制',
   form.set('personaId', 'persona_isfp');
   const confirmed = await json(await fetch(base + '/api/mbti/recommend', { method: 'POST', body: form }));
   assert.equal(confirmed.primaryMbti, 'ISFP');
-  assert.deepEqual(confirmed.suggestedMaterialIds, ['kit_plant_bowl', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_hemp_twine', 'kit_toy_eyes_nose']);
+  assert.deepEqual(confirmed.suggestedMaterialIds, ['kit_plant_bowl', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_eucalyptus', 'kit_toy_eyes_nose']);
+  proposedPalette = 'dark';
+  proposedMotifs = ['pumpkin', 'glasses'];
+  const motifAnalyzed = await json(await fetch(base + '/api/mbti/recommend', { method: 'POST', body: form }));
+  assert.ok(motifAnalyzed.suggestedMaterialIds.includes('kit_mini_pumpkin'));
+  assert.ok(motifAnalyzed.suggestedMaterialIds.includes('kit_resin_glasses'));
+  assert.deepEqual(motifAnalyzed.photoAccentIds, ['kit_mini_pumpkin', 'kit_resin_glasses']);
+  assert.match(motifAnalyzed.dollDesign, /小南瓜/);
+  assert.match(motifAnalyzed.dollDesign, /树脂眼镜配件/);
+  proposedPalette = undefined;
+  proposedMotifs = undefined;
   form.set('personaId', 'invalid');
   assert.equal((await fetch(base + '/api/mbti/recommend', { method: 'POST', body: form })).status, 400);
   const post = (route, body) => fetch(base + route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -309,7 +321,7 @@ test('预览支持单张照片分析和娃娃方案，同时保留生图限制',
   assert.equal((await json(await post('/api/mbti/recommend', {
     quizAnswers: { energy: 'I', perception: 'S', judgment: 'T', lifestyle: 'J' },
   }))).source, 'quiz_rule');
-  assert.equal(requests.length, 3);
+  assert.equal(requests.length, 4);
 });
 
 test('工坊草稿和图鉴试聊使用各自的角色设定并承接前文', { timeout: 20000 }, async (t) => {

@@ -234,8 +234,15 @@ export function CreatePage() {
   const forSelectedRole = (photo: MbtiRecommendation, role: PersonaPublic): MbtiRecommendation => ({
     ...photo, primaryPersonaId: role.id, primaryMbti: role.mbti,
     alternateMbtis: [...new Set([photo.primaryMbti, ...photo.alternateMbtis])].filter(mbti => mbti !== role.mbti).slice(0, 2),
-    reason: '沿用你选定的「' + role.name + '」，按照片的配色搭配在库布料。',
-    ...composePhotoMaterials(role.recommendedMaterials ?? [], photo.photoFabricId, accessories, photo.photoFabricVariant),
+    reason: `沿用你选定的「${role.name}」，${photo.photoAccentIds?.length || photo.photoFaceId ? '按照片配色与画面特征搭配了专属布料和饰件。' : '按照片的配色搭配在库布料。'}`,
+    ...composePhotoMaterials(
+      role.recommendedMaterials ?? [],
+      photo.photoFabricId,
+      accessories,
+      photo.photoFabricVariant,
+      photo.photoAccentIds ?? [],
+      photo.photoFaceId,
+    ),
   });
 
   const applyPersonaSelection = (target: string, suggestedIds?: string[]) => {
@@ -912,7 +919,13 @@ export function CreatePage() {
         {selectedMaterials.length > 0 && (
           <MaterialPlanList
             materials={selectedMaterials}
+            personaMbti={activePersona.mbti}
             fabricChoice={selectedFabricChoice}
+            photoMatchedIds={[
+              ...(photoRecommendation?.photoAccentIds ?? []),
+              ...(photoRecommendation?.photoFaceId ? [photoRecommendation.photoFaceId] : []),
+            ]}
+            personaAccentIds={activePersona.recommendedMaterials}
             onRemove={toggleAccessory}
           />
         )}
@@ -1291,7 +1304,13 @@ export function CreatePage() {
       {(!photoRecommendation || !isDesktop) && selectedMaterials.length > 0 && (
         <MaterialPlanList
           materials={selectedMaterials}
+          personaMbti={activePersona?.mbti}
           fabricChoice={selectedFabricChoice}
+          photoMatchedIds={[
+            ...(photoRecommendation?.photoAccentIds ?? []),
+            ...(photoRecommendation?.photoFaceId ? [photoRecommendation.photoFaceId] : []),
+          ]}
+          personaAccentIds={activePersona?.recommendedMaterials}
           onRemove={toggleAccessory}
         />
       )}

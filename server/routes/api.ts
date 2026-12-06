@@ -23,6 +23,7 @@ import {
 } from '../data/seed.ts';
 import { MATERIAL_CATEGORY_LABELS } from '../../src/lib/materialCategories.ts';
 import { getMaterialAmounts } from '../data/materialAmounts.ts';
+import { selectedFabricSwatch } from '../data/materialPack.ts';
 import {
   db,
   getMaterialsByIds,
@@ -1387,7 +1388,8 @@ router.get('/cards/:id', ensureSession, async (req, res) => {
 
   const card = await db
     .prepare(
-      `SELECT c.*, p.name AS persona_name, p.mbti AS persona_mbti, p.tagline AS persona_tagline, p.material_hint AS persona_material_hint
+      `SELECT c.*, p.name AS persona_name, p.mbti AS persona_mbti, p.tagline AS persona_tagline,
+              p.material_hint AS persona_material_hint, p.recommended_materials AS persona_recommended_materials
        FROM cards c
        JOIN personas p ON p.id = c.persona_id
        WHERE c.id = ? AND c.owner_session_id = ?`
@@ -1447,6 +1449,13 @@ router.get('/cards/:id', ensureSession, async (req, res) => {
     ? JSON.parse(settingsSnapshot) as ImageSettings | null
     : null;
   const materialPlan = (originalSettings?.materialPlan ?? await getMaterialsByIds(parsedAccIds)).map(formatMaterialOption);
+  const matchedFabric = materialPlan
+    .map(item => selectedFabricSwatch(item.id, originalSettings?.dollDesign))
+    .find((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+  const fabricChoice = matchedFabric ? { id: matchedFabric.id, variant: matchedFabric.variant } : null;
+  const personaRecommendedMaterials = typeof card.persona_recommended_materials === 'string'
+    ? (JSON.parse(card.persona_recommended_materials) as string[])
+    : [];
 
   sendSuccess(res, {
     id: card.id,
@@ -1458,10 +1467,12 @@ router.get('/cards/:id', ensureSession, async (req, res) => {
       mbti: card.persona_mbti,
       tagline: card.persona_tagline,
       materialHint: card.persona_material_hint,
+      recommendedMaterials: personaRecommendedMaterials,
     },
     accessoryIds: parsedAccIds,
     accessoryLabels: materialPlan.map(item => item.label),
     materialPlan,
+    fabricChoice,
     activeVersionId: card.active_version_id,
     boundDollId: card.bound_doll_id ?? null,
     boundDoll,

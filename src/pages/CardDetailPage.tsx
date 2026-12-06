@@ -485,7 +485,12 @@ export function CardDetailPage() {
             {selectedVersion?.status === 'succeeded' && selectedVersion.resultKind === 'generated' &&
               card.materialPlan && card.materialPlan.length > 0 && (
                 <div className="border-t border-[#EAE2D6] bg-[#F7F5EE] p-5">
-                  <MaterialPlanList materials={card.materialPlan} />
+                  <MaterialPlanList
+                    materials={card.materialPlan}
+                    personaMbti={card.persona.mbti}
+                    fabricChoice={card.fabricChoice}
+                    personaAccentIds={card.persona.recommendedMaterials}
+                  />
                 </div>
               )}
           </div>

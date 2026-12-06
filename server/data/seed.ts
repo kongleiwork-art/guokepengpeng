@@ -25,22 +25,22 @@ const characters = [
 
 const featured = new Set(['ENFP', 'INTJ', 'INFP', 'ESTP']);
 const personaDetails: Record<string, { cognitiveAxis: string; recommendedMaterials: string[] }> = {
-  ENFP: { cognitiveAxis: 'Ne–Fi', recommendedMaterials: ['kit_half_bowl', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_color_check_bows', 'kit_toy_eyes_nose'] },
+  ENFP: { cognitiveAxis: 'Ne–Fi', recommendedMaterials: ['kit_half_bowl', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_citrus', 'kit_toy_eyes_nose'] },
   INTJ: { cognitiveAxis: 'Ni–Te', recommendedMaterials: ['kit_half_bowl', 'kit_fabric_pieces', 'kit_mohair_silk', 'kit_coconut_buttons', 'kit_toy_eyes_nose'] },
-  INFP: { cognitiveAxis: 'Fi–Ne', recommendedMaterials: ['kit_half_bowl', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_warm_bows', 'kit_toy_eyes_nose'] },
-  ESTP: { cognitiveAxis: 'Se–Ti', recommendedMaterials: ['kit_plant_bowl', 'kit_fabric_pieces', 'kit_teddy_wig', 'kit_suede_cord', 'kit_toy_eyes_nose'] },
+  INFP: { cognitiveAxis: 'Fi–Ne', recommendedMaterials: ['kit_half_bowl', 'kit_satin_gradient', 'kit_teddy_wool', 'kit_tie_dye_wood_slice', 'kit_toy_eyes_nose'] },
+  ESTP: { cognitiveAxis: 'Se–Ti', recommendedMaterials: ['kit_plant_bowl', 'kit_fabric_pieces', 'kit_teddy_wig', 'kit_ring_cup', 'kit_toy_eyes_nose'] },
   INTP: { cognitiveAxis: 'Ti–Ne', recommendedMaterials: ['kit_half_bowl', 'kit_fabric_pieces', 'kit_mohair_silk', 'kit_resin_glasses', 'kit_toy_eyes_nose'] },
-  ENTJ: { cognitiveAxis: 'Te–Ni', recommendedMaterials: ['kit_half_bowl', 'kit_fabric_pieces', 'kit_mohair_silk', 'kit_waxed_cord', 'kit_toy_eyes_nose'] },
-  ENTP: { cognitiveAxis: 'Ne–Ti', recommendedMaterials: ['kit_half_bowl', 'kit_fabric_scraps', 'kit_mixed_yarn', 'kit_check_bows', 'kit_toy_eyes_nose'] },
-  INFJ: { cognitiveAxis: 'Ni–Fe', recommendedMaterials: ['kit_plant_bowl', 'kit_green_gauze', 'kit_mohair_silk', 'kit_hemp_twine', 'kit_toy_eyes_nose'] },
+  ENTJ: { cognitiveAxis: 'Te–Ni', recommendedMaterials: ['kit_half_bowl', 'kit_fabric_pieces', 'kit_mohair_silk', 'kit_wood_vine_slice', 'kit_toy_eyes_nose'] },
+  ENTP: { cognitiveAxis: 'Ne–Ti', recommendedMaterials: ['kit_half_bowl', 'kit_fabric_scraps', 'kit_mixed_yarn', 'kit_mini_pumpkin', 'kit_resin_eyes'] },
+  INFJ: { cognitiveAxis: 'Ni–Fe', recommendedMaterials: ['kit_plant_bowl', 'kit_green_gauze', 'kit_mohair_silk', 'kit_leaf_vine', 'kit_toy_eyes_nose'] },
   ENFJ: { cognitiveAxis: 'Fe–Ni', recommendedMaterials: ['kit_half_bowl', 'kit_satin_gradient', 'kit_teddy_wig', 'kit_warm_bows', 'kit_toy_eyes_nose'] },
-  ISTJ: { cognitiveAxis: 'Si–Te', recommendedMaterials: ['kit_plant_bowl', 'kit_fabric_pieces', 'kit_teddy_wool', 'kit_coconut_buttons', 'kit_toy_eyes_nose'] },
-  ISFJ: { cognitiveAxis: 'Si–Fe', recommendedMaterials: ['kit_plant_bowl', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_coconut_buttons', 'kit_toy_eyes_nose'] },
-  ESTJ: { cognitiveAxis: 'Te–Si', recommendedMaterials: ['kit_plant_bowl', 'kit_fabric_pieces', 'kit_teddy_wool', 'kit_waxed_cord', 'kit_toy_eyes_nose'] },
+  ISTJ: { cognitiveAxis: 'Si–Te', recommendedMaterials: ['kit_plant_bowl', 'kit_fabric_pieces', 'kit_teddy_wool', 'kit_check_bows', 'kit_toy_eyes_nose'] },
+  ISFJ: { cognitiveAxis: 'Si–Fe', recommendedMaterials: ['kit_plant_bowl', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_matte_bows', 'kit_toy_eyes_nose'] },
+  ESTJ: { cognitiveAxis: 'Te–Si', recommendedMaterials: ['kit_plant_bowl', 'kit_fabric_pieces', 'kit_teddy_wool', 'kit_five_eye_fruit', 'kit_toy_eyes_nose'] },
   ESFJ: { cognitiveAxis: 'Fe–Si', recommendedMaterials: ['kit_half_bowl', 'kit_fabric_scraps', 'kit_teddy_wig', 'kit_mini_bows', 'kit_toy_eyes_nose'] },
-  ISTP: { cognitiveAxis: 'Ti–Se', recommendedMaterials: ['kit_plant_bowl', 'kit_fabric_pieces', 'kit_mixed_yarn', 'kit_hemp_twine', 'kit_toy_eyes_nose'] },
-  ISFP: { cognitiveAxis: 'Fi–Se', recommendedMaterials: ['kit_plant_bowl', 'kit_green_gauze', 'kit_teddy_wool', 'kit_hemp_twine', 'kit_toy_eyes_nose'] },
-  ESFP: { cognitiveAxis: 'Se–Fi', recommendedMaterials: ['kit_plant_bowl', 'kit_satin_gradient', 'kit_mixed_yarn', 'kit_color_check_bows', 'kit_toy_eyes_nose'] },
+  ISTP: { cognitiveAxis: 'Ti–Se', recommendedMaterials: ['kit_plant_bowl', 'kit_fabric_pieces', 'kit_mixed_yarn', 'kit_camphor_slice', 'kit_toy_eyes_nose'] },
+  ISFP: { cognitiveAxis: 'Fi–Se', recommendedMaterials: ['kit_plant_bowl', 'kit_green_gauze', 'kit_teddy_wool', 'kit_eucalyptus', 'kit_toy_eyes_nose'] },
+  ESFP: { cognitiveAxis: 'Se–Fi', recommendedMaterials: ['kit_plant_bowl', 'kit_organza_mesh', 'kit_mixed_yarn', 'kit_sea_decor', 'kit_toy_eyes_nose'] },
 };
 
 const personaImageUrls: Record<string, string> = {

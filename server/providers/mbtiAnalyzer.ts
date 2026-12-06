@@ -3,7 +3,7 @@ import { requestVisionJson } from './stepfun.ts';
 import { PALETTE_FABRICS } from '../data/materialPack.ts';
 import { PERSONA_SEEDS } from '../data/seed.ts';
 import type { MaterialRecord } from '../db.ts';
-import { composePhotoMaterials, isDollBodyMaterial, recommendedMaterialIds } from '../../src/lib/materialCategories.ts';
+import { composePhotoMaterials, isDollBodyMaterial, PHOTO_MOTIF_TOKENS, recommendedMaterialIds, resolvePhotoMotifMaterials } from '../../src/lib/materialCategories.ts';
 import type { MbtiQuizAnswers, MbtiRecommendation } from '../../src/lib/types.ts';
 
 export type { MbtiQuizAnswers } from '../../src/lib/types.ts';
@@ -78,10 +78,10 @@ export async function recommendMbti(input: {
 
   const roleInstruction = selected ? '' : ' 再返回 dollRole，从' +
     PERSONA_SEEDS.map(persona => persona.name).join('、') + '中任选一个作为虚构娃娃的创作角色。';
-  const observation = await requestVisionJson<{ style?: unknown; photoStyle?: unknown; palette?: unknown; dollRole?: unknown }>(
-    '输入图片可以是真人照片，也可以是卡通、Q版、二次元插画、萌宠或玩偶头像。无论写实或卡通风格，都只观察画面主角可见的发型、帽饰轮廓与服饰配色，用于虚构手作娃娃创作。忽略背景文字与水印，勿推断真人的身份、年龄或健康。只返回 JSON。',
+  const observation = await requestVisionJson<{ style?: unknown; photoStyle?: unknown; palette?: unknown; dollRole?: unknown; motifs?: unknown }>(
+    '输入图片可以是真人照片，也可以是卡通、Q版、二次元插画、萌宠或玩偶头像。无论写实或卡通风格，都只观察画面主角可见的发型、帽饰轮廓、服饰配色与随身小元素，用于虚构手作娃娃创作。忽略背景文字与水印，勿推断真人的身份、年龄或健康。只返回 JSON。',
     [
-      { type: 'text', text: '返回 style（natural 自然、soft 柔和、playful 俏皮、simple 利落、elegant 精致，选最接近的一项）、palette（服饰最接近 green、cream、dark、blue、warm（红橙）、pastel、patterned 哪一种，均不接近或看不清填 other）和 photoStyle（用 30 字以内中文描述主角可见的发型、帽饰或服饰配色，看不清的部分省略）。' + roleInstruction },
+      { type: 'text', text: '返回 style（natural 自然、soft 柔和、playful 俏皮、simple 利落、elegant 精致，选最接近的一项）、palette（服饰最接近 green、cream、dark、blue、warm（红橙）、ivory（米白）、floral（蓝黄印花）、pastel（粉彩渐变）、patterned（碎花拼布）、organza（轻透薄纱）哪一种，均不接近或看不清填 other）、motifs（数组，从 ' + PHOTO_MOTIF_TOKENS.join('、') + ' 中挑 0–2 个画面最明显的造型元素：戴眼镜选 glasses，万圣或南瓜选 pumpkin，戴帽选 hat，系蝴蝶结选 bow，花朵或木纹贴饰选 floral，绿叶苔藓植物选 botanical，柑橘柠檬选 citrus，海风贝壳海星选 ocean，小动物萌感选 animal，复古纽扣选 vintage，自然木质选 wood，搞怪逗趣眼神选 googly；没有则填 []）和 photoStyle（用 30 字以内中文描述主角可见的发型、帽饰或服饰配色，看不清的部分省略）。' + roleInstruction },
       { type: 'image_url', image_url: { url: analysisImageUrl, detail: 'low' } },
     ],
     // 两次请求和短暂退避需给 Vercel 的 60 秒 API 留出其他操作的时间。
@@ -99,18 +99,37 @@ export async function recommendMbti(input: {
   if (!rawPhotoStyle && !hasKnownStyle && !swatch && !proposed) {
     throw Object.assign(new Error('照片分析返回的描述不完整，请重试'), { status: 502, code: 'PROVIDER_ERROR' });
   }
+  const motifs = Array.isArray(observation.motifs)
+    ? observation.motifs.filter((item): item is string => typeof item === 'string').map(item => item.trim().toLowerCase()).slice(0, 4)
+    : [];
+  const { accentIds: motifAccents, faceId: motifFaceId } = resolvePhotoMotifMaterials(motifs, styleKey || 'natural', palette, inStockMaterials);
   const photoStyle = rawPhotoStyle || `${style.label}感造型，搭配${swatch?.variant ?? '温柔手工配色'}`;
   const photoFabricId = swatch?.id ?? style.materials[1];
   const kit = selected || proposed ? primary.recommendedMaterials : [...style.materials, 'kit_toy_eyes_nose'];
-  const { suggestedMaterialIds, dollDesign } = composePhotoMaterials(kit, photoFabricId, inStockMaterials, swatch?.variant);
+  const { suggestedMaterialIds, dollDesign, photoAccentIds, photoFaceId } = composePhotoMaterials(
+    kit,
+    photoFabricId,
+    inStockMaterials,
+    swatch?.variant,
+    motifAccents,
+    motifFaceId,
+  );
+  const hasMatchedMotifs = photoAccentIds.length > 0 || Boolean(photoFaceId);
 
   return {
     primaryMbti: primary.mbti, primaryPersonaId: primary.id,
     alternateMbtis: style.personas.filter(mbti => mbti !== primary.mbti).slice(0, 2),
     keywords: [style.label, primary.name],
     reason: selected
-      ? '沿用你选定的「' + primary.name + '」，按照片的配色搭配在库布料。'
-      : '从' + style.label + '的画面取一点灵感，把娃娃设定为「' + primary.name + '」。',
-    suggestedMaterialIds, photoStyle, photoFabricId, photoFabricVariant: swatch?.variant, dollDesign, source: 'cloud_vision',
+      ? `沿用你选定的「${primary.name}」，${hasMatchedMotifs ? '按照片配色与画面特征搭配了专属布料和饰件。' : '按照片的配色搭配在库布料。'}`
+      : `从${style.label}的画面取一点灵感，把娃娃设定为「${primary.name}」${hasMatchedMotifs ? '，并配好了呼应画面的特色小件' : ''}。`,
+    suggestedMaterialIds,
+    photoStyle,
+    photoFabricId,
+    photoFabricVariant: swatch?.variant,
+    photoAccentIds,
+    photoFaceId,
+    dollDesign,
+    source: 'cloud_vision',
   };
 }

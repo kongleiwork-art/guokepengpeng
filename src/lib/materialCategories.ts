@@ -96,13 +96,120 @@ export function materialPart(id: string, category: MaterialCategory = 'hardware_
   return Object.hasOwn(PART_BY_MATERIAL, id) ? PART_BY_MATERIAL[id] : PART_BY_CATEGORY[category];
 }
 
+export const PHOTO_MOTIF_TOKENS = [
+  'glasses',
+  'pumpkin',
+  'hat',
+  'bow',
+  'floral',
+  'botanical',
+  'citrus',
+  'ocean',
+  'animal',
+  'vintage',
+  'wood',
+  'googly',
+] as const;
+
+const BOW_IDS = new Set([
+  'kit_check_bows',
+  'kit_color_check_bows',
+  'kit_matte_bows',
+  'kit_warm_bows',
+  'kit_mini_bows',
+]);
+
+export function resolvePhotoMotifMaterials(
+  motifs: readonly string[],
+  styleKey: string,
+  palette: string,
+  stock: Pick<AccessoryOption, 'id' | 'category'>[],
+): { accentIds: string[]; faceId?: string } {
+  const inStockIds = new Set(stock.map((item) => item.id));
+  const pickBow = () => {
+    if (palette === 'dark' || styleKey === 'simple') return 'kit_matte_bows';
+    if (styleKey === 'playful') return 'kit_color_check_bows';
+    if (styleKey === 'elegant' || palette === 'pastel') return 'kit_mini_bows';
+    if (styleKey === 'natural') return 'kit_check_bows';
+    return 'kit_warm_bows';
+  };
+  const pickOcean = () => {
+    if (styleKey === 'elegant') return 'kit_micro_shells';
+    if (styleKey === 'playful') return 'kit_starfish_bead';
+    return 'kit_sea_decor';
+  };
+
+  const accentIds: string[] = [];
+  let hasBow = false;
+  let faceId: string | undefined;
+
+  for (const raw of motifs) {
+    const token = raw.trim().toLowerCase();
+    if (token === 'googly') {
+      if (inStockIds.has('kit_resin_eyes')) faceId = 'kit_resin_eyes';
+      continue;
+    }
+    let mapped: string | undefined;
+    switch (token) {
+      case 'glasses':
+        mapped = 'kit_resin_glasses';
+        break;
+      case 'pumpkin':
+        mapped = 'kit_mini_pumpkin';
+        break;
+      case 'hat':
+        mapped = palette === 'dark' ? 'kit_matte_bows' : 'kit_ring_cup';
+        break;
+      case 'bow':
+        mapped = pickBow();
+        break;
+      case 'floral':
+        mapped = 'kit_tie_dye_wood_slice';
+        break;
+      case 'botanical':
+        mapped = styleKey === 'natural' ? 'kit_eucalyptus' : 'kit_leaf_vine';
+        break;
+      case 'citrus':
+        mapped = 'kit_citrus';
+        break;
+      case 'ocean':
+        mapped = pickOcean();
+        break;
+      case 'animal':
+        mapped = 'kit_animal_buttons';
+        break;
+      case 'vintage':
+        mapped = 'kit_coconut_buttons';
+        break;
+      case 'wood':
+        mapped = 'kit_camphor_slice';
+        break;
+      default:
+        break;
+    }
+    if (!mapped || !inStockIds.has(mapped) || accentIds.includes(mapped)) continue;
+    if (accentIds.length >= 2) continue;
+    if (BOW_IDS.has(mapped)) {
+      if (hasBow) continue;
+      hasBow = true;
+    }
+    accentIds.push(mapped);
+  }
+
+  return { accentIds, faceId };
+}
+
 export function isDollBodyMaterial(material: Pick<AccessoryOption, 'id' | 'category'>): boolean {
   return DOLL_BODY_SHELL_SET.has(material.id);
 }
 
+const isFaceMaterial = (item: { id: string }) =>
+  item.id === 'kit_toy_eyes_nose' || item.id === 'kit_resin_eyes';
+
 export function recommendedMaterialIds(
   preferredIds: readonly string[] | undefined,
   materials: Pick<AccessoryOption, 'id' | 'category'>[],
+  maxDetails = 2,
 ): string[] {
   const preferred = (preferredIds ?? []).flatMap(id => {
     const material = materials.find(item => item.id === id);
@@ -112,15 +219,34 @@ export function recommendedMaterialIds(
     materials.find(item => item.id === 'kit_half_bowl') ??
     materials.find(item => item.id === 'kit_plant_bowl') ??
     materials.find(isDollBodyMaterial);
-  const isFace = (item: { id: string }) => item.id === 'kit_toy_eyes_nose' || item.id === 'kit_resin_eyes';
   const fabric = preferred.find(item => item.category === 'fabric_outfit') ??
     materials.find(item => item.id === 'kit_cloud_cotton') ?? materials.find(item => item.category === 'fabric_outfit');
   const hair = preferred.find(item => item.category === 'yarn_hair') ??
     materials.find(item => item.id === 'kit_teddy_wool') ?? materials.find(item => item.category === 'yarn_hair');
-  const detail = preferred.find(item => !isDollBodyMaterial(item) && !isFace(item) && item.category !== 'fabric_outfit' && item.category !== 'yarn_hair') ??
-    materials.find(item => item.id === 'kit_hemp_twine');
-  const face = preferred.find(isFace) ?? materials.find(item => item.id === 'kit_toy_eyes_nose') ?? materials.find(isFace);
-  return [...new Set([body, fabric, hair, detail, face].flatMap(item => item ? [item.id] : []))];
+
+  const details: Pick<AccessoryOption, 'id' | 'category'>[] = [];
+  let hasBow = false;
+  for (const item of preferred) {
+    if (isDollBodyMaterial(item) || isFaceMaterial(item) || item.category === 'fabric_outfit' || item.category === 'yarn_hair') {
+      continue;
+    }
+    if (details.some(existing => existing.id === item.id)) continue;
+    if (BOW_IDS.has(item.id)) {
+      if (hasBow) continue;
+      hasBow = true;
+    }
+    details.push(item);
+    if (details.length >= maxDetails) break;
+  }
+  if (details.length === 0) {
+    const fallback = materials.find(item => item.id === 'kit_hemp_twine');
+    if (fallback) details.push(fallback);
+  }
+
+  const face = preferred.find(isFaceMaterial) ??
+    materials.find(item => item.id === 'kit_toy_eyes_nose') ??
+    materials.find(isFaceMaterial);
+  return [...new Set([body, fabric, hair, ...details, face].flatMap(item => item ? [item.id] : []))];
 }
 
 export function dollMaterialPart(item: Pick<AccessoryOption, 'id' | 'category'>, plan: Pick<AccessoryOption, 'id' | 'category'>[]) {
@@ -132,11 +258,47 @@ export function describeDollMaterials(materials: AccessoryOption[]): string {
   return materials.map(item => item.label + '做' + dollMaterialPart(item, materials)).join('，') + (materials.length ? '。' : '');
 }
 
-export function composePhotoMaterials(roleKit: readonly string[], photoFabricId: string | undefined, stock: AccessoryOption[], variant?: string) {
+export function composePhotoMaterials(
+  roleKit: readonly string[],
+  photoFabricId: string | undefined,
+  stock: AccessoryOption[],
+  variant?: string,
+  photoAccentIds: readonly string[] = [],
+  photoFaceId?: string,
+) {
   const fabric = stock.find(item => item.id === photoFabricId && item.category === 'fabric_outfit');
-  const preferred = roleKit.map((id, index) => index === 1 && fabric ? fabric.id : id);
-  const suggestedMaterialIds = recommendedMaterialIds(preferred, stock);
+  const face = photoFaceId ? stock.find(item => item.id === photoFaceId && isFaceMaterial(item)) : undefined;
+  const stockAccents = photoAccentIds.filter((id) => {
+    const item = stock.find((entry) => entry.id === id);
+    return item && !isDollBodyMaterial(item) && !isFaceMaterial(item) && item.category !== 'fabric_outfit' && item.category !== 'yarn_hair';
+  });
+
+  const baseBodyAndHair = roleKit.filter((id) => {
+    const item = stock.find((entry) => entry.id === id);
+    return item && (isDollBodyMaterial(item) || item.category === 'yarn_hair');
+  });
+  const baseDetailsAndFace = roleKit.filter((id) => {
+    const item = stock.find((entry) => entry.id === id);
+    return item && !isDollBodyMaterial(item) && item.category !== 'fabric_outfit' && item.category !== 'yarn_hair' && (!face || !isFaceMaterial(item));
+  });
+
+  const preferred = [
+    ...baseBodyAndHair,
+    ...(fabric ? [fabric.id] : roleKit.filter(id => stock.find(e => e.id === id)?.category === 'fabric_outfit')),
+    ...stockAccents,
+    ...baseDetailsAndFace,
+    ...(face ? [face.id] : []),
+  ];
+
+  const suggestedMaterialIds = recommendedMaterialIds(preferred, stock, 2);
+  const usedPhotoAccents = stockAccents.filter(id => suggestedMaterialIds.includes(id));
   const materialPlan = suggestedMaterialIds.map(id => stock.find(item => item.id === id)!);
   const fabricNote = fabric && variant && suggestedMaterialIds.includes(fabric.id) ? fabric.label + '选' + variant + '。' : '';
-  return { suggestedMaterialIds, materialPlan, dollDesign: describeDollMaterials(materialPlan) + fabricNote };
+  return {
+    suggestedMaterialIds,
+    materialPlan,
+    dollDesign: describeDollMaterials(materialPlan) + fabricNote,
+    photoAccentIds: usedPhotoAccents,
+    photoFaceId: face && suggestedMaterialIds.includes(face.id) ? face.id : undefined,
+  };
 }

@@ -88,6 +88,8 @@ export interface MbtiRecommendation {
   photoStyle?: string;
   photoFabricId?: string;
   photoFabricVariant?: string;
+  photoAccentIds?: string[];
+  photoFaceId?: string;
   dollDesign?: string;
   source: 'cloud_vision' | 'quiz_rule';
 }
@@ -236,6 +238,7 @@ export interface CardDetail {
   accessoryIds: string[];
   accessoryLabels: string[];
   materialPlan?: AccessoryOption[];
+  fabricChoice?: { id: string; variant: string } | null;
   activeVersionId: string | null;
   boundDollId: string | null;
   boundDoll: {

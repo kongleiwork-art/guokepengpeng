@@ -51,7 +51,7 @@ async function ensureColumnExists(table: string, column: string, definition: str
 }
 
 let initialization: ReturnType<typeof initialize> | undefined;
-const SCHEMA_VERSION = 12;
+const SCHEMA_VERSION = 13;
 
 export function initDatabase() {
   initialization ??= initialize().catch((error) => {
@@ -175,6 +175,18 @@ async function initialize(): Promise<{ recoveredRunningVersions: number; recover
             recommended_materials = sync10.materials
         FROM sync10
         WHERE sync10.id = personas.id
+      `).run(...PERSONA_SEEDS.flatMap(p => [p.id, p.materialHint, p.visualTrait, JSON.stringify(p.recommendedMaterials)]));
+    }
+    if (version < 13) {
+      const personaRows = PERSONA_SEEDS.map(() => '(?, ?, ?, ?)').join(', ');
+      await db.prepare(`
+        WITH sync13(id, hint, visual_trait, materials) AS (VALUES ${personaRows})
+        UPDATE personas
+        SET material_hint = sync13.hint,
+            visual_trait = sync13.visual_trait,
+            recommended_materials = sync13.materials
+        FROM sync13
+        WHERE sync13.id = personas.id
       `).run(...PERSONA_SEEDS.flatMap(p => [p.id, p.materialHint, p.visualTrait, JSON.stringify(p.recommendedMaterials)]));
     }
     await db.prepare(
