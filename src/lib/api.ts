@@ -138,12 +138,13 @@ export const api = {
     return requestJson<FallbackTemplate[]>('/api/templates', { signal });
   },
 
-  recommendMbti(input: { photo?: File | null; personaId?: string; quizAnswers?: MbtiQuizAnswers }): Promise<MbtiRecommendation> {
+  recommendMbti(input: { photo?: File | null; personaId?: string; quizAnswers?: MbtiQuizAnswers; signal?: AbortSignal }): Promise<MbtiRecommendation> {
     if (!input.photo) {
       return requestJson('/api/mbti/recommend', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ quizAnswers: input.quizAnswers }),
+        signal: input.signal,
       });
     }
     const formData = new FormData();
@@ -157,6 +158,7 @@ export const api = {
     return requestJson<MbtiRecommendation>('/api/mbti/recommend', {
       method: 'POST',
       body: formData,
+      signal: input.signal,
     });
   },
 
@@ -598,18 +600,21 @@ export async function compressImageForUpload(file: Blob): Promise<File> {
     }
     const width = bitmap?.width ?? image!.naturalWidth;
     const height = bitmap?.height ?? image!.naturalHeight;
-    const scale = Math.min(1, 1280 / Math.max(width, height));
+    const scale = Math.min(1, 960 / Math.max(width, height));
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('浏览器画布初始化失败');
+    // Fill a crisp white backdrop so transparent PNG/WebP cartoon avatars do not turn black in JPEG.
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(bitmap ?? image!, 0, 0, canvas.width, canvas.height);
   } finally {
     bitmap?.close();
     if (sourceUrl) URL.revokeObjectURL(sourceUrl);
   }
 
-  const qualities = [0.86, 0.72, 0.58];
+  const qualities = [0.84, 0.72, 0.58];
   for (const q of qualities) {
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob((b) => resolve(b), 'image/jpeg', q)

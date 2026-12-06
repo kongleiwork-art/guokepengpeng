@@ -128,7 +128,7 @@ export function CreatePage() {
   const roleRevision = useRef(0);
   const manualMaterials = useRef(false);
   const photoRevision = useRef(0);
-  const photoInFlight = useRef(false);
+  const photoAbortRef = useRef<AbortController | null>(null);
   const quizInFlight = useRef(false);
   const lastPhotoResult = useRef<MbtiRecommendation | null>(null);
   const [showAllPersonas, setShowAllPersonas] = useState(true);
@@ -219,6 +219,8 @@ export function CreatePage() {
 
   const clearPhoto = () => {
     photoRevision.current += 1;
+    photoAbortRef.current?.abort();
+    photoAbortRef.current = null;
     lastPhotoResult.current = null;
     setCompanionOpen(false);
     setPhotoFile(null);
@@ -263,13 +265,19 @@ export function CreatePage() {
   };
 
   const analyzePhoto = async (file: File, revision = photoRevision.current) => {
-    if (!photoMbtiEnabled || photoInFlight.current) return;
-    photoInFlight.current = true;
+    if (!photoMbtiEnabled) return;
+    photoAbortRef.current?.abort();
+    const controller = new AbortController();
+    photoAbortRef.current = controller;
     setPhotoAnalyzing(true);
     setPhotoRecommendError(null);
     try {
-      const result = await api.recommendMbti({ photo: file, personaId: confirmedRole.current ?? undefined });
-      if (revision !== photoRevision.current) return;
+      const result = await api.recommendMbti({
+        photo: file,
+        personaId: confirmedRole.current ?? undefined,
+        signal: controller.signal,
+      });
+      if (revision !== photoRevision.current || controller.signal.aborted) return;
       lastPhotoResult.current = result;
       const role = personas.find(item => item.id === confirmedRole.current);
       const combined = role && role.id !== result.primaryPersonaId ? forSelectedRole(result, role) : result;
@@ -287,12 +295,15 @@ export function CreatePage() {
       idemKeyRef.current = generateIdempotencyKey('card');
       haptic('success');
     } catch (err) {
-      if (revision === photoRevision.current) setPhotoRecommendError(err instanceof ApiError && err.status === 504
+      if (controller.signal.aborted || revision !== photoRevision.current) return;
+      setPhotoRecommendError(err instanceof ApiError && err.status === 504
         ? '照片分析超时，已保留原照片。点「重试分析」即可继续。'
         : err instanceof ApiError ? err.message : '连接中断，照片已保留。联网后可重试分析。');
     } finally {
-      photoInFlight.current = false;
-      setPhotoAnalyzing(false);
+      if (photoAbortRef.current === controller) {
+        photoAbortRef.current = null;
+        setPhotoAnalyzing(false);
+      }
     }
   };
 

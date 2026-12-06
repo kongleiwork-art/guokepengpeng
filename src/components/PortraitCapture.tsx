@@ -231,7 +231,7 @@ export function PortraitCapture({ photoUrl, busy, analyzeOnCapture, onPhoto, onC
                 <ScanFace className="h-7 w-7 opacity-80" aria-hidden="true" />
                 <p className="max-w-[26ch] text-sm leading-relaxed" role="status">{hint}</p>
                 {stage === 'idle' && analyzeOnCapture && <p className="max-w-[32ch] text-xs text-[#E9DDCD]">
-                  拍好或选好后，这张照片会发给 AI 视觉分析，推荐娃娃角色和用料。
+                  支持真人照、卡通/Q版/二次元头像，选好后会自动分析推荐角色和用料。
                 </p>}
                 {stage === 'idle' && (
                   <button type="button" disabled={busy} onClick={() => void startCamera()}
@@ -264,7 +264,7 @@ export function PortraitCapture({ photoUrl, busy, analyzeOnCapture, onPhoto, onC
         )}
         <button type="button" onClick={chooseFromAlbum} disabled={busy || stage === 'capturing'}
           className="btn-paper-soft inline-flex min-h-9 items-center gap-1.5 px-3 text-xs">
-          <ImagePlus className="h-4 w-4" /> {analyzeOnCapture ? '选照片并分析' : '从相册选择'}
+          <ImagePlus className="h-4 w-4" /> {analyzeOnCapture ? '选照片/头像并分析' : '从相册选择'}
         </button>
       </div>
     </div>

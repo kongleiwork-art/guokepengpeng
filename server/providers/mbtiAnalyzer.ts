@@ -50,7 +50,8 @@ export async function recommendMbti(input: {
       source: 'quiz_rule',
     };
   }
-  if (!isPhotoMbtiEnabled() || (!isDedicatedVisionConfigured() && input.providerMode !== 'cloud')) {
+  const dedicatedVision = isDedicatedVisionConfigured();
+  if (!isPhotoMbtiEnabled() || (!dedicatedVision && input.providerMode !== 'cloud')) {
     throw Object.assign(new Error('照片推荐暂未开放，请使用情景测验或快测'), { status: 409, code: 'PHOTO_MBTI_UNAVAILABLE' });
   }
   const selected = personaId === undefined ? fromQuiz : PERSONA_SEEDS.find(persona => persona.id === personaId);
@@ -59,28 +60,46 @@ export async function recommendMbti(input: {
     throw Object.assign(new Error('工坊暂缺可作娃娃主体的果壳或果实，请稍后再试'), { status: 409, code: 'MATERIAL_SELECTION_REQUIRED' });
   }
 
+  let analysisImageUrl = `data:${photoMime};base64,${photoBuffer.toString('base64')}`;
+  if (dedicatedVision) {
+    try {
+      const { default: sharp } = await import('sharp');
+      const normalized = await sharp(photoBuffer, { limitInputPixels: 16_777_216 })
+        .rotate()
+        .resize({ width: 512, height: 512, fit: 'inside', withoutEnlargement: true })
+        .flatten({ background: '#ffffff' })
+        .jpeg({ quality: 82 })
+        .toBuffer();
+      analysisImageUrl = `data:image/jpeg;base64,${normalized.toString('base64')}`;
+    } catch {
+      // Keep original image data URL if sharp cannot decode an edge format.
+    }
+  }
+
   const roleInstruction = selected ? '' : ' 再返回 dollRole，从' +
     PERSONA_SEEDS.map(persona => persona.name).join('、') + '中任选一个作为虚构娃娃的创作角色。';
   const observation = await requestVisionJson<{ style?: unknown; photoStyle?: unknown; palette?: unknown; dollRole?: unknown }>(
-    '只观察主体可见的发型轮廓与上衣配色，用于虚构娃娃创作。忽略背景、文字、标识与道具。勿推断真人的性格、身份、年龄或健康。只返回 JSON。',
+    '输入图片可以是真人照片，也可以是卡通、Q版、二次元插画、萌宠或玩偶头像。无论写实或卡通风格，都只观察画面主角可见的发型、帽饰轮廓与服饰配色，用于虚构手作娃娃创作。忽略背景文字与水印，勿推断真人的身份、年龄或健康。只返回 JSON。',
     [
-      { type: 'text', text: '返回 style（natural 自然、soft 柔和、playful 俏皮、simple 利落、elegant 精致，选最接近的一项）、palette（上衣最接近 green、cream、dark、blue、warm（红橙）、pastel、patterned 哪一种，均不接近或看不清填 other）和 photoStyle（用 30 字以内中文描述可见的发型或配色，看不清的部分省略）。' + roleInstruction },
-      { type: 'image_url', image_url: { url: `data:${photoMime};base64,${photoBuffer.toString('base64')}`, detail: 'low' } },
+      { type: 'text', text: '返回 style（natural 自然、soft 柔和、playful 俏皮、simple 利落、elegant 精致，选最接近的一项）、palette（服饰最接近 green、cream、dark、blue、warm（红橙）、pastel、patterned 哪一种，均不接近或看不清填 other）和 photoStyle（用 30 字以内中文描述主角可见的发型、帽饰或服饰配色，看不清的部分省略）。' + roleInstruction },
+      { type: 'image_url', image_url: { url: analysisImageUrl, detail: 'low' } },
     ],
     // 两次请求和短暂退避需给 Vercel 的 60 秒 API 留出其他操作的时间。
-    { maxTokens: 1280, attemptTimeoutsMs: [20_000, 28_000] },
+    { maxTokens: 1280, attemptTimeoutsMs: [22_000, 32_000] },
   );
-  const photoStyle = typeof observation.photoStyle === 'string' ? observation.photoStyle.trim().slice(0, 120) : '';
-  if (!photoStyle) {
-    throw Object.assign(new Error('照片分析返回的描述不完整，请重试'), { status: 502, code: 'PROVIDER_ERROR' });
-  }
 
   const styleKey = typeof observation.style === 'string' ? observation.style.trim().toLowerCase() : '';
-  const style = Object.hasOwn(PHOTO_STYLES, styleKey) ? PHOTO_STYLES[styleKey as keyof typeof PHOTO_STYLES] : PHOTO_STYLES.natural;
+  const hasKnownStyle = Object.hasOwn(PHOTO_STYLES, styleKey);
+  const style = hasKnownStyle ? PHOTO_STYLES[styleKey as keyof typeof PHOTO_STYLES] : PHOTO_STYLES.natural;
   const proposed = PERSONA_SEEDS.find(persona => persona.name === observation.dollRole);
   const primary = selected ?? proposed ?? PERSONA_SEEDS.find(persona => persona.mbti === style.personas[0])!;
   const palette = typeof observation.palette === 'string' ? observation.palette.trim().toLowerCase() : '';
   const swatch = Object.hasOwn(PALETTE_FABRICS, palette) ? PALETTE_FABRICS[palette] : undefined;
+  const rawPhotoStyle = typeof observation.photoStyle === 'string' ? observation.photoStyle.trim().slice(0, 120) : '';
+  if (!rawPhotoStyle && !hasKnownStyle && !swatch && !proposed) {
+    throw Object.assign(new Error('照片分析返回的描述不完整，请重试'), { status: 502, code: 'PROVIDER_ERROR' });
+  }
+  const photoStyle = rawPhotoStyle || `${style.label}感造型，搭配${swatch?.variant ?? '温柔手工配色'}`;
   const photoFabricId = swatch?.id ?? style.materials[1];
   const kit = selected || proposed ? primary.recommendedMaterials : [...style.materials, 'kit_toy_eyes_nose'];
   const { suggestedMaterialIds, dollDesign } = composePhotoMaterials(kit, photoFabricId, inStockMaterials, swatch?.variant);

@@ -878,6 +878,12 @@ test('独立视觉分析配置将照片分析与成品验收路由到 OpenAI 兼
   assert.equal(visionCalls[0].body.model, 'gpt-6.2-sol');
   assert.equal(visionCalls[0].body.reasoning_effort, 'low');
   assert.deepEqual(visionCalls[0].body.response_format, { type: 'json_object' });
+  assert.match(visionCalls[0].body.messages[0].content, /卡通|Q版|二次元/);
+  const sentImageUrl = visionCalls[0].body.messages[1].content.find(part => part.type === 'image_url').image_url.url;
+  assert.match(sentImageUrl, /^data:image\/jpeg;base64,/);
+  const { default: sharp } = await import('sharp');
+  const sentMeta = await sharp(Buffer.from(sentImageUrl.split(',')[1], 'base64')).metadata();
+  assert.ok(Math.max(sentMeta.width, sentMeta.height) <= 512);
   assert.equal(stepfunCalls.length, 0);
 
   const createForm = new FormData();
