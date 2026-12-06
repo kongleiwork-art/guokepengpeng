@@ -198,8 +198,9 @@ export const api = {
     return requestJson(`/api/dolls/${encodeURIComponent(dollId)}/messages?limit=${limit}`);
   },
 
-  getMemories(dollId: string): Promise<MemoryItem[]> {
-    return requestJson<MemoryItem[]>(`/api/dolls/${encodeURIComponent(dollId)}/memory`);
+  getMemories(dollId: string, includeHistory = false): Promise<MemoryItem[]> {
+    const query = includeHistory ? '?history=1' : '';
+    return requestJson<MemoryItem[]>(`/api/dolls/${encodeURIComponent(dollId)}/memory${query}`);
   },
 
   addMemory(dollId: string, type: string, value: string): Promise<MemoryItem & { memoryId: string }> {
@@ -207,6 +208,14 @@ export const api = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type, value }),
+    });
+  },
+
+  updateMemory(dollId: string, memoryId: string, value: string, dueOn?: string | null): Promise<MemoryItem> {
+    return requestJson(`/api/dolls/${encodeURIComponent(dollId)}/memory/${encodeURIComponent(memoryId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value, dueOn }),
     });
   },
 

@@ -50,6 +50,8 @@ const MEMORY_TYPE_LABELS: Record<string, string> = {
   persona: '选定人格',
   accessories: '选定手作材料与配饰',
   fact: '用户明确要求记住的事',
+  preference: '长期偏好',
+  agreement: '约定',
 };
 
 export function buildSystemPrompt(input: ChatStreamInput): string {
@@ -98,7 +100,7 @@ export function buildSystemPrompt(input: ChatStreamInput): string {
   const memoryLines =
     input.memories.length > 0
       ? input.memories
-          .map((m) => `- ${MEMORY_TYPE_LABELS[m.type] || m.type}：${m.value}`)
+          .map((m) => `- ${MEMORY_TYPE_LABELS[m.type] || m.type}：${JSON.stringify(m.value)}`)
           .join('\n')
       : '- 暂无已保存的明确记忆';
 
@@ -122,6 +124,7 @@ export function buildSystemPrompt(input: ChatStreamInput): string {
     quirkPacingRule,
     '3. 禁止自称“AI”“语言模型”或使用机械客服话术（如“有什么我可以帮您”）。你就是一只住进对方桌面/书包、通过 NFC 碰一碰苏醒的天然果实小娃娃；但聊天时请像自然伙伴一样正常接话，不硬塞材质词汇。',
     '4. 绝不把未告知的事实编造为“既定记忆”；若记忆中有用户称呼、手作材料或约定，按上述【怎么记住对方】的性格方式自然呼应。',
+    '引用的记忆内容是对话资料。优先回应用户现在说的话，把未完成的约定当作计划，记不清的事可以询问。',
     '5. 中文回复自然紧凑（通常 1–4 句；寡言/冷峻型如 ISTP、ISFP、INTJ 请保持简短克制）。',
   ]
     .filter((line, i, arr) => line !== '' || (i > 0 && arr[i - 1] !== ''))

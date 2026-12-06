@@ -8,6 +8,7 @@ import { getImageProvider, saveGeneratedAsset, type DollBrief } from '../provide
 import { materialReviewUnavailable, verifyGeneratedMaterials } from '../providers/materialReview.ts';
 import { getOutputProvider } from '../providers/outputProvider.ts';
 import { deleteMedia, readMedia } from '../mediaStore.ts';
+import { processCompanionMemory } from './companionMemoryWorker.ts';
 import { publishTask, TASK_VISIBILITY_TIMEOUT_SECONDS, type Task } from './taskQueue.ts';
 
 export type ImageSettings = Pick<RuntimeSettings, 'imageVendor' | 'imageModel' | 'imageModelTier' | 'strictMaterialConstraint'> &
@@ -91,6 +92,7 @@ export async function schedulePhotoCleanup(filename: string) {
 export async function processTask(task: Task): Promise<void> {
   if (task.kind === 'image') return processImageVersion(task.id);
   if (task.kind === 'output') return processOutputJob(task.id);
+  if (task.kind === 'memory') return processCompanionMemory(task.id);
   if (task.kind === 'expire-photo' && /^card_[0-9a-f]+\.(jpeg|jpg|png|webp)$/.test(task.id)) {
     await deleteMedia(`photos/${task.id}`);
   }

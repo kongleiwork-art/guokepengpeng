@@ -166,9 +166,15 @@ export interface DollDetail extends DollSummary {
   cardUrl: string | null;
 }
 
+export interface CompanionContinuation {
+  memoryId: string;
+  text: string;
+}
+
 export interface DollCompanionship {
   totalDays: number;
   visitedToday: boolean;
+  continuation?: CompanionContinuation;
 }
 
 export interface ChatMessage {
@@ -191,6 +197,10 @@ export interface MemoryItem {
   value: string;
   source: string;
   createdAt: string;
+  updatedAt?: string;
+  status?: 'history';
+  dueOn?: string;
+  evidence?: { messageId: string; excerpt: string };
 }
 
 export interface CardVersion {

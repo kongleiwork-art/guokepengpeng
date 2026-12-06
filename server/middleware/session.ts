@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { config } from '../config.ts';
 import { db } from '../db.ts';
+import { workshopDay } from '../companionMemory.ts';
 import { isVisitorKey } from '../../src/lib/visitorKey.ts';
 
 export interface SessionRecord {
@@ -10,6 +11,7 @@ export interface SessionRecord {
   visitorKey: string | null;
   createdAt: string;
   expiresAt: string;
+  lastRenewedOn?: string | null;
 }
 
 declare global {
@@ -112,6 +114,7 @@ function mapSessionRow(row: {
   visitor_key?: string | null;
   created_at: string;
   expires_at: string;
+  last_renewed_on?: string | null;
 } | undefined): SessionRecord | null {
   if (!row || row.invalidated === 1) return null;
   if (new Date(row.expires_at).getTime() <= Date.now()) return null;
@@ -121,13 +124,14 @@ function mapSessionRow(row: {
     visitorKey: row.visitor_key ?? null,
     createdAt: row.created_at,
     expiresAt: row.expires_at,
+    lastRenewedOn: row.last_renewed_on,
   };
 }
 
 export async function loadSessionById(sessionId: string): Promise<SessionRecord | null> {
   const row = await db
     .prepare(
-      `SELECT id, is_demo, invalidated, visitor_key, created_at, expires_at
+      `SELECT id, is_demo, invalidated, visitor_key, created_at, expires_at, last_renewed_on
        FROM sessions
        WHERE id = ?`
     )
@@ -139,6 +143,7 @@ export async function loadSessionById(sessionId: string): Promise<SessionRecord 
         visitor_key: string | null;
         created_at: string;
         expires_at: string;
+        last_renewed_on: string | null;
       }
     | undefined;
   return mapSessionRow(row);
@@ -146,7 +151,7 @@ export async function loadSessionById(sessionId: string): Promise<SessionRecord 
 
 async function loadSessionByVisitorKey(visitorKey: string): Promise<SessionRecord | null> {
   const row = await db.prepare(`
-    SELECT s.id, s.is_demo, s.invalidated, s.visitor_key, s.created_at, s.expires_at
+    SELECT s.id, s.is_demo, s.invalidated, s.visitor_key, s.created_at, s.expires_at, s.last_renewed_on
     FROM session_browser_keys b JOIN sessions s ON s.id = b.session_id
     WHERE b.visitor_key = ?
   `).get(visitorKey) as Parameters<typeof mapSessionRow>[0];
@@ -208,6 +213,28 @@ export async function ensureSession(req: Request, res: Response, next: NextFunct
   }
   req.session = session;
   next();
+}
+
+export async function renewCompanionSession(req: Request, res: Response): Promise<void> {
+  const session = req.session!;
+  const now = new Date();
+  const today = workshopDay(now);
+  if (session.lastRenewedOn === today) {
+    setSessionCookie(req, res, session);
+    return;
+  }
+  const expiresAt = new Date(now.getTime() + config.sessionTtlDays * 86_400_000).toISOString();
+  const updated = await db.prepare(`
+    UPDATE sessions SET expires_at = MAX(expires_at, ?), last_renewed_on = ?
+    WHERE id = ? AND invalidated = 0 AND expires_at > ?
+      AND (last_renewed_on IS NULL OR last_renewed_on < ?)
+      AND EXISTS (SELECT 1 FROM dolls WHERE owner_session_id = sessions.id AND kind = 'personal')
+    RETURNING expires_at
+  `).get(expiresAt, today, session.id, now.toISOString(), today) as { expires_at: string } | undefined;
+  if (!updated) return;
+  session.expiresAt = updated.expires_at;
+  session.lastRenewedOn = today;
+  setSessionCookie(req, res, session);
 }
 
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {

@@ -51,7 +51,7 @@ async function ensureColumnExists(table: string, column: string, definition: str
 }
 
 let initialization: ReturnType<typeof initialize> | undefined;
-const SCHEMA_VERSION = 13;
+const SCHEMA_VERSION = 14;
 
 export function initDatabase() {
   initialization ??= initialize().catch((error) => {
@@ -188,6 +188,29 @@ async function initialize(): Promise<{ recoveredRunningVersions: number; recover
         FROM sync13
         WHERE sync13.id = personas.id
       `).run(...PERSONA_SEEDS.flatMap(p => [p.id, p.materialHint, p.visualTrait, JSON.stringify(p.recommendedMaterials)]));
+    }
+    if (version < 14) {
+      await ensureColumnExists('sessions', 'last_renewed_on', 'TEXT');
+      await ensureColumnExists('memories', 'state', "TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('active', 'archived', 'deleted'))");
+      await ensureColumnExists('memories', 'updated_at', 'TEXT');
+      await ensureColumnExists('memories', 'source_message_id', 'TEXT');
+      await ensureColumnExists('memories', 'details', 'TEXT');
+      await ensureColumnExists('memories', 'fingerprint', 'TEXT');
+      await db.exec(`
+        CREATE TABLE IF NOT EXISTS companion_memory_jobs (
+          message_id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
+          session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+          doll_id TEXT NOT NULL REFERENCES dolls(id) ON DELETE CASCADE,
+          queued_at TEXT NOT NULL,
+          dispatched_at TEXT,
+          status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'running', 'done', 'failed')),
+          attempts INTEGER NOT NULL DEFAULT 0,
+          lease_id TEXT,
+          lease_until TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_companion_memory_jobs_scope
+          ON companion_memory_jobs(session_id, doll_id, status, queued_at);
+      `);
     }
     await db.prepare(
       "INSERT INTO app_settings (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",

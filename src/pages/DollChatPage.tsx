@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -14,7 +14,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { api, ApiError, generateIdempotencyKey, streamDollChat } from '../lib/api';
-import type { ChatMessage, DollDetail, MemoryItem } from '../lib/types';
+import type { ChatMessage, CompanionContinuation, DollDetail, MemoryItem } from '../lib/types';
 import { SafeImage } from '../components/SafeImage';
 import { WatercolorChatSkeleton } from '../components/WatercolorLoader';
 import { BreezeLeavesOverlay, DollVoiceButton, SoundwaveGlyph } from '../components/DollVoiceButton';
@@ -29,12 +29,22 @@ const MEMORY_TYPE_LABEL: Record<string, string> = {
   persona: '选定人格',
   accessories: '手作配饰',
   fact: '明确记忆',
+  preference: '长期偏好',
+  agreement: '约定',
 };
 
 const EASE_STUDIO = [0.22, 1, 0.36, 1] as const;
 
+function continuationDraft(text: string): string {
+  return `我们接着聊上次说过的这件事吧。\n「${text}」`;
+}
+
 export function DollChatPage() {
   const { dollId = '' } = useParams();
+  const { state } = useLocation();
+  const [searchParams] = useSearchParams();
+  const isNfcEntry = searchParams.get('entry') === 'nfc';
+  const resumeMemoryId = typeof state?.resumeMemoryId === 'string' ? state.resumeMemoryId : undefined;
   const [doll, setDoll] = useState<DollDetail | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [memories, setMemories] = useState<MemoryItem[]>([]);
@@ -44,6 +54,8 @@ export function DollChatPage() {
   const loadRevision = useRef(0);
 
   const [inputText, setInputText] = useState('');
+  const [continuation, setContinuation] = useState<CompanionContinuation | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const [rememberToggle, setRememberToggle] = useState(false);
   const [rememberText, setRememberText] = useState('');
   const [sending, setSending] = useState(false);
@@ -80,6 +92,20 @@ export function DollChatPage() {
   useEffect(() => {
     autoVoiceRef.current = autoVoice;
   }, [autoVoice]);
+
+  useEffect(() => {
+    setContinuation(null);
+    if (!doll?.isOwner || doll.id !== dollId || (!isNfcEntry && !resumeMemoryId)) return;
+    const controller = new AbortController();
+    void api.getDollCompanionship(dollId, controller.signal).then(({ continuation: note }) => {
+      if (controller.signal.aborted || !note) return;
+      if (isNfcEntry) setContinuation(note);
+      if (note.memoryId === resumeMemoryId) {
+        setInputText(current => current.trim() ? current : continuationDraft(note.text));
+      }
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [doll?.isOwner, doll?.id, dollId, isNfcEntry, resumeMemoryId]);
 
   const cacheKey = `nutshell_doll_snapshot_${dollId}`;
 
@@ -339,7 +365,7 @@ export function DollChatPage() {
     try {
       await api.deleteMemory(doll.id, memoryId);
       setMemories((prev) => prev.filter((m) => m.id !== memoryId));
-      setMemNotice('已移除该条记忆；后续请求将不再注入（若近期聊天原文仍含该内容，模型可能从历史读取）。');
+      setMemNotice('已从娃娃记忆中移除。');
     } catch (err) {
       setMemNotice(err instanceof Error ? err.message : '删除失败');
     }
@@ -675,15 +701,12 @@ export function DollChatPage() {
                       角色记忆档案 ({memories.length})
                     </h2>
                     <p className="text-[11px] text-[#7D6C5F] mt-0.5">
-                      仅记录你明确确认的信息，透明可控
+                      查看你保存的记忆和娃娃记住的事
                     </p>
                   </div>
                 </div>
                 {renderMemoryPanelContent()}
               </div>
-              <p className="px-1 text-[11px] text-[#D3E1D2] leading-relaxed">
-                说明：删除记忆后，后续请求将不再注入该条目；若近期 20 条对话原文仍包含相同内容，角色仍可能从历史上下文中读取。
-              </p>
             </div>
           )}
 
@@ -698,6 +721,27 @@ export function DollChatPage() {
               bubbles={memoryBubbles}
               onDismiss={dismissMemoryBubble}
             />
+
+            {continuation && (
+              <section aria-label="上次的约定" data-memory-bubble-ignore="true" className="studio-card rounded-xl flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-xs font-semibold text-[#52715F]">上次的约定</h2>
+                  <p className="mt-1 line-clamp-2 break-words text-sm text-[#382A22]">{continuation.text}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={sending || Boolean(inputText.trim())}
+                  onClick={() => {
+                    setInputText(continuationDraft(continuation.text));
+                    setContinuation(null);
+                    inputRef.current?.focus();
+                  }}
+                  className="inline-flex min-h-11 items-center px-4 text-sm font-medium btn-paper-soft disabled:opacity-55"
+                >
+                  接着聊
+                </button>
+              </section>
+            )}
 
             {/* Opening Line */}
             {(() => {
@@ -965,6 +1009,7 @@ export function DollChatPage() {
 
             <div className="flex items-end gap-2">
               <textarea
+                ref={inputRef}
                 rows={1}
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
@@ -1000,7 +1045,7 @@ export function DollChatPage() {
               <div>
                 <h2 className="font-editorial text-base font-semibold text-[#382A22]">角色记忆档案</h2>
                 <p className="text-[11px] text-[#7D6C5F] mt-0.5">
-                  仅记录你明确确认的信息，透明可控
+                  查看你保存的记忆和娃娃记住的事
                 </p>
               </div>
               <span className="text-xs font-mono tabular-nums text-[#7D6C5F]">
@@ -1009,9 +1054,6 @@ export function DollChatPage() {
             </div>
             {renderMemoryPanelContent()}
           </div>
-          <p className="px-1 text-[11px] text-[#D3E1D2] leading-relaxed">
-            说明：删除记忆后，后续请求将不再注入该条目；若近期 20 条对话原文仍包含相同内容，角色仍可能从历史上下文中读取。
-          </p>
         </aside>
       </div>
     </div>

@@ -67,6 +67,7 @@
 - `GET /api/dolls` (`session`) → `200` 返回预置 `demo` 娃娃与当前会话拥有的 `personal` 娃娃列表。
 - `GET /api/dolls/:id` (`session`) → `200` 返回娃娃公开资料：`{ id, kind, name, avatarUrl, dollUrl, qrData, qrSvg, isOwner, cardUrl, cardId, persona }`。不包含原始照片地址与其他访客私有数据。
 - `GET /api/dolls/:id/companionship` (`owner`) → `200` 返回个人娃娃的累计陪伴天数和今日状态 `{ totalDays, visitedToday }`。
+- 仍有效的约定会随陪伴接口返回 `continuation: { memoryId, text }`。读取陪伴或初始化会话时，有效的绑定者会话按现有期限续期，每日最多写入一次。
 - `PUT /api/dolls/:id/companionship` (`owner`) → `200` 记录一次今日陪伴并返回相同字段。每只娃娃按北京时间每日最多计 1 天。
 
 ### 4. 对话与流式 SSE
@@ -93,11 +94,13 @@ event: error
 data: {"code":"CHAT_TIMEOUT","message":"对话首字响应超过 10000ms 超时上限","requestId":"req_xxx"}
 ```
 
-### 5. 明确记忆（按 `sessionId + dollId` 隔离）
+### 5. 娃娃记忆（按 `sessionId + dollId` 隔离）
 
-- `GET /api/dolls/:id/memory` (`session`) → `200` 返回记忆数组。
+- `GET /api/dolls/:id/memory` (`session`) → `200` 返回当前记忆数组。参数 `history=1` 同时返回已归档和到期的条目。自动记忆包含原话 `evidence: { messageId, excerpt }`，约定可有 `dueOn`。
 - `POST /api/dolls/:id/memory` (`session`) → `201` Body `{ type, value }`（`type` 允许 `user_nickname | doll_name | persona | accessories | fact`），返回 `{ memoryId, id, type, value, source, createdAt }`。
+- `PATCH /api/dolls/:id/memory/:memoryId` (`session`) → `200` 保存 `{ value, dueOn? }` 并返回更新的记忆。约定的 `dueOn` 接受日期 `YYYY-MM-DD` 或 `null`。
 - `DELETE /api/dolls/:id/memory/:memoryId` (`owner`) → `204` 删除指定记忆；不存在或不属于本会话返回 `404`。
+- 绑定者的云端聊天完成后，队列按娃娃汇总 30 秒内的用户消息，每批最多 10 条。识别明确说过的称呼、长期偏好和约定。后续聊天按当前话题读取最多 3 条相关记忆和最新称呼。
 
 ### 6. 形象卡与版本管理
 

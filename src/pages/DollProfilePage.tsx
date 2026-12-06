@@ -15,16 +15,9 @@ import { api } from '../lib/api';
 import { isIosDevice, isWebNfcSupported, writeUrlToNfcTag } from '../lib/webNfc';
 import type { DollDetail, MemoryItem } from '../lib/types';
 import { SafeImage } from '../components/SafeImage';
+import { DollMemoryList } from '../components/DollMemoryList';
 import { WatercolorProfileSkeleton } from '../components/WatercolorLoader';
 import { haptic } from '../lib/haptics';
-
-const MEMORY_LABELS: Record<string, string> = {
-  user_nickname: '你的称呼',
-  doll_name: '娃娃名称',
-  persona: '选定人格',
-  accessories: '手作配饰',
-  fact: '明确记忆',
-};
 
 const EASE_STUDIO = [0.22, 1, 0.36, 1] as const;
 
@@ -59,7 +52,7 @@ export function DollProfilePage() {
     setError(null);
     try {
       await api.initSession();
-      const [d, mems] = await Promise.all([api.getDoll(dollId), api.getMemories(dollId)]);
+      const [d, mems] = await Promise.all([api.getDoll(dollId), api.getMemories(dollId, true)]);
       setDoll(d);
       setMemories(mems);
       if (isNfcEntry) {
@@ -412,26 +405,20 @@ export function DollProfilePage() {
                 {memories.length} 项
               </span>
             </div>
+            {doll.isOwner && (
+              <p className="text-xs leading-relaxed text-[#6E5C50]">
+                娃娃会记住你明确说过的称呼、偏好和约定，你可以在这里查看原话、编辑或删除。
+              </p>
+            )}
             {memories.length === 0 ? (
               <p className="text-xs text-[#9A887B] leading-relaxed">
                 尚未录入记忆条目。进入对话后，你可以随时设定称呼或记录想让角色记住的事。
               </p>
             ) : (
-              <dl className="divide-y divide-[#F0E9DF] sm:divide-y-0 sm:grid sm:grid-cols-2 sm:gap-2.5">
-                {memories.map((m) => (
-                  <div
-                    key={m.id}
-                    className="py-2 sm:px-3 sm:py-2 sm:rounded-xl sm:studio-inset flex sm:block items-baseline justify-between gap-3"
-                  >
-                    <dt className="text-[11px] text-[#4A8276] font-medium shrink-0">
-                      {MEMORY_LABELS[m.type] || m.type}
-                    </dt>
-                    <dd className="text-[13px] text-[#382A22] sm:mt-0.5 break-words text-right sm:text-left">
-                      {m.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              <DollMemoryList dollId={doll.id} memories={memories}
+                onUpdate={updated => setMemories(current => current.map(memory => memory.id === updated.id ? updated : memory))}
+                onDelete={id => setMemories(current => current.filter(memory => memory.id !== id))}
+              />
             )}
           </div>
 

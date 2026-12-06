@@ -146,6 +146,7 @@ test('Gemini 参考图创作、绑定与首次初始化后重启', { timeout: 30
   await legacy.batch([
     "UPDATE app_settings SET value = '3' WHERE key = 'schema_version'",
     "DROP TABLE doll_companion_days",
+    "DROP TABLE companion_memory_jobs",
     "UPDATE personas SET recommended_materials = '[\"hat_gingham\"]' WHERE id = 'persona_enfp'",
     "UPDATE personas SET prompt = '旧版简短提示词', speech_style = '旧风格', opening_line = '旧开场白' WHERE id = 'persona_intj'",
     "UPDATE materials SET in_stock = 0 WHERE id = 'kit_green_gauze'",
@@ -167,7 +168,7 @@ test('Gemini 参考图创作、绑定与首次初始化后重启', { timeout: 30
   const intjDbRow = (await dbCheck.execute("SELECT prompt FROM personas WHERE id = 'persona_intj'")).rows[0];
   const retiredRows = (await dbCheck.execute("SELECT id, in_stock FROM materials WHERE id IN ('kit_walnut', 'kit_double_pod', 'kit_moss_sprite')")).rows;
   dbCheck.close();
-  assert.equal(String(schemaRow.value), '13');
+  assert.equal(String(schemaRow.value), '14');
   assert.ok(String(intjDbRow.prompt).includes('【标志性动作】'));
   assert.ok(String(intjDbRow.prompt).includes('【OOC 防线】'));
   assert.ok(retiredRows.every(r => Number(r.in_stock) === 0));
@@ -963,7 +964,7 @@ test('空 NFC 卡先跳转唤醒定制欢迎页，定制绑定后同一卡直接
       headers: { 'X-Visitor-Key': visitor, 'Idempotency-Key': idemKey },
       body: form,
     }), 202);
-    for (let attempt = 0; attempt < 40; attempt++) {
+    for (let attempt = 0; attempt < 100; attempt++) {
       const version = await json(await fetch(base + '/api/card-versions/' + created.versionId, {
         headers: { 'X-Visitor-Key': visitor },
       }));

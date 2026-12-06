@@ -43,18 +43,25 @@ import {
   loadExistingSession,
   loadSessionById,
   requireAdmin,
+  renewCompanionSession,
   sendError,
   sendSuccess,
   setSessionCookie,
 } from '../middleware/session.ts';
 import type { WorkshopChatTurn } from '../../src/lib/types.ts';
 import { getChatProvider } from '../providers/chatProvider.ts';
+import {
+  findCompanionContinuation, formatDollMemory, getDollMemory, isCalendarDay, listDollMemories,
+  memoryFingerprint, memoryIsCurrent, readMemoryDetails, selectRelevantMemories, workshopDay,
+  type MemoryRow,
+} from '../companionMemory.ts';
 import { recommendMbti, type MbtiQuizAnswers } from '../providers/mbtiAnalyzer.ts';
 import { runMbtiGuideTurn } from '../providers/mbtiGuideEngine.ts';
 import { validateImageBuffer } from '../utils/imageValidation.ts';
 import { deleteMedia, mediaExists, openMedia, writeMedia, type MediaKey } from '../mediaStore.ts';
 import { findNfcTarget, normalizeNfcAlias } from '../nfc.ts';
 import { checkClaimAttempt, checkImageAdmission } from '../usageLimits.ts';
+import { dispatchPendingMemories, queueMemoryMessage } from '../workers/companionMemoryWorker.ts';
 import {
   enqueueImageVersion,
   enqueueOutputJob,
@@ -84,9 +91,6 @@ const uploadPhoto: express.RequestHandler = (req, res, next) => {
 };
 
 const VALID_MATERIAL_CATEGORIES = new Set(Object.keys(MATERIAL_CATEGORY_LABELS) as MaterialCategory[]);
-const companionDayFormat = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
-});
 
 function hashObject(obj: unknown): string {
   return crypto.createHash('sha256').update(JSON.stringify(obj)).digest('hex');
@@ -251,6 +255,7 @@ router.post('/session', ensureSession, async (req, res) => {
   const session = req.session!;
   const visitorKey = extractVisitorKey(req);
   if (visitorKey && visitorKey !== session.visitorKey) await bindVisitorKey(visitorKey, session.id);
+  await renewCompanionSession(req, res);
   sendSuccess(res, {
     sessionId: session.id,
     isDemo: session.isDemo,
@@ -623,7 +628,7 @@ async function handleDollCompanionship(req: express.Request<{ id: string }>, res
   res.set('Cache-Control', 'private, no-store');
   const dollId = req.params.id;
   const sessionId = req.session!.id;
-  const today = companionDayFormat.format(new Date());
+  const today = workshopDay();
 
   if (req.method === 'PUT') {
     await db.prepare(`
@@ -644,7 +649,14 @@ async function handleDollCompanionship(req: express.Request<{ id: string }>, res
     sendError(req, res, 404, 'NOT_FOUND', '未找到你绑定的娃娃');
     return;
   }
-  sendSuccess(res, { totalDays: summary.total_days, visitedToday: Boolean(summary.visited_today) });
+  if (req.method === 'GET') await renewCompanionSession(req, res);
+  const continuation = findCompanionContinuation(await listDollMemories(sessionId, dollId));
+  if (req.method === 'GET') await dispatchPendingMemories(sessionId, dollId);
+  sendSuccess(res, {
+    totalDays: summary.total_days,
+    visitedToday: Boolean(summary.visited_today),
+    ...(continuation ? { continuation } : {}),
+  });
 }
 
 router.get('/dolls/:id/companionship', ensureSession, handleDollCompanionship);
@@ -760,7 +772,7 @@ router.post('/workshop/chat', ensureSession, async (req, res) => {
 });
 
 router.post('/dolls/:id/chat', ensureSession, async (req, res) => {
-  const dollId = req.params.id;
+  const dollId = String(req.params.id);
   const sessionId = req.session!.id;
   const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
   const clientMessageId =
@@ -779,7 +791,7 @@ router.post('/dolls/:id/chat', ensureSession, async (req, res) => {
 
   const dollRow = await db
     .prepare(
-      `SELECT d.id, d.kind, d.name,
+      `SELECT d.id, d.kind, d.name, d.owner_session_id,
               p.id AS persona_id, p.name AS persona_name, p.mbti AS persona_mbti,
               p.cognitive_axis AS persona_cognitive_axis,
               p.speech_style AS persona_speech_style,
@@ -794,6 +806,7 @@ router.post('/dolls/:id/chat', ensureSession, async (req, res) => {
         id: string;
         kind: 'demo' | 'personal';
         name: string;
+        owner_session_id: string | null;
         persona_id: string;
         persona_name: string;
         persona_mbti: string;
@@ -811,14 +824,15 @@ router.post('/dolls/:id/chat', ensureSession, async (req, res) => {
   }
 
   const { chatProviderMode: providerMode } = await getRuntimeSettings();
+  const isCompanionOwner = dollRow.kind === 'personal' && dollRow.owner_session_id === sessionId;
   const now = new Date().toISOString();
   const assistantMessageId = `reply_${crypto.randomBytes(8).toString('hex')}`;
 
   const claim = await db.transaction(async () => {
     const user = await db.prepare(
-      `SELECT content FROM messages
+      `SELECT id, content FROM messages
        WHERE session_id = ? AND doll_id = ? AND client_message_id = ? AND role = 'user'`
-    ).get(sessionId, dollId, clientMessageId) as { content: string } | undefined;
+    ).get(sessionId, dollId, clientMessageId) as { id: string; content: string } | undefined;
     if (user && user.content !== text) {
       throw Object.assign(new Error('相同消息编号对应了不同的内容'), { status: 409, code: 'IDEMPOTENCY_CONFLICT' });
     }
@@ -850,18 +864,19 @@ router.post('/dolls/:id/chat', ensureSession, async (req, res) => {
       throw Object.assign(new Error('该消息正在生成回复中'), { status: 409, code: 'TASK_ALREADY_RUNNING' });
     }
 
+    const userMessageId = user?.id ?? `msg_${crypto.randomBytes(8).toString('hex')}`;
     if (!user) {
       await db.prepare(
         `INSERT INTO messages (id, session_id, doll_id, client_message_id, reply_attempt, role, content, status, created_at)
          VALUES (?, ?, ?, ?, 0, 'user', ?, 'completed', ?)`
-      ).run(`msg_${crypto.randomBytes(8).toString('hex')}`, sessionId, dollId, clientMessageId, text, now);
+      ).run(userMessageId, sessionId, dollId, clientMessageId, text, now);
     }
     const replyAttempt = attempt.count + 1;
     await db.prepare(
       `INSERT INTO messages (id, session_id, doll_id, client_message_id, reply_attempt, role, content, status, provider, created_at)
        VALUES (?, ?, ?, ?, ?, 'assistant', '', 'streaming', ?, ?)`
     ).run(assistantMessageId, sessionId, dollId, clientMessageId, replyAttempt, providerMode, new Date().toISOString());
-    return { replyAttempt };
+    return { replyAttempt, userMessageId };
   })();
 
   const completedReply = claim.completed;
@@ -886,7 +901,7 @@ router.post('/dolls/:id/chat', ensureSession, async (req, res) => {
     return;
   }
 
-  const { replyAttempt } = claim;
+  const { replyAttempt, userMessageId } = claim;
   const abortController = new AbortController();
   let clientClosed = false;
   res.on('close', () => {
@@ -912,47 +927,54 @@ router.post('/dolls/:id/chat', ensureSession, async (req, res) => {
     if (rememberToSave) {
       const existingMem = await db
         .prepare(
-          `SELECT id FROM memories WHERE session_id = ? AND doll_id = ? AND type = 'fact' AND value = ? LIMIT 1`
+          `SELECT id FROM memories WHERE session_id = ? AND doll_id = ? AND type = 'fact'
+           AND state = 'active' AND value = ? LIMIT 1`
         )
         .get(sessionId, dollId, rememberToSave) as { id: string } | undefined;
 
       if (!existingMem) {
         savedMemoryId = `mem_${crypto.randomBytes(8).toString('hex')}`;
         await db.prepare(
-          `INSERT INTO memories (id, session_id, doll_id, type, value, source, created_at)
-           VALUES (?, ?, ?, 'fact', ?, ?, ?)`
+          `INSERT INTO memories (id, session_id, doll_id, type, value, source, created_at, source_message_id)
+           VALUES (?, ?, ?, 'fact', ?, ?, ?, ?)`
         ).run(
           savedMemoryId,
           sessionId,
           dollId,
           rememberToSave.slice(0, 300),
           explicitRemember ? 'chat_explicit_field' : 'chat_prefix_rule',
-          now
+          now, userMessageId
         );
       } else {
         savedMemoryId = existingMem.id;
       }
     }
 
-    const memories = await db
-      .prepare(
-        `SELECT type, value, source
-         FROM memories
-         WHERE session_id = ? AND doll_id = ?
-         ORDER BY created_at ASC`
-      )
-      .all(sessionId, dollId) as Array<{ type: string; value: string; source: string }>;
+    const storedMemories = await listDollMemories(sessionId, dollId);
+    const memories = isCompanionOwner
+      ? selectRelevantMemories(storedMemories, text)
+      : storedMemories.filter(memory => memoryIsCurrent(memory));
+    const hasHiddenSources = storedMemories.some(memory =>
+      memory.source_message_id && (memory.state !== 'active' || memory.source === 'manual_edit'));
 
     const historyRows = await db
       .prepare(
-        `SELECT role, content
-         FROM messages
-         WHERE session_id = ? AND doll_id = ? AND status = 'completed'
-           AND NOT (role = 'user' AND client_message_id = ?)
-         ORDER BY created_at DESC, rowid DESC
+        `SELECT m.role, m.content
+         FROM messages m
+         WHERE m.session_id = ? AND m.doll_id = ? AND m.status = 'completed'
+           AND NOT (m.role = 'user' AND m.client_message_id = ?)
+           AND (? = 0 OR NOT EXISTS (
+             SELECT 1 FROM messages original
+             JOIN memories changed ON changed.source_message_id = original.id
+               AND changed.session_id = original.session_id AND changed.doll_id = original.doll_id
+             WHERE original.session_id = m.session_id AND original.doll_id = m.doll_id
+               AND original.client_message_id = m.client_message_id AND original.role = 'user'
+               AND (changed.state <> 'active' OR changed.source = 'manual_edit')
+           ))
+         ORDER BY m.created_at DESC, m.rowid DESC
          LIMIT ?`
       )
-      .all(sessionId, dollId, clientMessageId, config.chatContextMaxMessages) as Array<{
+      .all(sessionId, dollId, clientMessageId, Number(hasHiddenSources), config.chatContextMaxMessages) as Array<{
       role: 'user' | 'assistant';
       content: string;
     }>;
@@ -1002,11 +1024,15 @@ router.post('/dolls/:id/chat', ensureSession, async (req, res) => {
         writeSseEvent(res, 'delta', { text: event.text });
       } else if (event.type === 'done') {
         const totalMs = Date.now() - startedAt;
-        await db.prepare(
-          `UPDATE messages
-           SET content = ?, status = 'completed', provider_request_id = ?, first_token_ms = ?, total_ms = ?
-           WHERE id = ?`
-        ).run(accumulated, event.providerRequestId ?? null, firstTokenMs, totalMs, assistantMessageId);
+        const shouldRemember = isCompanionOwner && providerMode === 'cloud' && !savedMemoryId;
+        await db.transaction(async () => {
+          await db.prepare(
+            `UPDATE messages
+             SET content = ?, status = 'completed', provider_request_id = ?, first_token_ms = ?, total_ms = ?
+             WHERE id = ?`
+          ).run(accumulated, event.providerRequestId ?? null, firstTokenMs, totalMs, assistantMessageId);
+          if (shouldRemember) await queueMemoryMessage(sessionId, dollId, userMessageId);
+        })();
 
         await recordRunLog({
           id: `log_${crypto.randomBytes(6).toString('hex')}`,
@@ -1028,6 +1054,7 @@ router.post('/dolls/:id/chat', ensureSession, async (req, res) => {
           savedMemoryId,
         });
         endedWithEvent = true;
+        if (shouldRemember) await dispatchPendingMemories(sessionId, dollId);
         break;
       } else if (event.type === 'error') {
         const totalMs = Date.now() - startedAt;
@@ -1105,34 +1132,25 @@ router.post('/dolls/:id/chat', ensureSession, async (req, res) => {
 // 6. Explicit Memory CRUD (scoped by sessionId + dollId)
 // ============================================================
 router.get('/dolls/:id/memory', ensureSession, async (req, res) => {
-  const dollId = req.params.id;
+  res.set('Cache-Control', 'private, no-store');
+  const dollId = String(req.params.id);
   const sessionId = req.session!.id;
 
-  const dollExists = await db.prepare(`SELECT id FROM dolls WHERE id = ?`).get(dollId);
-  if (!dollExists) {
+  const doll = await db.prepare(`SELECT kind, owner_session_id FROM dolls WHERE id = ?`).get(dollId) as
+    { kind: string; owner_session_id: string | null } | undefined;
+  if (!doll) {
     sendError(req, res, 404, 'NOT_FOUND', '未找到对应的娃娃');
     return;
   }
 
-  const rows = await db
-    .prepare(
-      `SELECT id, type, value, source, created_at
-       FROM memories
-       WHERE session_id = ? AND doll_id = ?
-       ORDER BY created_at ASC`
-    )
-    .all(sessionId, dollId) as Array<Record<string, unknown>>;
-
-  sendSuccess(
-    res,
-    rows.map((r) => ({
-      id: r.id,
-      type: r.type,
-      value: r.value,
-      source: r.source,
-      createdAt: r.created_at,
-    }))
-  );
+  const includeHistory = req.query.history === '1';
+  const today = workshopDay();
+  const rows = await listDollMemories(sessionId, dollId);
+  if (doll.kind === 'personal' && doll.owner_session_id === sessionId) {
+    await dispatchPendingMemories(sessionId, dollId);
+  }
+  sendSuccess(res, rows.filter(row => row.state !== 'deleted' && (includeHistory || memoryIsCurrent(row, today)))
+    .map(row => formatDollMemory(row, today)));
 });
 
 const ALLOWED_MEMORY_TYPES = new Set(['user_nickname', 'doll_name', 'persona', 'accessories', 'fact']);
@@ -1160,17 +1178,19 @@ router.post('/dolls/:id/memory', ensureSession, async (req, res) => {
   }
 
   const now = new Date().toISOString();
-  if (type === 'user_nickname') {
-    await db.prepare(
-      `DELETE FROM memories WHERE session_id = ? AND doll_id = ? AND type = 'user_nickname'`
-    ).run(sessionId, dollId);
-  }
-
   const memoryId = `mem_${crypto.randomBytes(8).toString('hex')}`;
-  await db.prepare(
-    `INSERT INTO memories (id, session_id, doll_id, type, value, source, created_at)
-     VALUES (?, ?, ?, ?, ?, 'manual', ?)`
-  ).run(memoryId, sessionId, dollId, type, value, now);
+  await db.transaction(async () => {
+    if (type === 'user_nickname') {
+      await db.prepare(`
+        UPDATE memories SET state = 'archived', updated_at = ?
+        WHERE session_id = ? AND doll_id = ? AND type = 'user_nickname' AND state = 'active'
+      `).run(now, sessionId, dollId);
+    }
+    await db.prepare(
+      `INSERT INTO memories (id, session_id, doll_id, type, value, source, created_at)
+       VALUES (?, ?, ?, ?, ?, 'manual', ?)`
+    ).run(memoryId, sessionId, dollId, type, value, now);
+  })();
 
   sendSuccess(
     res,
@@ -1186,19 +1206,59 @@ router.post('/dolls/:id/memory', ensureSession, async (req, res) => {
   );
 });
 
+router.patch('/dolls/:id/memory/:memoryId', ensureSession, async (req, res) => {
+  const sessionId = req.session!.id;
+  const dollId = String(req.params.id);
+  const memoryId = String(req.params.memoryId);
+  const value = typeof req.body?.value === 'string' ? req.body.value.trim() : '';
+  if (!value || value.length > 300) {
+    sendError(req, res, 400, 'INVALID_INPUT', '记忆内容需在 1–300 字之间');
+    return;
+  }
+
+  const existing = await getDollMemory(sessionId, dollId, memoryId);
+  if (!existing || existing.state !== 'active') {
+    sendError(req, res, 404, 'NOT_FOUND', '未找到可编辑的记忆');
+    return;
+  }
+  const details = readMemoryDetails(existing);
+  if (value !== existing.value) delete details.topic;
+  const dueOn = req.body?.dueOn;
+  if (dueOn !== undefined) {
+    if (existing.type !== 'agreement' || (dueOn !== null && (typeof dueOn !== 'string' || !isCalendarDay(dueOn)))) {
+      sendError(req, res, 400, 'INVALID_INPUT', '请选择有效的约定日期');
+      return;
+    }
+    details.dueOn = dueOn ?? undefined;
+  }
+
+  const changed = await db.prepare(`
+    UPDATE memories SET value = ?, source = 'manual_edit', details = ?, fingerprint = ?, updated_at = ?
+    WHERE id = ? AND session_id = ? AND doll_id = ? AND state = 'active'
+    RETURNING *
+  `).get(value, JSON.stringify(details), existing.fingerprint ?? memoryFingerprint(existing.type, existing.value), new Date().toISOString(),
+    memoryId, sessionId, dollId) as MemoryRow | undefined;
+  if (!changed) {
+    sendError(req, res, 404, 'NOT_FOUND', '未找到可编辑的记忆');
+    return;
+  }
+  sendSuccess(res, formatDollMemory(changed));
+});
+
 router.delete('/dolls/:id/memory/:memoryId', ensureSession, async (req, res) => {
-  const dollId = req.params.id;
-  const memoryId = req.params.memoryId;
+  const dollId = String(req.params.id);
+  const memoryId = String(req.params.memoryId);
   const sessionId = req.session!.id;
 
-  const del = await db
-    .prepare(`DELETE FROM memories WHERE id = ? AND doll_id = ? AND session_id = ?`)
-    .run(memoryId, dollId, sessionId);
-
-  if (del.changes === 0) {
+  const existing = await getDollMemory(sessionId, dollId, memoryId);
+  if (!existing) {
     sendError(req, res, 404, 'NOT_FOUND', '未找到可删除的记忆记录');
     return;
   }
+  await db.prepare(`
+    UPDATE memories SET state = 'deleted', value = '', details = NULL, fingerprint = ?, updated_at = ?
+    WHERE id = ? AND doll_id = ? AND session_id = ? AND state <> 'deleted'
+  `).run(existing.fingerprint ?? memoryFingerprint(existing.type, existing.value), new Date().toISOString(), memoryId, dollId, sessionId);
   res.status(204).end();
 });
 
@@ -1270,7 +1330,6 @@ router.post('/cards', ensureSession, uploadPhoto, async (req, res) => {
       accessoryIds = req.body.accessoryIds.split(',').map((s: string) => s.trim()).filter(Boolean);
     }
   }
-
   const settings = await getRuntimeSettings();
   const inStockMaterials = await listCreationMaterials(settings.strictMaterialConstraint);
   const materialsById = new Map(inStockMaterials.map(material => [material.id, material]));
@@ -2779,6 +2838,7 @@ router.post('/demo/reset', requireAdmin, async (req, res) => {
 
   const callerSession = await loadExistingSession(req);
   const resetTx = db.transaction(async () => {
+    await db.prepare(`DELETE FROM companion_memory_jobs WHERE session_id = ?`).run(targetSessionId);
     await db.prepare(`DELETE FROM messages WHERE session_id = ?`).run(targetSessionId);
     await db.prepare(`DELETE FROM memories WHERE session_id = ?`).run(targetSessionId);
     await db.prepare(`DELETE FROM output_jobs WHERE owner_session_id = ?`).run(targetSessionId);
