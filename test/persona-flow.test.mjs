@@ -32,7 +32,7 @@ test('16 个角色在重放、返回改答和重复提交后按同一套固定�
     assert.deepEqual(runMbtiGuideTurn([...answers, answers[0]], MATERIAL_PACK), result);
     assert.deepEqual(runMbtiGuideTurn([...answers].reverse(), MATERIAL_PACK), result);
     assert.ok(role.recommendedMaterials.every(id => MATERIAL_PACK.some(item => item.id === id && item.referenceImageUrl)));
-    assert.equal(role.recommendedMaterials.length, 4);
+    assert.equal(role.recommendedMaterials.length, 5);
     assert.ok(role.recommendedMaterials.every(id => getMaterialAmounts(id).every(amount => amount.size || amount.unit === '克')));
     const beforeLast = runMbtiGuideTurn(answers.slice(0, -1), MATERIAL_PACK);
     assert.equal(beforeLast.nextQuestion.id, answers.at(-1).questionId);
@@ -61,12 +61,12 @@ test('照片配色和选定角色使用同一份在库材料与部件表', () =>
   assert.match(plan.dollDesign, /绿色古风纱布选浅苔绿/);
   assert.match(materialConstructionHint('kit_fabric_pieces', '论斤大布头选酒红色。'), /纯色酒红色/);
   assert.match(materialConstructionHint('kit_hemp_twine'), /两段独立麻绳/);
-  assert.deepEqual(plan.suggestedMaterialIds, ['kit_large_pod', 'kit_green_gauze', 'kit_coconut_buttons', 'kit_toy_eyes_nose']);
+  assert.deepEqual(plan.suggestedMaterialIds, ['kit_large_pod', 'kit_green_gauze', 'kit_teddy_wool', 'kit_coconut_buttons', 'kit_toy_eyes_nose']);
   assert.deepEqual(plan.materialPlan.map(item => item.id), plan.suggestedMaterialIds);
   for (const material of plan.materialPlan) assert.ok(plan.dollDesign.includes(material.label));
   const limited = MATERIAL_PACK.filter(item => !['kit_large_pod', 'kit_coconut_buttons', 'kit_fabric_pieces'].includes(item.id));
   assert.deepEqual(recommendedMaterialIds(role.recommendedMaterials, limited),
-    ['kit_capped_acorn', 'kit_cloud_cotton', 'kit_hemp_twine', 'kit_toy_eyes_nose']);
+    ['kit_capped_acorn', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_hemp_twine', 'kit_toy_eyes_nose']);
 });
 
 test('抓拍质检分别识别曝光、虚焦、侧脸、倾斜、闭眼和多人', () => {
@@ -169,7 +169,9 @@ test('生图提示词对齐 16 型 Zakka 水彩彩铅风格且图鉴包含完整
     strictMaterialConstraint: true,
     imageModelTier: 'fast',
     imageModel: 'gpt-image-2.6-flare',
-  }, selectedMaterials.map(m => m.label));
+  }, selectedMaterials.map(m => m.label), true);
+  assert.match(prompt, /Input image 1 is the workshop's 16-MBTI Zakka Doll Codex style/);
+  assert.match(prompt, /Input image 2:/);
   assert.match(prompt, /Japanese zakka storybook watercolor and colored-pencil/);
   assert.match(prompt, /NEVER copy thick black cartoon outlines/);
   assert.match(prompt, /洋梨果壳/);

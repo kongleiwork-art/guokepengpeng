@@ -96,10 +96,12 @@ export function recommendedMaterialIds(
   const isFace = (item: { id: string }) => item.id === 'kit_toy_eyes_nose' || item.id === 'kit_resin_eyes';
   const fabric = preferred.find(item => item.category === 'fabric_outfit') ??
     materials.find(item => item.id === 'kit_cloud_cotton') ?? materials.find(item => item.category === 'fabric_outfit');
-  const detail = preferred.find(item => !isDollBodyMaterial(item) && !isFace(item) && item.category !== 'fabric_outfit') ??
+  const hair = preferred.find(item => item.category === 'yarn_hair') ??
+    materials.find(item => item.id === 'kit_teddy_wool') ?? materials.find(item => item.category === 'yarn_hair');
+  const detail = preferred.find(item => !isDollBodyMaterial(item) && !isFace(item) && item.category !== 'fabric_outfit' && item.category !== 'yarn_hair') ??
     materials.find(item => item.id === 'kit_hemp_twine');
   const face = preferred.find(isFace) ?? materials.find(item => item.id === 'kit_toy_eyes_nose') ?? materials.find(isFace);
-  return [body, fabric, detail, face].flatMap(item => item ? [item.id] : []);
+  return [...new Set([body, fabric, hair, detail, face].flatMap(item => item ? [item.id] : []))];
 }
 
 export function dollMaterialPart(item: Pick<AccessoryOption, 'id' | 'category'>, plan: Pick<AccessoryOption, 'id' | 'category'>[]) {

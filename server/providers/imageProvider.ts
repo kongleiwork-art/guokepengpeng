@@ -35,6 +35,7 @@ export interface ImageGenerateInput extends DollBrief {
   personaMbti: string;
   personaMaterialHint: string;
   personaVisualTrait?: string;
+  personaImageUrl?: string;
   accessoryIds: string[];
   selectedMaterials: MaterialRecord[];
   previousMaterialMismatch?: string;
@@ -62,20 +63,32 @@ export interface ImageProvider {
   generate(input: ImageGenerateInput, signal: AbortSignal): Promise<ImageGenerateResult>;
 }
 
-export function buildDollImagePrompt(input: ImageGenerateInput, materialImageLabels: string[] = []): string {
+export function buildDollImagePrompt(
+  input: ImageGenerateInput,
+  materialImageLabels: string[] = [],
+  hasStyleReference = false,
+): string {
   if (input.useExactMaterialReferences) {
     const previousMismatch = input.previousMaterialMismatch?.trim().slice(0, 180);
+    const matOffset = hasStyleReference ? 2 : 1;
+    const lastMatIdx = input.selectedMaterials.length + matOffset - 1;
     return [
       'Create a hand-painted Japanese zakka storybook watercolor and colored-pencil illustration of one adorable miniature handmade nut-shell and fabric craft doll centered on a pure clean white studio paper background.',
-      'Visual & rendering style (match the workshop 16-MBTI zakka doll codex): delicate translucent watercolor washes, fine colored-pencil stitch and grain lines, warm matte natural nut-shell surfaces, soft fluffy wool and hand-stitched linen/gauze clothing, gentle coral-peach rosy cheeks and subtle freckles when face parts are present, soft grounded watercolor shadow beneath the doll, pure white background, single centered full-body doll, zero text, zero letters, zero watermark.',
-      'IMPORTANT — Reference Sheet Translation: Each numbered input image is a flat black-outlined material reference sheet showing shape, color, and material type ONLY. Re-render every selected material into the soft Japanese zakka watercolor and colored-pencil handmade doll style—NEVER copy thick black cartoon outlines or sticker borders from the reference sheets. If a reference sheet shows multiple variants or stray unrelated objects (such as a teddy bear, mannequin head, dress outline, miniature house, or mushrooms), ignore those unrelated objects and render ONLY the named material itself.',
-      'The material list below is exhaustive. Use every selected material and add no other visible parts, props, paint, fabrics, or accessories. Leave out a feature if there is no selected material for it.',
-      'Keep construction feasible for hand assembly: a shell cap must keep its dry botanical surface, individual cuts of cord must be countable, and fabric parts must use the exact chosen fabric swatch (plain solid color vs patterned print).',
-      'A limbless or faceless craft ornament is valid when no limb or eye part is listed. Omit eyes, a mouth, limbs, footwear, straps, and hardware unless the materials and listed uses support them.',
-      `The doll’s character is ${input.personaMbti} (${input.personaName}). Express this personality through its endearing zakka doll posture, tilt, and arrangement within the allowed parts.`,
+      hasStyleReference
+        ? [
+            "Input image 1 is the workshop's 16-MBTI Zakka Doll Codex style & silhouette reference. Match its EXACT hand-painted Japanese zakka storybook watercolor and colored-pencil art style, warm matte paper grain, round cream-wood face with tiny glossy bead eyes, small coral-red/brown bead nose, gentle rosy cheeks and freckles, voluminous fluffy curly yarn hair silhouette, plump stitched cloth torso with lace/stitch details, dangling twine legs with twin rounded feet, and pure crisp white background with soft grounded shadow.",
+            input.selectedMaterials.length > 0
+              ? `Redesign the doll using the selected materials in Input images 2 to ${lastMatIdx} below as its primary nut-shell centerpiece, curly hair texture/color, fabric outfit swatch, buttons, bows, cords, and eye/face accessories. Do NOT copy unrelated props from Input image 1 that are not in the selected materials.`
+              : '',
+          ].filter(Boolean).join('\n')
+        : 'Visual & rendering style (match the workshop 16-MBTI zakka doll codex): delicate translucent watercolor washes, fine colored-pencil stitch and grain lines, warm matte natural nut-shell surfaces, soft fluffy wool and hand-stitched linen/gauze clothing, gentle coral-peach rosy cheeks and subtle freckles when face parts are present, soft grounded watercolor shadow beneath the doll, pure white background, single centered full-body doll, zero text, zero letters, zero watermark.',
+      'IMPORTANT — Material Reference Sheet Translation: Each numbered material input image below is a flat black-outlined material reference sheet showing shape, color, and material type ONLY. Re-render every selected material into the soft Japanese zakka watercolor and colored-pencil handmade doll style—NEVER copy thick black cartoon outlines or sticker borders from the material reference sheets. If a reference sheet shows multiple variants or stray unrelated objects (such as a teddy bear, mannequin head, dress outline, miniature house, or mushrooms), ignore those unrelated objects and render ONLY the named material itself.',
+      'Build a complete, charming miniature Zakka handmade craft doll keeping the codex doll’s warm round face, handmade stitched craft silhouette, and balanced dangling legs/feet, while faithfully showcasing every numbered material below.',
+      'The material list below is authoritative for featured parts. Use every selected material clearly, keeping a shell body/cap with dry botanical texture, countable cord cuts, and fabric parts matching the exact chosen fabric swatch (plain solid color vs patterned print). Avoid unrequested extra held props or unrelated background accessories.',
+      `The doll’s character is ${input.personaMbti} (${input.personaName}). Express this personality through its endearing zakka doll posture, tilt, and arrangement within the selected materials.`,
       ...input.selectedMaterials.map((material, index) => {
         const amounts = (material.amounts ?? getMaterialAmounts(material.id)).map(formatMaterialAmount).join('。');
-        return `Input image ${index + 1}: ${material.label} (${material.material}). Part: ${dollMaterialPart(material, input.selectedMaterials)}. Details: ${material.visualHint}. ${materialConstructionHint(material.id, input.dollDesign)} Preparation for one doll: ${amounts}`;
+        return `Input image ${matOffset + index}: ${material.label} (${material.material}). Part: ${dollMaterialPart(material, input.selectedMaterials)}. Details: ${material.visualHint}. ${materialConstructionHint(material.id, input.dollDesign)} Preparation for one doll: ${amounts}`;
       }),
       input.dollDesign ? `Arrangement inspiration only, subject to the material list: ${input.dollDesign}` : '',
       previousMismatch
@@ -120,6 +133,17 @@ export function buildDollImagePrompt(input: ImageGenerateInput, materialImageLab
   ].filter(Boolean).join('\n');
 }
 
+async function loadPersonaStyleReference(input: Pick<ImageGenerateInput, 'personaImageUrl' | 'personaMbti'>) {
+  const url = input.personaImageUrl || (input.personaMbti ? '/assets/personas/zakka_' + input.personaMbti.toLowerCase() + '.jpg' : '');
+  const file = url ? resolveLocalAssetFile(url) : null;
+  if (!file) return null;
+  return {
+    mime: file.mime,
+    data: await fs.promises.readFile(file.absPath),
+    filename: 'zakka_style_ref.jpg',
+  };
+}
+
 async function loadMaterialReferenceImages(input: ImageGenerateInput, legacyLimit = 8) {
   const files = input.selectedMaterials.flatMap(({ id, label, referenceImageUrl }) => {
     const file = referenceImageUrl ? resolveLocalAssetFile(referenceImageUrl) : null;
@@ -160,10 +184,11 @@ class GeminiImageProvider implements ImageProvider {
     }
 
     const targetModel = input.imageModel || IMAGE_MODELS.gemini[input.imageModelTier];
-    const references = await loadMaterialReferenceImages(
-      input, targetModel.startsWith('gemini-2.5-flash-image') ? 2 : 8,
-    );
-    const prompt = buildDollImagePrompt(input, references.map(({ label }) => label));
+    const [styleRef, references] = await Promise.all([
+      input.useExactMaterialReferences ? loadPersonaStyleReference(input) : Promise.resolve(null),
+      loadMaterialReferenceImages(input, targetModel.startsWith('gemini-2.5-flash-image') ? 2 : 8),
+    ]);
+    const prompt = buildDollImagePrompt(input, references.map(({ label }) => label), Boolean(styleRef));
 
     const ai = new GoogleGenAI({
       apiKey: config.geminiApiKey,
@@ -177,9 +202,9 @@ class GeminiImageProvider implements ImageProvider {
         contents: [{
           role: 'user',
           parts: [
-            ...(input.useExactMaterialReferences ? [] : [
-              { inlineData: { data: input.photoBuffer.toString('base64'), mimeType: input.photoMime } },
-            ]),
+            ...(input.useExactMaterialReferences
+              ? (styleRef ? [{ inlineData: { data: styleRef.data.toString('base64'), mimeType: styleRef.mime } }] : [])
+              : [{ inlineData: { data: input.photoBuffer.toString('base64'), mimeType: input.photoMime } }]),
             ...references.map(({ data, mime }) => ({
               inlineData: { data: data.toString('base64'), mimeType: mime },
             })),
@@ -360,14 +385,21 @@ class OpenAIImageProvider implements ImageProvider {
       throw Object.assign(new Error('GPT 生图尚未配置 OPENAI_API_KEY'), { code: 'PROVIDER_NOT_CONFIGURED' });
     }
 
-    const references = await loadMaterialReferenceImages(input);
+    const [styleRef, references] = await Promise.all([
+      input.useExactMaterialReferences ? loadPersonaStyleReference(input) : Promise.resolve(null),
+      loadMaterialReferenceImages(input),
+    ]);
     const form = new FormData();
     form.set('model', input.imageModel);
-    form.set('prompt', buildDollImagePrompt(input, references.map(({ label }) => label)));
+    form.set('prompt', buildDollImagePrompt(input, references.map(({ label }) => label), Boolean(styleRef)));
     form.set('size', '1024x1536');
     form.set('quality', input.imageModelTier === 'hd' ? 'high' : 'low');
     form.set('output_format', 'webp');
-    if (!input.useExactMaterialReferences) {
+    if (input.useExactMaterialReferences) {
+      if (styleRef) {
+        form.append('image[]', new Blob([Uint8Array.from(styleRef.data)], { type: styleRef.mime }), styleRef.filename);
+      }
+    } else {
       const photo = new Blob([Uint8Array.from(input.photoBuffer)], { type: input.photoMime });
       form.append('image[]', photo, 'reference.' + (input.photoMime.split('/')[1] || 'jpg'));
     }

@@ -30,6 +30,7 @@ interface QueuedVersionRow {
   persona_mbti: string;
   persona_material_hint: string;
   persona_visual_trait: string;
+  persona_image_url: string;
 }
 
 interface QueuedOutputJobRow {
@@ -131,7 +132,7 @@ async function processImageVersion(versionId: string): Promise<void> {
       `SELECT cv.id, cv.card_id, cv.version_number, cv.provider, cv.image_settings, cv.simulate_fail,
               c.photo_ref, c.photo_mime, c.photo_expires_at, c.user_nickname, c.persona_id, c.accessory_ids,
               p.name AS persona_name, p.mbti AS persona_mbti, p.material_hint AS persona_material_hint,
-              p.visual_trait AS persona_visual_trait
+              p.visual_trait AS persona_visual_trait, p.image_url AS persona_image_url
        FROM card_versions cv
        JOIN cards c ON c.id = cv.card_id
        JOIN personas p ON p.id = c.persona_id
@@ -189,6 +190,7 @@ async function processImageVersion(versionId: string): Promise<void> {
         personaMbti: row.persona_mbti,
         personaMaterialHint: row.persona_material_hint,
         personaVisualTrait: row.persona_visual_trait,
+        personaImageUrl: row.persona_image_url,
         photoStyle: runtimeSettings.photoStyle,
         dollDesign: runtimeSettings.dollDesign,
         accessoryIds,

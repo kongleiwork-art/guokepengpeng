@@ -17,6 +17,7 @@ const output = await readFile(new URL('src/assets/images/doll_chestnut_intj_1795
 const acornArtwork = await readFile(new URL('public/assets/materials/capped_acorn.webp', project));
 const cottonArtwork = await readFile(new URL('public/assets/materials/cloud_cotton.webp', project));
 const pearShellArtwork = await readFile(new URL('public/assets/materials/pear_shell.webp', project));
+const enfpStyleArtwork = await readFile(new URL('public/assets/personas/zakka_enfp.jpg', project));
 
 async function startApp(t, dir, settings) {
   const child = spawn(process.execPath, ['server.ts'], {
@@ -115,10 +116,12 @@ test('Gemini 参考图创作、绑定与首次初始化后重启', { timeout: 30
   const call = calls[0];
   assert.equal(call.path, '/v1beta/models/gemini-2.5-flash-image:generateContent');
   assert.equal(call.key, 'fixture');
-  assert.deepEqual(call.contents[0].parts[0].inlineData, { mimeType: 'image/webp', data: acornArtwork.toString('base64') });
-  assert.deepEqual(call.contents[0].parts[1].inlineData, { mimeType: 'image/webp', data: pearShellArtwork.toString('base64') });
-  assert.deepEqual(call.contents[0].parts[2].inlineData, { mimeType: 'image/webp', data: cottonArtwork.toString('base64') });
-  assert.match(call.contents[0].parts[3].text, /Input image 2: 洋梨果壳.*Part: 主体（身体）/);
+  assert.deepEqual(call.contents[0].parts[0].inlineData, { mimeType: 'image/jpeg', data: enfpStyleArtwork.toString('base64') });
+  assert.deepEqual(call.contents[0].parts[1].inlineData, { mimeType: 'image/webp', data: acornArtwork.toString('base64') });
+  assert.deepEqual(call.contents[0].parts[2].inlineData, { mimeType: 'image/webp', data: pearShellArtwork.toString('base64') });
+  assert.deepEqual(call.contents[0].parts[3].inlineData, { mimeType: 'image/webp', data: cottonArtwork.toString('base64') });
+  assert.match(call.contents[0].parts[4].text, /Input image 1 is the workshop's 16-MBTI Zakka Doll Codex style/);
+  assert.match(call.contents[0].parts[4].text, /Input image 3: 洋梨果壳.*Part: 主体（身体）/);
   assert.ok(call.generationConfig.responseModalities.includes('IMAGE'));
   assert.equal(call.generationConfig.imageConfig.aspectRatio, '3:4');
   assert.deepEqual(Buffer.from(await (await owner(first.resultUrl)).arrayBuffer()), output);
@@ -162,7 +165,7 @@ test('Gemini 参考图创作、绑定与首次初始化后重启', { timeout: 30
   const intjDbRow = (await dbCheck.execute("SELECT prompt FROM personas WHERE id = 'persona_intj'")).rows[0];
   const retiredRows = (await dbCheck.execute("SELECT id, in_stock FROM materials WHERE id IN ('kit_walnut', 'kit_double_pod', 'kit_moss_sprite')")).rows;
   dbCheck.close();
-  assert.equal(String(schemaRow.value), '9');
+  assert.equal(String(schemaRow.value), '10');
   assert.ok(String(intjDbRow.prompt).includes('【标志性动作】'));
   assert.ok(String(intjDbRow.prompt).includes('【OOC 防线】'));
   assert.ok(retiredRows.every(r => Number(r.in_stock) === 0));
@@ -271,7 +274,7 @@ test('预览支持单张照片分析和娃娃方案，同时保留生图限制',
   assert.deepEqual(brief.alternateMbtis, ['ISFJ', 'INFJ']);
   assert.match(brief.photoStyle, /暖棕/);
   assert.match(brief.dollDesign, /洋梨果壳做娃娃主体/);
-  assert.deepEqual(brief.suggestedMaterialIds, ['kit_pear_shell', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_toy_eyes_nose']);
+  assert.deepEqual(brief.suggestedMaterialIds, ['kit_pear_shell', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_hemp_twine', 'kit_toy_eyes_nose']);
   assert.deepEqual(brief.materialPlan.map(item => item.id), brief.suggestedMaterialIds);
   assert.equal(requests[0].model, 'step-5-preview');
   assert.equal(requests[0].reasoning_effort, 'low');
@@ -293,7 +296,7 @@ test('预览支持单张照片分析和娃娃方案，同时保留生图限制',
   form.set('personaId', 'persona_isfp');
   const confirmed = await json(await fetch(base + '/api/mbti/recommend', { method: 'POST', body: form }));
   assert.equal(confirmed.primaryMbti, 'ISFP');
-  assert.deepEqual(confirmed.suggestedMaterialIds, ['kit_capped_acorn', 'kit_cloud_cotton', 'kit_hemp_twine', 'kit_toy_eyes_nose']);
+  assert.deepEqual(confirmed.suggestedMaterialIds, ['kit_capped_acorn', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_hemp_twine', 'kit_toy_eyes_nose']);
   form.set('personaId', 'invalid');
   assert.equal((await fetch(base + '/api/mbti/recommend', { method: 'POST', body: form })).status, 400);
   const post = (route, body) => fetch(base + route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -544,7 +547,7 @@ test('StepFun SSE、GPT 生图的材料验收、会话隔离和任务幂等', { 
   assert.equal(brief.source, 'cloud_vision');
   assert.equal(portraitAttempts, 2);
   assert.deepEqual(calls.chat.filter(call => Array.isArray(call.messages.at(-1).content))[0], calls.chat.at(-1));
-  assert.deepEqual(brief.suggestedMaterialIds, ['kit_capped_acorn', 'kit_cloud_cotton', 'kit_color_check_bows', 'kit_toy_eyes_nose']);
+  assert.deepEqual(brief.suggestedMaterialIds, ['kit_capped_acorn', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_color_check_bows', 'kit_toy_eyes_nose']);
   assert.deepEqual(brief.materialPlan.map(item => item.id), brief.suggestedMaterialIds);
   assert.deepEqual(brief.materialPlan[0].amounts, [{
     quantity: 1, unit: '颗', action: 'pick', size: { kind: 'height', cm: 2.5 },
@@ -595,14 +598,15 @@ test('StepFun SSE、GPT 生图的材料验收、会话隔离和任务幂等', { 
   assert.ok(!calls.image[0].body.includes(brief.photoStyle));
   assert.ok(calls.image[0].body.includes(brief.dollDesign));
   assert.ok(calls.image[0].body.includes('gpt-image-2.6-flare'));
-  assert.ok(calls.image[0].body.includes('Input image 1: 橡果（光帽）'));
-  assert.ok(calls.image[0].body.includes('Input image 2: 云朵棉面料'));
+  assert.ok(calls.image[0].body.includes('Input image 2: 橡果（光帽）'));
+  assert.ok(calls.image[0].body.includes('Input image 3: 云朵棉面料'));
   assert.ok(calls.image[0].body.includes('裁 1 片，12 × 3 cm（长 × 宽）'));
-  assert.ok(calls.image[0].body.includes('The material list below is exhaustive'));
+  assert.ok(calls.image[0].body.includes("Input image 1 is the workshop's 16-MBTI Zakka Doll Codex style"));
   assert.ok(calls.image[0].body.includes('Japanese zakka storybook watercolor and colored-pencil'));
+  assert.ok(calls.image[0].body.includes(enfpStyleArtwork));
   assert.ok(calls.image[0].body.includes(acornArtwork));
   assert.ok(calls.image[0].body.includes(cottonArtwork));
-  assert.equal(calls.image[0].body.toString().match(/name="image\[\]"/g).length, brief.materialPlan.length);
+  assert.equal(calls.image[0].body.toString().match(/name="image\[\]"/g).length, brief.materialPlan.length + 1);
   assert.equal(calls.review.length, 1);
   assert.equal(calls.review[0].model, 'step-5-preview');
   assert.equal(calls.review[0].reasoning_effort, 'low');
@@ -620,7 +624,7 @@ test('StepFun SSE、GPT 生图的材料验收、会话隔离和任务幂等', { 
   assert.equal(materialReferences.image_url.detail, 'low');
   const catalogImage = Buffer.from(materialReferences.image_url.url.split(',')[1], 'base64');
   const catalogMetadata = await sharp(catalogImage).metadata();
-  assert.equal(catalogMetadata.width, 288);
+  assert.equal(catalogMetadata.width, 432);
   assert.equal(catalogMetadata.height, 288);
   assert.notDeepEqual(catalogImage, reviewImage);
   assert.equal((await fetch(base + version.resultUrl)).status, 404);
