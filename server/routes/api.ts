@@ -83,6 +83,9 @@ const uploadPhoto: express.RequestHandler = (req, res, next) => {
 };
 
 const VALID_MATERIAL_CATEGORIES = new Set(Object.keys(MATERIAL_CATEGORY_LABELS) as MaterialCategory[]);
+const companionDayFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+});
 
 function hashObject(obj: unknown): string {
   return crypto.createHash('sha256').update(JSON.stringify(obj)).digest('hex');
@@ -614,6 +617,37 @@ router.patch('/dolls/:id', ensureSession, async (req, res) => {
 
   sendSuccess(res, { id: dollId, name: rawName });
 });
+
+async function handleDollCompanionship(req: express.Request<{ id: string }>, res: express.Response) {
+  res.set('Cache-Control', 'private, no-store');
+  const dollId = req.params.id;
+  const sessionId = req.session!.id;
+  const today = companionDayFormat.format(new Date());
+
+  if (req.method === 'PUT') {
+    await db.prepare(`
+      INSERT INTO doll_companion_days (doll_id, visit_day)
+      SELECT id, ? FROM dolls WHERE id = ? AND owner_session_id = ? AND kind = 'personal'
+      ON CONFLICT (doll_id, visit_day) DO NOTHING
+    `).run(today, dollId, sessionId);
+  }
+
+  const summary = await db.prepare(`
+    SELECT COUNT(v.visit_day) AS total_days, COALESCE(MAX(v.visit_day = ?), 0) AS visited_today
+    FROM dolls d
+    LEFT JOIN doll_companion_days v ON v.doll_id = d.id
+    WHERE d.id = ? AND d.owner_session_id = ? AND d.kind = 'personal'
+    GROUP BY d.id
+  `).get(today, dollId, sessionId) as { total_days: number; visited_today: number } | undefined;
+  if (!summary) {
+    sendError(req, res, 404, 'NOT_FOUND', '未找到你绑定的娃娃');
+    return;
+  }
+  sendSuccess(res, { totalDays: summary.total_days, visitedToday: Boolean(summary.visited_today) });
+}
+
+router.get('/dolls/:id/companionship', ensureSession, handleDollCompanionship);
+router.put('/dolls/:id/companionship', ensureSession, handleDollCompanionship);
 
 // ============================================================
 // 5. Messages & Streaming Chat (SSE)

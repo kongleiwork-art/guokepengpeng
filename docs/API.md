@@ -66,6 +66,8 @@
 
 - `GET /api/dolls` (`session`) → `200` 返回预置 `demo` 娃娃与当前会话拥有的 `personal` 娃娃列表。
 - `GET /api/dolls/:id` (`session`) → `200` 返回娃娃公开资料：`{ id, kind, name, avatarUrl, dollUrl, qrData, qrSvg, isOwner, cardUrl, cardId, persona }`。不包含原始照片地址与其他访客私有数据。
+- `GET /api/dolls/:id/companionship` (`owner`) → `200` 返回个人娃娃的累计陪伴天数和今日状态 `{ totalDays, visitedToday }`。
+- `PUT /api/dolls/:id/companionship` (`owner`) → `200` 记录一次今日陪伴并返回相同字段。每只娃娃按北京时间每日最多计 1 天。
 
 ### 4. 对话与流式 SSE
 

@@ -698,6 +698,12 @@ export function CardDetailPage() {
                   >
                     打开角色档案
                   </Link>
+                  <Link
+                    to={`/me?dollId=${encodeURIComponent(card.boundDoll.id)}`}
+                    className="text-center px-4 py-2.5 text-xs font-medium btn-paper-soft whitespace-nowrap"
+                  >
+                    去「我的」陪陪它
+                  </Link>
                 </div>
               </>
             ) : (

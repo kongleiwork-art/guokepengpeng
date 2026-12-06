@@ -140,6 +140,7 @@ test('Gemini 参考图创作、绑定与首次初始化后重启', { timeout: 30
   const legacy = createClient({ url: 'file:' + path.join(dir, 'test.sqlite') });
   await legacy.batch([
     "UPDATE app_settings SET value = '3' WHERE key = 'schema_version'",
+    "DROP TABLE doll_companion_days",
     "UPDATE personas SET recommended_materials = '[\"hat_gingham\"]' WHERE id = 'persona_enfp'",
     "UPDATE materials SET in_stock = 0 WHERE id = 'kit_green_gauze'",
   ], 'write');
@@ -156,7 +157,23 @@ test('Gemini 参考图创作、绑定与首次初始化后重启', { timeout: 30
   assert.equal(unconfigured.status, 503);
   assert.equal((await unconfigured.json()).error.code, 'PROVIDER_NOT_CONFIGURED');
   assert.equal((await owner('/api/demo/status')).status, 503);
+
+  const companionUrl = '/api/dolls/' + bound.dollId + '/companionship';
+  assert.deepEqual(await json(await owner(companionUrl)), { totalDays: 0, visitedToday: false });
+  assert.equal((await fetch(base + companionUrl)).status, 404);
+  assert.equal((await fetch(base + companionUrl, { method: 'PUT' })).status, 404);
+  assert.equal((await owner('/api/dolls/' + dolls[0].id + '/companionship', { method: 'PUT' })).status, 404);
+  const pet = async () => json(await owner(companionUrl, { method: 'PUT' }));
+  assert.deepEqual(await Promise.all([pet(), pet()]), [
+    { totalDays: 1, visitedToday: true },
+    { totalDays: 1, visitedToday: true },
+  ]);
+
   await restarted.stop();
+  const resumed = await startApp(t, dir, { IMAGE_PROVIDER: 'mock' });
+  base = resumed.base;
+  assert.deepEqual(await json(await owner(companionUrl)), { totalDays: 1, visitedToday: true });
+  await resumed.stop();
   await rm(dir, { recursive: true, force: true });
 });
 test('公开预览在接收照片前关闭创作，NFC 入口直达聊天', { timeout: 20000 }, async (t) => {

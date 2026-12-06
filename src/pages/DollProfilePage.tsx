@@ -506,9 +506,6 @@ export function DollProfilePage() {
                 <p className="text-[11px] text-[#8E7C6E] leading-snug">
                   iPhone XS 及后续兼容机型亮屏时，用手机顶部贴近单条 URL 的 NFC 标签。也可以扫码打开。
                 </p>
-                {doll.nfcWriteScope === 'test' && (
-                  <Link to="/dev" className="text-[11px] text-[#4A8276]">预览测试贴纸可在 NFC 工坊配置</Link>
-                )}
               </div>
             </div>
 

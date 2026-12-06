@@ -164,6 +164,11 @@ export interface DollDetail extends DollSummary {
   cardUrl: string | null;
 }
 
+export interface DollCompanionship {
+  totalDays: number;
+  visitedToday: boolean;
+}
+
 export interface ChatMessage {
   id: string;
   clientMessageId: string;

@@ -788,9 +788,9 @@ export function NutShellDiaryCheckIn({
         </div>
 
         {/* Right: Compact 7-Day Stamp Row + Check-in Button */}
-        <div className="flex items-center justify-between md:flex-col md:items-end gap-2.5 pt-2.5 md:pt-0 border-t md:border-t-0 border-[#EFE6DA]/85 shrink-0">
+        <div className="flex flex-wrap items-center justify-between md:flex-col md:items-end gap-2.5 pt-2.5 md:pt-0 border-t md:border-t-0 border-[#EFE6DA]/85 shrink-0">
           {/* 7-Day Stationery Stamp Strip */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-1.5">
             {weekDays.map((day) => (
               <div key={day.key} className="flex flex-col items-center gap-0.5">
                 <span
@@ -803,7 +803,7 @@ export function NutShellDiaryCheckIn({
                 <motion.div
                   animate={day.isToday && justChecked ? { scale: [1, 1.22, 1] } : { scale: 1 }}
                   transition={{ duration: 0.42, ease: EASE_ORGANIC }}
-                  className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-mono transition-colors ${
+                  className={`size-5 sm:size-6 rounded-full flex items-center justify-center text-[10px] font-mono transition-colors ${
                     day.checked
                       ? 'bg-[#4A8276] text-white shadow-[0_2px_5px_rgba(74,130,118,0.22)]'
                       : day.isToday
@@ -819,12 +819,12 @@ export function NutShellDiaryCheckIn({
           </div>
 
           {/* Compact One-Tap Water / Check-in CTA + Month Calendar Toggle */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="ml-auto flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={toggleCalendar}
               aria-expanded={calendarOpen}
-              className={`inline-flex items-center gap-1 text-[11.5px] font-medium btn-icon-ghost whitespace-nowrap py-1 ${
+              className={`inline-flex min-h-11 items-center gap-1 text-[11.5px] font-medium btn-icon-ghost whitespace-nowrap py-1 ${
                 calendarOpen ? 'text-[#28584D]' : 'text-[#6E5C50]'
               }`}
             >
@@ -845,7 +845,7 @@ export function NutShellDiaryCheckIn({
                     setCalendarOpen(false);
                     setStickerTrayOpen((v) => !v);
                   }}
-                  className="text-[11.5px] font-medium btn-icon-ghost text-[#4A8276] whitespace-nowrap py-1"
+                  className="min-h-11 text-[11.5px] font-medium btn-icon-ghost text-[#4A8276] whitespace-nowrap py-1"
                 >
                   {stickerTrayOpen ? '收起贴纸' : todayMood ? '换贴纸' : '贴心情'}
                 </button>
@@ -854,7 +854,7 @@ export function NutShellDiaryCheckIn({
               <button
                 type="button"
                 onClick={handleCheckIn}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-[12px] font-medium btn-stamp-water whitespace-nowrap shrink-0"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 px-3.5 py-1.5 text-[12px] font-medium btn-stamp-water whitespace-nowrap shrink-0"
               >
                 <Droplets className="w-3.5 h-3.5 text-[#3B7366]" />
                 <span>浇水签到</span>

@@ -45,8 +45,8 @@ export function NfcRedirectPage() {
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>返回展馆</span>
             </Link>
-            <Link to="/dev" className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium btn-paper-soft">
-              <span>前往 NFC 工坊绑定</span>
+            <Link to="/me" className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium btn-paper-soft">
+              <span>查看我的娃娃</span>
             </Link>
           </div>
         </div>

@@ -51,7 +51,7 @@ async function ensureColumnExists(table: string, column: string, definition: str
 }
 
 let initialization: ReturnType<typeof initialize> | undefined;
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 export function initDatabase() {
   initialization ??= initialize().catch((error) => {
@@ -109,6 +109,15 @@ async function initialize(): Promise<{ recoveredRunningVersions: number; recover
         UPDATE dolls SET avatar_url = seeds.avatar_url
         FROM seeds WHERE seeds.id = dolls.id AND dolls.kind = 'demo'
       `).run(...DEMO_DOLL_SEEDS.flatMap(d => [d.id, d.avatarUrl]));
+    }
+    if (version < 7) {
+      await db.exec(`
+        CREATE TABLE IF NOT EXISTS doll_companion_days (
+          doll_id TEXT NOT NULL REFERENCES dolls(id) ON DELETE CASCADE,
+          visit_day TEXT NOT NULL,
+          PRIMARY KEY (doll_id, visit_day)
+        );
+      `);
     }
     await db.prepare(
       "INSERT INTO app_settings (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",

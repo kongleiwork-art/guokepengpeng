@@ -5,6 +5,7 @@ import type {
   CardVersion,
   ChatMessage,
   DemoStatusPayload,
+  DollCompanionship,
   DollDetail,
   DollSummary,
   WorkshopChatInput,
@@ -167,12 +168,20 @@ export const api = {
     });
   },
 
-  listDolls(): Promise<DollSummary[]> {
-    return requestJson<DollSummary[]>('/api/dolls');
+  listDolls(signal?: AbortSignal): Promise<DollSummary[]> {
+    return requestJson<DollSummary[]>('/api/dolls', { signal });
   },
 
   getDoll(dollId: string): Promise<DollDetail> {
     return requestJson<DollDetail>(`/api/dolls/${encodeURIComponent(dollId)}`);
+  },
+
+  getDollCompanionship(dollId: string, signal?: AbortSignal): Promise<DollCompanionship> {
+    return requestJson(`/api/dolls/${encodeURIComponent(dollId)}/companionship`, { signal });
+  },
+
+  petDoll(dollId: string): Promise<DollCompanionship> {
+    return requestJson(`/api/dolls/${encodeURIComponent(dollId)}/companionship`, { method: 'PUT' });
   },
 
   renameDoll(dollId: string, name: string): Promise<{ id: string; name: string }> {
