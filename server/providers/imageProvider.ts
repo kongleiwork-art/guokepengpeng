@@ -15,6 +15,7 @@ import { writeMedia } from '../mediaStore.ts';
 import { materialConstructionHint } from '../data/materialPack.ts';
 import { readMaterialArtwork, resolveLocalAssetFile } from '../utils/assetFiles.ts';
 import { dollMaterialPart, isDollBodyMaterial } from '../../src/lib/materialCategories.ts';
+import { getPersonaHairColor } from '../../src/lib/personaHairColors.ts';
 import { formatMaterialAmount } from '../../src/lib/materialAmounts.ts';
 import { getMaterialAmounts } from '../data/materialAmounts.ts';
 
@@ -68,6 +69,8 @@ export function buildDollImagePrompt(
   materialImageLabels: string[] = [],
   hasStyleReference = false,
 ): string {
+  const hairColor = getPersonaHairColor(input.personaMbti);
+  const hairRule = `LOCKED HAIR YARN COLOR (${input.personaMbti} · ${hairColor.colorName}): Render the doll's fluffy curly yarn hair strictly in ${hairColor.promptColor} (${hairColor.colorName}), matching this personality's designated yarn color.`;
   if (input.useExactMaterialReferences) {
     const previousMismatch = input.previousMaterialMismatch?.trim().slice(0, 180);
     const matOffset = hasStyleReference ? 2 : 1;
@@ -89,6 +92,7 @@ export function buildDollImagePrompt(
           ].filter(Boolean).join('\n')
         : 'Visual & rendering style (match the workshop 16-MBTI zakka doll codex): delicate translucent watercolor washes, fine colored-pencil stitch and grain lines, warm matte natural nut-shell surfaces, soft fluffy wool and hand-stitched linen/gauze accents, gentle coral-peach rosy cheeks and subtle freckles when face parts are present, soft grounded watercolor shadow beneath the doll, pure white background, single centered full-body doll, zero text, zero letters, zero watermark.',
       bodyRule,
+      hairRule,
       'IMPORTANT — Material Reference Sheet Translation: Each numbered material input image below is a flat black-outlined material reference sheet showing shape, color, and material type ONLY. Re-render every selected material into the soft Japanese zakka watercolor and colored-pencil handmade doll style—NEVER copy thick black cartoon outlines or sticker borders from the material reference sheets. If a reference sheet shows multiple variants or stray unrelated objects (such as a teddy bear, mannequin head, dress outline, miniature house, or mushrooms), ignore those unrelated objects and render ONLY ONE chosen unit of the named material itself.',
       'Build a complete, charming miniature Zakka handmade nut-shell doll keeping the codex doll’s warm round face, handmade craft silhouette, and balanced dangling limbs, while faithfully showcasing the nut-shell body and every numbered material below.',
       'The material list below is authoritative for featured parts. Keep the chosen nut-shell visibly forming the doll’s body/torso with dry botanical texture, countable cord cuts, and fabric parts used as partial trim/scarf/mini-skirt matching the exact chosen fabric swatch (plain solid color vs patterned print). Avoid unrequested extra held props or unrelated background accessories.',
@@ -129,6 +133,7 @@ export function buildDollImagePrompt(
     'Inspiration from reference photo: softly borrow the person’s hair silhouette/tone vibe, smile warmth, and general color mood—transformed completely into a tactile 12cm handmade nut-craft doll (NOT a realistic human portrait).',
     `16-MBTI Personality Visual Mapping (${input.personaMbti} · ${input.personaName}): ${mbtiVisual}`,
     bodyRule,
+    hairRule,
     'Selected Real Craft Workshop Materials to Render Faithfully:',
     matLines,
     ...(materialImageLabels.length ? [
@@ -407,7 +412,9 @@ class OpenAIImageProvider implements ImageProvider {
     form.set('size', '1024x1536');
     form.set('quality', input.imageModelTier === 'hd' ? 'high' : 'low');
     form.set('output_format', 'webp');
-    if (input.useExactMaterialReferences) {
+    const hairColor = getPersonaHairColor(input.personaMbti);
+  const hairRule = `LOCKED HAIR YARN COLOR (${input.personaMbti} · ${hairColor.colorName}): Render the doll's fluffy curly yarn hair strictly in ${hairColor.promptColor} (${hairColor.colorName}), matching this personality's designated yarn color.`;
+  if (input.useExactMaterialReferences) {
       if (styleRef) {
         form.append('image[]', new Blob([Uint8Array.from(styleRef.data)], { type: styleRef.mime }), styleRef.filename);
       }

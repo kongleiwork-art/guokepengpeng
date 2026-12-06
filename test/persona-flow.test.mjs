@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -11,6 +12,7 @@ import { buildDollImagePrompt } from '../server/providers/imageProvider.ts';
 import { MATERIAL_CATALOG_CATEGORIES, MATERIAL_CATALOG_ITEMS } from '../src/data/materialCatalog.ts';
 import { MATERIAL_PACK, materialConstructionHint } from '../server/data/materialPack.ts';
 import { composePhotoMaterials, isDollBodyMaterial, recommendedMaterialIds, ROBOTIC_ARM_BODY_SHELL_IDS } from '../src/lib/materialCategories.ts';
+import { getPersonaHairColor, PERSONA_HAIR_COLORS } from '../src/lib/personaHairColors.ts';
 import { getMaterialAmounts } from '../server/data/materialAmounts.ts';
 import { measureFacePixels, portraitPoseHint } from '../src/lib/portraitQuality.ts';
 
@@ -176,8 +178,23 @@ test('生图提示词对齐 16 型 Zakka 水彩彩铅风格且图鉴包含完整
   assert.match(prompt, /NEVER copy thick black cartoon outlines/);
   assert.match(prompt, /REAL NUT-SHELL BODY/);
   assert.match(prompt, /NEVER hide the nut-shell body/);
+  assert.match(prompt, /LOCKED HAIR YARN COLOR \(INFP · 丁香紫\)/);
+  assert.match(prompt, /lilac-lavender curly yarn hair/);
   assert.doesNotMatch(prompt, /plump stitched cloth torso/);
   assert.match(prompt, /洋梨果壳/);
+});
+
+test('16 型人格一比一绑定线材发色卡且本地毛线实拍切图齐全', () => {
+  assert.equal(PERSONA_HAIR_COLORS.length, 16);
+  const colorNames = new Set();
+  for (const role of PERSONA_SEEDS) {
+    const hair = getPersonaHairColor(role.mbti);
+    assert.equal(hair.mbti, role.mbti);
+    colorNames.add(hair.colorName);
+    const assetPath = fileURLToPath(new URL('../public' + hair.swatchImageUrl, import.meta.url));
+    assert.ok(existsSync(assetPath), `缺少发色切图 ${assetPath}`);
+  }
+  assert.equal(colorNames.size, 16);
 });
 
 test('身体主体仅包含机械臂大壳与合法果壳主体，16 型默认方案均有果壳身体', () => {

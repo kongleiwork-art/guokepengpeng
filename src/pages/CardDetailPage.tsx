@@ -81,7 +81,8 @@ export function CardDetailPage() {
 
     if (!detail.boundDoll) {
       const sug = detail.versions.find((v) => v.suggestedName)?.suggestedName;
-      if (sug) setDollName(current => current || sug);
+      const initialName = detail.userNickname?.trim() || sug;
+      if (initialName) setDollName(current => current || initialName);
     }
     return { detail, jobList };
   };

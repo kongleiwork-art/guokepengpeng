@@ -35,6 +35,7 @@ import {
   setPendingNfcAlias,
 } from '../lib/pendingNfc';
 import { composePhotoMaterials, recommendedMaterialIds, MATERIAL_CATEGORY_LABELS } from '../lib/materialCategories';
+import { getPersonaHairColor } from '../lib/personaHairColors';
 import {
   buildCustomDollDesign,
   CRAFT_PALETTE_PRESETS,
@@ -130,7 +131,7 @@ export function CreatePage() {
   const photoInFlight = useRef(false);
   const quizInFlight = useRef(false);
   const lastPhotoResult = useRef<MbtiRecommendation | null>(null);
-  const [showAllPersonas, setShowAllPersonas] = useState(false);
+  const [showAllPersonas, setShowAllPersonas] = useState(true);
   const [selectedAccessories, setSelectedAccessories] = useState<string[]>([]);
   const [selectedFabricChoice, setSelectedFabricChoice] = useState<{
     id: string;
@@ -427,7 +428,7 @@ export function CreatePage() {
       return;
     }
     if (!userNickname.trim()) {
-      setSubmitError('请先在第 1 步填写你的称呼。');
+      setSubmitError('请先在第 1 步填写果壳娃娃称呼。');
       setStep(1);
       return;
     }
@@ -804,6 +805,17 @@ export function CreatePage() {
     requestAnimationFrame(() => quizArea.current?.scrollIntoView({ block: 'start' }));
   };
 
+  const openPersonaPicker = () => {
+    haptic('selection');
+    setCompanionOpen(false);
+    setPersonaToolsOpened(true);
+    setPersonaMode('manual');
+    setShowAllPersonas(true);
+    setDesktopRightTab('persona');
+    setStep(2);
+    requestAnimationFrame(() => quizArea.current?.scrollIntoView({ block: 'start' }));
+  };
+
   const adoptScenarioRole = (id: string, materials: string[]) => {
     applyPersonaSelection(id, materials);
     if (photoRecommendation) {
@@ -849,7 +861,34 @@ export function CreatePage() {
             </figure>
           )}
           <div className="space-y-2">
-            <p className="text-sm font-semibold text-[#382A22]">{confirmedRole.current ? '已选角色' : '照片推荐'} · {activePersona.name} · {activePersona.mbti}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-[#382A22]">
+                {confirmedRole.current ? '已选角色' : '照片推荐'} · {activePersona.name} · {activePersona.mbti}
+              </p>
+              <button
+                type="button"
+                disabled={submitting || recommending}
+                onClick={openPersonaPicker}
+                className="btn-paper-soft inline-flex min-h-8 items-center gap-1.5 px-2.5 text-xs font-medium text-[#3D7267]"
+              >
+                <span>换一种性格</span>
+              </button>
+            </div>
+            {(() => {
+              const hair = getPersonaHairColor(activePersona.mbti);
+              return (
+                <div className="inline-flex items-center gap-2 rounded-lg border border-[#DCE5DD] bg-white/90 px-2.5 py-1 text-[11.5px] text-[#382A22]">
+                  <img
+                    src={hair.swatchImageUrl}
+                    alt={`${hair.colorName}发色线材`}
+                    className="h-3.5 w-8 rounded-[3px] border border-[#D8CCB7] object-cover shrink-0"
+                  />
+                  <span>
+                    已定发色：<strong className="font-medium text-[#2F5B4F]">{hair.colorName}</strong>
+                  </span>
+                </div>
+              );
+            })()}
             <p className="text-sm leading-relaxed text-[#524339]">{photoRecommendation.photoStyle}</p>
             <p className="text-sm leading-relaxed text-[#524339]">
               {usesSuggestedDesign
@@ -875,14 +914,6 @@ export function CreatePage() {
             className="btn-paper-soft inline-flex min-h-10 items-center gap-2 px-3 text-sm text-[#3D7267]"
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />让{activePersona.name}陪你继续聊
-          </button>
-          <button
-            type="button"
-            disabled={submitting || recommending}
-            onClick={openSupportingQuiz}
-            className="btn-paper-soft inline-flex min-h-10 items-center gap-1.5 px-3 text-xs text-[#6E5C50]"
-          >
-            <span>换一种性格</span>
           </button>
         </div>
         <div className="rounded-2xl border border-[#DCE5DD] bg-[#FAF7F0] p-3.5 sm:p-4 space-y-4">
@@ -942,13 +973,13 @@ export function CreatePage() {
 
   const renderPhotoAndNickname = () => (
     <div className="space-y-4">
-      <h2 className="font-editorial text-base font-semibold text-[#382A22]">参考照片与称呼</h2>
+      <h2 className="font-editorial text-base font-semibold text-[#382A22]">参考照片与娃娃称呼</h2>
       {renderPortraitTools()}
       {/* Nickname input right below photo */}
       <div className="space-y-1.5 pt-2 border-t border-[#EFE7DC]">
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="userNickname" className="text-xs font-medium text-[#382A22]">
-            你的称呼
+            果壳娃娃称呼
           </label>
           <span className="text-[11px] text-[#9A887B]">绑定后自动写入角色记忆</span>
         </div>
@@ -963,7 +994,7 @@ export function CreatePage() {
             setUserNickname(e.target.value);
             idemKeyRef.current = generateIdempotencyKey('card');
           }}
-          placeholder="例如：小林"
+          placeholder="例如：小栗子 / 薄荷"
           className="w-full px-3.5 py-2.5 text-[16px] sm:text-sm bg-[#FAF7F2] border border-[#E4DBCE] rounded-xl focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#4A8276]/20 focus:border-[#4A8276] transition-colors"
         />
       </div>
@@ -1053,7 +1084,9 @@ export function CreatePage() {
         <div className="space-y-3.5">
           <div className="p-3 rounded-2xl bg-[#F7F3EB]/90 border border-[#E6DDD0] space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#382A22]">选择喜欢的娃娃性格</span>
+              <span className="text-xs font-medium text-[#382A22]">
+                选择喜欢的娃娃性格 · 选完即确定头发颜色
+              </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1121,6 +1154,7 @@ export function CreatePage() {
             >
               {visiblePersonas.map((p) => {
                 const selected = p.id === personaId;
+                const hair = getPersonaHairColor(p.mbti);
                 return (
                   <button
                     key={p.id}
@@ -1144,6 +1178,17 @@ export function CreatePage() {
                     <div className="font-editorial text-[13.5px] font-semibold text-[#382A22] mt-0.5 truncate">
                       {p.name}
                     </div>
+                    <div className="mt-1.5 flex items-center gap-1.5">
+                      <img
+                        src={hair.swatchImageUrl}
+                        alt={`${hair.colorName}毛线发色`}
+                        className="h-3.5 w-8 rounded-[4px] border border-[#D8CCB7] object-cover shrink-0"
+                        loading="lazy"
+                      />
+                      <span className="text-[10.5px] text-[#5B4B3E] truncate">
+                        {hair.colorName}发色
+                      </span>
+                    </div>
                     {!showAllPersonas && (
                       <p className="text-[11px] text-[#6E5C50] mt-1 line-clamp-2 leading-snug">
                         {p.tagline}
@@ -1159,6 +1204,24 @@ export function CreatePage() {
 
       {activePersona && (
         <div className="space-y-2">
+          {(() => {
+            const hair = getPersonaHairColor(activePersona.mbti);
+            return (
+              <div className="rounded-xl border border-[#C6E1D9] bg-[#F2F8F5] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#2B533F]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <img
+                    src={hair.swatchImageUrl}
+                    alt={`${hair.colorName}发色线材`}
+                    className="h-5 w-12 rounded-[5px] border border-[#B8CEBA] object-cover shrink-0"
+                  />
+                  <span>
+                    已确定头发颜色：<strong>{hair.colorName}</strong>（{activePersona.mbti} · {hair.trait}）
+                  </span>
+                </div>
+                <span className="font-mono text-[10.5px] text-[#4A8276] shrink-0">线材色卡 #{hair.code}</span>
+              </div>
+            );
+          })()}
           <blockquote className="atelier-pullquote px-3.5 py-2.5 text-[12px] text-[#6E5C50] leading-relaxed">
             <span className="font-medium text-[#382A22]">
               当前娃娃 {activePersona.mbti} · {activePersona.name} 开场白：
