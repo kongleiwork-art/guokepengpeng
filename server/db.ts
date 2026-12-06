@@ -51,7 +51,7 @@ async function ensureColumnExists(table: string, column: string, definition: str
 }
 
 let initialization: ReturnType<typeof initialize> | undefined;
-const SCHEMA_VERSION = 10;
+const SCHEMA_VERSION = 11;
 
 export function initDatabase() {
   initialization ??= initialize().catch((error) => {

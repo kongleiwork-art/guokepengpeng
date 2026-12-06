@@ -20,17 +20,35 @@ const PART_BY_CATEGORY: Record<MaterialCategory, string> = {
   dried_botanical: '点缀',
 };
 
+// Hard nut-shell & fruit bodies picked by the workshop's robotic arm (Feishu A-zone A01-A09).
+export const ROBOTIC_ARM_BODY_SHELL_IDS = [
+  'kit_large_pod',
+  'kit_water_bell',
+  'kit_panji',
+  'kit_doll_blank',
+  'kit_half_bowl',
+  'kit_plant_bowl',
+  'kit_egg_shell',
+  'kit_peace_bean',
+  'kit_pear_shell',
+] as const;
+
+// Smaller dried shells that can still serve as a doll's body/head base.
+const SMALL_BODY_SHELL_IDS = ['kit_capped_acorn', 'kit_football_acorn', 'kit_pala'] as const;
+
+const DOLL_BODY_SHELL_SET = new Set<string>([...ROBOTIC_ARM_BODY_SHELL_IDS, ...SMALL_BODY_SHELL_IDS]);
+
 const PART_BY_MATERIAL: Record<string, string> = {
   kit_pear_shell: '主体（身体）',
   kit_large_pod: '主体（身体）',
   kit_peace_bean: '主体（身体）',
-  kit_doll_blank: '头部或身体',
-  kit_panji: '头部或身体',
-  kit_water_bell: '头部或身体',
-  kit_egg_shell: '头部或身体',
+  kit_doll_blank: '果壳身体主体',
+  kit_panji: '果壳身体主体',
+  kit_water_bell: '果壳身体主体',
+  kit_egg_shell: '果壳身体主体',
+  kit_half_bowl: '果壳身体主体',
+  kit_plant_bowl: '果壳身体主体',
   kit_pala: '头部或身体',
-  kit_half_bowl: '头部或帽子',
-  kit_plant_bowl: '头部或帽子',
   kit_capped_acorn: '头部或身体',
   kit_football_acorn: '头部或身体',
   kit_walnut: '身体',
@@ -76,11 +94,7 @@ export function materialPart(id: string, category: MaterialCategory = 'hardware_
 }
 
 export function isDollBodyMaterial(material: Pick<AccessoryOption, 'id' | 'category'>): boolean {
-  return (
-    material.id !== 'kit_camphor_slice' &&
-    material.id !== 'kit_wood_vine_slice' &&
-    (material.category === 'nut_body' || material.category === 'fruit_body')
-  );
+  return DOLL_BODY_SHELL_SET.has(material.id);
 }
 
 export function recommendedMaterialIds(

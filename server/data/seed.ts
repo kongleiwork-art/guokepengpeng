@@ -37,10 +37,10 @@ const personaDetails: Record<string, { cognitiveAxis: string; recommendedMateria
   ISTJ: { cognitiveAxis: 'Si–Te', recommendedMaterials: ['kit_large_pod', 'kit_fabric_pieces', 'kit_teddy_wool', 'kit_coconut_buttons', 'kit_toy_eyes_nose'] },
   ISFJ: { cognitiveAxis: 'Si–Fe', recommendedMaterials: ['kit_doll_blank', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_coconut_buttons', 'kit_toy_eyes_nose'] },
   ESTJ: { cognitiveAxis: 'Te–Si', recommendedMaterials: ['kit_panji', 'kit_fabric_pieces', 'kit_teddy_wool', 'kit_waxed_cord', 'kit_toy_eyes_nose'] },
-  ESFJ: { cognitiveAxis: 'Fe–Si', recommendedMaterials: ['kit_five_eye_fruit', 'kit_fabric_scraps', 'kit_teddy_wig', 'kit_mini_bows', 'kit_toy_eyes_nose'] },
+  ESFJ: { cognitiveAxis: 'Fe–Si', recommendedMaterials: ['kit_egg_shell', 'kit_fabric_scraps', 'kit_teddy_wig', 'kit_mini_bows', 'kit_toy_eyes_nose'] },
   ISTP: { cognitiveAxis: 'Ti–Se', recommendedMaterials: ['kit_large_pod', 'kit_fabric_pieces', 'kit_mixed_yarn', 'kit_hemp_twine', 'kit_toy_eyes_nose'] },
   ISFP: { cognitiveAxis: 'Fi–Se', recommendedMaterials: ['kit_capped_acorn', 'kit_green_gauze', 'kit_teddy_wool', 'kit_hemp_twine', 'kit_toy_eyes_nose'] },
-  ESFP: { cognitiveAxis: 'Se–Fi', recommendedMaterials: ['kit_mini_pumpkin', 'kit_satin_gradient', 'kit_mixed_yarn', 'kit_color_check_bows', 'kit_toy_eyes_nose'] },
+  ESFP: { cognitiveAxis: 'Se–Fi', recommendedMaterials: ['kit_pear_shell', 'kit_satin_gradient', 'kit_mixed_yarn', 'kit_color_check_bows', 'kit_toy_eyes_nose'] },
 };
 
 const personaImageUrls: Record<string, string> = {

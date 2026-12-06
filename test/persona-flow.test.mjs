@@ -10,7 +10,7 @@ import { buildSystemPrompt } from '../server/providers/chatProvider.ts';
 import { buildDollImagePrompt } from '../server/providers/imageProvider.ts';
 import { MATERIAL_CATALOG_CATEGORIES, MATERIAL_CATALOG_ITEMS } from '../src/data/materialCatalog.ts';
 import { MATERIAL_PACK, materialConstructionHint } from '../server/data/materialPack.ts';
-import { composePhotoMaterials, recommendedMaterialIds } from '../src/lib/materialCategories.ts';
+import { composePhotoMaterials, isDollBodyMaterial, recommendedMaterialIds, ROBOTIC_ARM_BODY_SHELL_IDS } from '../src/lib/materialCategories.ts';
 import { getMaterialAmounts } from '../server/data/materialAmounts.ts';
 import { measureFacePixels, portraitPoseHint } from '../src/lib/portraitQuality.ts';
 
@@ -174,5 +174,26 @@ test('生图提示词对齐 16 型 Zakka 水彩彩铅风格且图鉴包含完整
   assert.match(prompt, /Input image 2:/);
   assert.match(prompt, /Japanese zakka storybook watercolor and colored-pencil/);
   assert.match(prompt, /NEVER copy thick black cartoon outlines/);
+  assert.match(prompt, /REAL NUT-SHELL BODY/);
+  assert.match(prompt, /NEVER hide the nut-shell body/);
+  assert.doesNotMatch(prompt, /plump stitched cloth torso/);
   assert.match(prompt, /洋梨果壳/);
+});
+
+test('身体主体仅包含机械臂大壳与合法果壳主体，16 型默认方案均有果壳身体', () => {
+  assert.equal(ROBOTIC_ARM_BODY_SHELL_IDS.length, 9);
+  for (const id of ROBOTIC_ARM_BODY_SHELL_IDS) {
+    const mat = MATERIAL_PACK.find(item => item.id === id);
+    assert.ok(mat, `缺少机械臂身体果壳 ${id}`);
+    assert.equal(isDollBodyMaterial(mat), true, `${id} 应判定为身体主体`);
+  }
+  for (const nonBodyId of ['kit_five_eye_fruit', 'kit_mini_pumpkin', 'kit_citrus', 'kit_camphor_slice', 'kit_wood_vine_slice']) {
+    const mat = MATERIAL_PACK.find(item => item.id === nonBodyId);
+    assert.ok(mat, `缺少非身体材料 ${nonBodyId}`);
+    assert.equal(isDollBodyMaterial(mat), false, `${nonBodyId} 不应作为身体主体`);
+  }
+  for (const role of PERSONA_SEEDS) {
+    const first = MATERIAL_PACK.find(item => item.id === role.recommendedMaterials[0]);
+    assert.ok(first && isDollBodyMaterial(first), `${role.mbti} 默认首项应为果壳身体主体`);
+  }
 });

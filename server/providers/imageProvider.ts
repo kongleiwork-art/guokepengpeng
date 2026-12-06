@@ -14,7 +14,7 @@ import { inspectImageBuffer } from '../utils/imageValidation.ts';
 import { writeMedia } from '../mediaStore.ts';
 import { materialConstructionHint } from '../data/materialPack.ts';
 import { readMaterialArtwork, resolveLocalAssetFile } from '../utils/assetFiles.ts';
-import { dollMaterialPart } from '../../src/lib/materialCategories.ts';
+import { dollMaterialPart, isDollBodyMaterial } from '../../src/lib/materialCategories.ts';
 import { formatMaterialAmount } from '../../src/lib/materialAmounts.ts';
 import { getMaterialAmounts } from '../data/materialAmounts.ts';
 
@@ -72,19 +72,26 @@ export function buildDollImagePrompt(
     const previousMismatch = input.previousMaterialMismatch?.trim().slice(0, 180);
     const matOffset = hasStyleReference ? 2 : 1;
     const lastMatIdx = input.selectedMaterials.length + matOffset - 1;
+    const bodyMaterials = input.selectedMaterials
+      .map((material, index) => ({ material, imgIndex: matOffset + index }))
+      .filter(({ material }) => isDollBodyMaterial(material));
+    const bodyRule = bodyMaterials.length > 0
+      ? `CRITICAL STRUCTURAL RULE — REAL NUT-SHELL BODY: The doll's MAIN VISIBLE TORSO / BODY MUST BE the physical dried nut-shell from ${bodyMaterials.map(({ material, imgIndex }) => `Input image ${imgIndex} (${material.label})`).join(' and ')}. Clearly show its unmistakable organic nut-shell contour, warm matte botanical shell texture, and natural surface grain as the doll's body. Use the selected fabric ONLY as a partial scarf, collar, capelet, mini-apron, or waist skirt trim so at least half of the natural nut-shell torso remains clearly exposed. NEVER hide the nut-shell body inside a full cloth dress or stuffed ragdoll torso, and NEVER shrink this main body shell down to tiny shoes only.`
+      : '';
     return [
-      'Create a hand-painted Japanese zakka storybook watercolor and colored-pencil illustration of one adorable miniature handmade nut-shell and fabric craft doll centered on a pure clean white studio paper background.',
+      'Create a hand-painted Japanese zakka storybook watercolor and colored-pencil illustration of one adorable miniature handmade nut-shell craft doll centered on a pure clean white studio paper background.',
       hasStyleReference
         ? [
-            "Input image 1 is the workshop's 16-MBTI Zakka Doll Codex style & silhouette reference. Match its EXACT hand-painted Japanese zakka storybook watercolor and colored-pencil art style, warm matte paper grain, round cream-wood face with tiny glossy bead eyes, small coral-red/brown bead nose, gentle rosy cheeks and freckles, voluminous fluffy curly yarn hair silhouette, plump stitched cloth torso with lace/stitch details, dangling twine legs with twin rounded feet, and pure crisp white background with soft grounded shadow.",
+            "Input image 1 is the workshop's 16-MBTI Zakka Doll Codex style & brushwork reference ONLY. Match its hand-painted Japanese zakka storybook watercolor and colored-pencil brushwork, warm matte paper grain, round cream-wood face with tiny glossy bead eyes, gentle coral-red/brown bead nose, soft rosy cheeks and freckles, voluminous fluffy curly yarn hair texture, dangling twine arms/legs, and pure crisp white background with soft grounded shadow. Do NOT copy Input image 1's cloth dress torso, hat, buttons, or unrelated props.",
             input.selectedMaterials.length > 0
-              ? `Redesign the doll using the selected materials in Input images 2 to ${lastMatIdx} below as its primary nut-shell centerpiece, curly hair texture/color, fabric outfit swatch, buttons, bows, cords, and eye/face accessories. Do NOT copy unrelated props from Input image 1 that are not in the selected materials.`
+              ? `Construct the doll exclusively from the selected materials in Input images 2 to ${lastMatIdx} below: use the selected nut-shell as the real physical body/torso, apply the selected yarn as curly hair, wrap/trim partially with the chosen fabric swatch, and add only the listed buttons, bows, cords, and face accessories.`
               : '',
           ].filter(Boolean).join('\n')
-        : 'Visual & rendering style (match the workshop 16-MBTI zakka doll codex): delicate translucent watercolor washes, fine colored-pencil stitch and grain lines, warm matte natural nut-shell surfaces, soft fluffy wool and hand-stitched linen/gauze clothing, gentle coral-peach rosy cheeks and subtle freckles when face parts are present, soft grounded watercolor shadow beneath the doll, pure white background, single centered full-body doll, zero text, zero letters, zero watermark.',
-      'IMPORTANT — Material Reference Sheet Translation: Each numbered material input image below is a flat black-outlined material reference sheet showing shape, color, and material type ONLY. Re-render every selected material into the soft Japanese zakka watercolor and colored-pencil handmade doll style—NEVER copy thick black cartoon outlines or sticker borders from the material reference sheets. If a reference sheet shows multiple variants or stray unrelated objects (such as a teddy bear, mannequin head, dress outline, miniature house, or mushrooms), ignore those unrelated objects and render ONLY the named material itself.',
-      'Build a complete, charming miniature Zakka handmade craft doll keeping the codex doll’s warm round face, handmade stitched craft silhouette, and balanced dangling legs/feet, while faithfully showcasing every numbered material below.',
-      'The material list below is authoritative for featured parts. Use every selected material clearly, keeping a shell body/cap with dry botanical texture, countable cord cuts, and fabric parts matching the exact chosen fabric swatch (plain solid color vs patterned print). Avoid unrequested extra held props or unrelated background accessories.',
+        : 'Visual & rendering style (match the workshop 16-MBTI zakka doll codex): delicate translucent watercolor washes, fine colored-pencil stitch and grain lines, warm matte natural nut-shell surfaces, soft fluffy wool and hand-stitched linen/gauze accents, gentle coral-peach rosy cheeks and subtle freckles when face parts are present, soft grounded watercolor shadow beneath the doll, pure white background, single centered full-body doll, zero text, zero letters, zero watermark.',
+      bodyRule,
+      'IMPORTANT — Material Reference Sheet Translation: Each numbered material input image below is a flat black-outlined material reference sheet showing shape, color, and material type ONLY. Re-render every selected material into the soft Japanese zakka watercolor and colored-pencil handmade doll style—NEVER copy thick black cartoon outlines or sticker borders from the material reference sheets. If a reference sheet shows multiple variants or stray unrelated objects (such as a teddy bear, mannequin head, dress outline, miniature house, or mushrooms), ignore those unrelated objects and render ONLY ONE chosen unit of the named material itself.',
+      'Build a complete, charming miniature Zakka handmade nut-shell doll keeping the codex doll’s warm round face, handmade craft silhouette, and balanced dangling limbs, while faithfully showcasing the nut-shell body and every numbered material below.',
+      'The material list below is authoritative for featured parts. Keep the chosen nut-shell visibly forming the doll’s body/torso with dry botanical texture, countable cord cuts, and fabric parts used as partial trim/scarf/mini-skirt matching the exact chosen fabric swatch (plain solid color vs patterned print). Avoid unrequested extra held props or unrelated background accessories.',
       `The doll’s character is ${input.personaMbti} (${input.personaName}). Express this personality through its endearing zakka doll posture, tilt, and arrangement within the selected materials.`,
       ...input.selectedMaterials.map((material, index) => {
         const amounts = (material.amounts ?? getMaterialAmounts(material.id)).map(formatMaterialAmount).join('。');
@@ -113,10 +120,15 @@ export function buildDollImagePrompt(
     input.personaVisualTrait ||
     `Distinct ${input.personaMbti} (${input.personaName}) posture, charming expression, and hand-stitched outfit silhouette.`;
 
+  const bodyMaterials = input.selectedMaterials.filter(isDollBodyMaterial);
+  const bodyRule = bodyMaterials.length > 0
+    ? `CRITICAL STRUCTURAL RULE — REAL NUT-SHELL BODY: Use ${bodyMaterials.map(m => m.label).join(' / ')} as the doll's visible main torso/body (showing natural nut-shell texture and shape); drape fabric only partially as a scarf, collar, or short skirt trim so the shell body remains clearly visible.`
+    : '';
   return [
     'Hand-painted Japanese zakka watercolor and colored-pencil storybook character illustration of an adorable miniature handmade natural nut-shell and fabric doll centered on a pure clean white studio paper background.',
     'Inspiration from reference photo: softly borrow the person’s hair silhouette/tone vibe, smile warmth, and general color mood—transformed completely into a tactile 12cm handmade nut-craft doll (NOT a realistic human portrait).',
     `16-MBTI Personality Visual Mapping (${input.personaMbti} · ${input.personaName}): ${mbtiVisual}`,
+    bodyRule,
     'Selected Real Craft Workshop Materials to Render Faithfully:',
     matLines,
     ...(materialImageLabels.length ? [

@@ -102,7 +102,7 @@ export const CRAFT_PALETTE_PRESETS: CraftPalettePreset[] = [
     name: '碎花田园',
     colors: ['#D88E72', '#E8C56E'],
     swatchKey: 'patterned',
-    materialIds: ['kit_mini_pumpkin', 'kit_fabric_scraps', 'kit_teddy_wig', 'kit_citrus', 'kit_color_check_bows', 'kit_toy_eyes_nose'],
+    materialIds: ['kit_egg_shell', 'kit_fabric_scraps', 'kit_teddy_wig', 'kit_citrus', 'kit_color_check_bows', 'kit_toy_eyes_nose'],
   },
 ];
 
