@@ -299,11 +299,11 @@ export function CardDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-dashed border-[#DFD7C8]/30 pb-3">
         <div className="space-y-1 min-w-0">
           <Link
-            to="/works"
+            to="/me?tab=records"
             className="hidden md:inline-flex group items-center gap-1.5 text-xs font-medium denim-link-ghost"
           >
             <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-1" />
-            <span>返回我的收藏</span>
+            <span>返回定制记录</span>
           </Link>
           <div className="flex flex-wrap items-baseline gap-2">
             <h1 className="font-editorial text-lg sm:text-2xl font-semibold text-[#F8F4EC] tracking-tight truncate">

@@ -3,11 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   BookOpen,
-  Bookmark,
   ChevronLeft,
   Compass,
-  Heart,
-  Plus,
+  Sparkles,
+  UserRound,
 } from 'lucide-react';
 import { haptic } from '../lib/haptics';
 import { DollCabinetDrawer } from './DollCabinetDrawer';
@@ -21,12 +20,11 @@ interface LayoutProps {
 const NAV_ITEMS = [
   { label: '广场', to: '/', icon: Compass },
   { label: '图鉴', to: '/plaza', icon: BookOpen },
-  { label: '定制', to: '/create', icon: Plus },
-  { label: '展馆', to: '/works', icon: Bookmark },
-  { label: '我的', to: '/me', icon: Heart },
+  { label: '定制', to: '/create', icon: Sparkles },
+  { label: '我的', to: '/me', icon: UserRound },
 ] as const;
 
-function getRouteMeta(pathname: string, myDollBackPath?: string): {
+function getRouteMeta(pathname: string, myDollBackPath?: string, fromCodex?: boolean): {
   isRootTab: boolean;
   title: string;
   backTo: string;
@@ -42,9 +40,6 @@ function getRouteMeta(pathname: string, myDollBackPath?: string): {
   if (pathname === '/create') {
     return { isRootTab: true, title: '定制角色', backTo: '/', backLabel: '', hideBottomTab: false };
   }
-  if (pathname === '/works') {
-    return { isRootTab: true, title: '我的展馆', backTo: '/', backLabel: '', hideBottomTab: false };
-  }
   if (pathname === '/me') {
     return { isRootTab: true, title: '我的', backTo: '/', backLabel: '', hideBottomTab: false };
   }
@@ -52,14 +47,14 @@ function getRouteMeta(pathname: string, myDollBackPath?: string): {
     return { isRootTab: true, title: '控制台', backTo: '/', backLabel: '', hideBottomTab: false };
   }
   if (pathname.startsWith('/nfc/')) {
-    return { isRootTab: false, title: 'NFC 唤醒', backTo: '/works', backLabel: '展馆', hideBottomTab: false };
+    return { isRootTab: false, title: 'NFC 唤醒', backTo: '/me', backLabel: '我的', hideBottomTab: false };
   }
   if (pathname.startsWith('/d/') && pathname.endsWith('/chat')) {
     const dollId = pathname.split('/')[2];
     return {
       isRootTab: false,
       title: '角色对话',
-      backTo: myDollBackPath ?? (dollId ? `/d/${dollId}` : '/works'),
+      backTo: myDollBackPath ?? (dollId ? `/d/${dollId}` : '/me'),
       backLabel: myDollBackPath ? '我的' : '档案',
       hideBottomTab: true,
     };
@@ -68,8 +63,8 @@ function getRouteMeta(pathname: string, myDollBackPath?: string): {
     return {
       isRootTab: false,
       title: '角色档案',
-      backTo: myDollBackPath ?? '/works',
-      backLabel: myDollBackPath ? '我的' : '展馆',
+      backTo: myDollBackPath ?? (fromCodex ? '/plaza?tab=resident' : '/me'),
+      backLabel: fromCodex ? '图鉴' : '我的',
       hideBottomTab: false,
     };
   }
@@ -86,8 +81,8 @@ function getRouteMeta(pathname: string, myDollBackPath?: string): {
     return {
       isRootTab: false,
       title: '作品与绑定',
-      backTo: '/works',
-      backLabel: '展馆',
+      backTo: '/me?tab=records',
+      backLabel: '我的',
       hideBottomTab: false,
     };
   }
@@ -97,11 +92,13 @@ function getRouteMeta(pathname: string, myDollBackPath?: string): {
 export function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const fromMyDollId = location.state?.fromMyDollId;
+  const routeState = (location.state as { fromMyDollId?: unknown; fromCodex?: unknown } | null) ?? null;
+  const fromMyDollId = routeState?.fromMyDollId;
+  const fromCodex = Boolean(routeState?.fromCodex);
   const myDollBackPath = typeof fromMyDollId === 'string' ? `/me?dollId=${encodeURIComponent(fromMyDollId)}` : undefined;
   const [cabinetOpen, setCabinetOpen] = useState(false);
 
-  const showCabinet = location.pathname === '/works';
+  const showCabinet = location.pathname === '/me';
 
   useEffect(() => {
     setCabinetOpen(false);
@@ -110,16 +107,20 @@ export function Layout({ children }: LayoutProps) {
   const isActive = (to: string) => {
     if (to === '/') return location.pathname === '/';
     if (to === '/create') return location.pathname.startsWith('/create');
-    if (location.pathname.startsWith('/d/')) return to === (myDollBackPath ? '/me' : '/works');
-    if (to === '/works')
+    if (to === '/plaza') {
+      return location.pathname.startsWith('/plaza') || (location.pathname.startsWith('/d/') && fromCodex);
+    }
+    if (to === '/me') {
       return (
-        location.pathname.startsWith('/works') ||
-        location.pathname.startsWith('/card/')
+        location.pathname.startsWith('/me') ||
+        location.pathname.startsWith('/card/') ||
+        (location.pathname.startsWith('/d/') && !fromCodex)
       );
+    }
     return location.pathname.startsWith(to);
   };
 
-  const routeMeta = getRouteMeta(location.pathname, myDollBackPath);
+  const routeMeta = getRouteMeta(location.pathname, myDollBackPath, fromCodex);
 
   return (
     <div className="min-h-dvh flex flex-col journal-paper text-[#F5EFE4] denim-book-shell">
@@ -225,9 +226,9 @@ export function Layout({ children }: LayoutProps) {
         <div className="fixed bottom-0 inset-x-0 md:bottom-4 z-40 pointer-events-none flex justify-center">
           <nav
             aria-label="底部导航"
-            className="pointer-events-auto w-full md:w-auto md:min-w-[500px] ios-tab-bar md:rounded-[10px]"
+            className="pointer-events-auto w-full md:w-auto md:min-w-[440px] ios-tab-bar md:rounded-[10px]"
           >
-            <div className="grid grid-cols-5 items-center h-[62px] md:h-[64px] max-w-lg mx-auto px-2 py-1.5 gap-1">
+            <div className="grid grid-cols-4 items-center h-[62px] md:h-[64px] max-w-lg mx-auto px-2 py-1.5 gap-1">
               {NAV_ITEMS.map((item) => {
                 const active = isActive(item.to);
                 const Icon = item.icon;

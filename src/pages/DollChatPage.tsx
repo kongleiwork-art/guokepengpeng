@@ -469,9 +469,9 @@ export function DollChatPage() {
             无法进入对话空间
           </h1>
           <p className="text-sm text-[#6E5C50]">{pageError || '未找到该角色'}</p>
-          <Link to="/works" className="inline-flex items-center gap-1.5 text-sm font-medium btn-icon-ghost">
+          <Link to="/me" className="inline-flex items-center gap-1.5 text-sm font-medium btn-icon-ghost">
             <ArrowLeft className="w-4 h-4" />
-            <span>返回展馆</span>
+            <span>返回我的</span>
           </Link>
         </div>
       </div>

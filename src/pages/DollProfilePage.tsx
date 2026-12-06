@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -30,8 +30,12 @@ const EASE_STUDIO = [0.22, 1, 0.36, 1] as const;
 
 export function DollProfilePage() {
   const { dollId = '' } = useParams();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const isNfcEntry = searchParams.get('entry') === 'nfc';
+  const fromCodex = Boolean((location.state as { fromCodex?: unknown } | null)?.fromCodex);
+  const backPath = fromCodex ? '/plaza?tab=resident' : '/me';
+  const backLabel = fromCodex ? '返回图鉴' : '返回我的';
 
   const [doll, setDoll] = useState<DollDetail | null>(null);
   const [memories, setMemories] = useState<MemoryItem[]>([]);
@@ -149,9 +153,9 @@ export function DollProfilePage() {
           <p className="text-sm text-[#6E5C50]">
             {error || '该固定链接对应的角色不存在或已被清理。'}
           </p>
-          <Link to="/works" className="inline-flex items-center gap-1.5 text-sm font-medium btn-icon-ghost">
+          <Link to={backPath} className="inline-flex items-center gap-1.5 text-sm font-medium btn-icon-ghost">
             <ArrowLeft className="w-4 h-4" />
-            <span>返回展馆</span>
+            <span>{backLabel}</span>
           </Link>
         </div>
       </div>
@@ -205,11 +209,11 @@ export function DollProfilePage() {
       {/* Desktop-only Breadcrumb on Indigo Denim Canvas */}
       <div className="hidden md:flex items-center justify-between gap-4 border-b border-dashed border-[#DFD7C8]/30 pb-3">
         <Link
-          to="/works"
+          to={backPath}
           className="group inline-flex items-center gap-1.5 text-xs font-medium denim-link-ghost"
         >
           <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-1" />
-          <span>返回角色展馆</span>
+          <span>{backLabel}</span>
         </Link>
         <span className="font-atelier-num italic text-[13.5px] text-[#D5E2D4]">
           Atelier Dossier · {doll.id}

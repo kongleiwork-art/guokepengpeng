@@ -1232,9 +1232,9 @@ export function CreatePage() {
           {loadError
             ? <p role="alert" className="text-sm text-[#6E5C50]">{loadError}</p>
             : <p className="text-sm text-[#6E5C50]">
-                {photoMbtiEnabled ? '在设备上实时取景，拍好照片就能查看娃娃方案和备料清单。' : '可以先测果壳娃娃人格，或去展馆和演示娃娃聊天。'}
+                {photoMbtiEnabled ? '在设备上实时取景，拍好照片就能查看娃娃方案和备料清单。' : '可以先测果壳娃娃人格，或去图鉴和示例娃娃聊天。'}
               </p>}
-          <Link to="/plaza" className="inline-block text-sm font-medium text-[#3D7267]">逛果壳展馆</Link>
+          <Link to="/plaza" className="inline-block text-sm font-medium text-[#3D7267]">逛果壳图鉴</Link>
         </section>
         {!loadError && photoMbtiEnabled && (
           <section className="studio-card space-y-4 rounded-[10px] p-4 sm:p-5">

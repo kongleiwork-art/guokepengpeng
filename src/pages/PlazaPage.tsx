@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  MessageCircle,
   MessageSquare,
   Search,
   Sparkles,
@@ -23,6 +24,7 @@ import { SafeImage } from '../components/SafeImage';
 import { PersonaChatDialog } from '../components/PersonaChatDialog';
 import {
   getCardTilt,
+  getMbtiGroup,
   GROUP_BADGE_STYLE,
   ScrapbookPaperStack,
   ScrapbookPhotoDecor,
@@ -30,9 +32,15 @@ import {
 } from '../components/ScrapbookPrimitives';
 import { haptic } from '../lib/haptics';
 
-type CodexMode = 'materials' | 'personas';
+type CodexMode = 'personas' | 'materials' | 'resident';
 type GroupFilter = 'ALL' | 'NF' | 'NT' | 'SJ' | 'SP';
 type MaterialArtMode = 'color' | 'lineart';
+
+function parseCodexTab(raw: string | null): CodexMode {
+  if (raw === 'materials') return 'materials';
+  if (raw === 'resident') return 'resident';
+  return 'personas';
+}
 
 const trialActionClass = 'inline-flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-medium btn-paper-soft whitespace-nowrap';
 
@@ -160,8 +168,7 @@ function MaterialStatusStamp({ item }: { item: MaterialCatalogItem }) {
 
 export function PlazaPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialMode: CodexMode = searchParams.get('tab') === 'materials' ? 'materials' : 'personas';
-  const [codexMode, setCodexMode] = useState<CodexMode>(initialMode);
+  const [codexMode, setCodexMode] = useState<CodexMode>(() => parseCodexTab(searchParams.get('tab')));
 
   // Material codex state
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -178,8 +185,7 @@ export function PlazaPage() {
   const [trial, setTrial] = useState<{ persona: PersonaPublic; open: boolean } | null>(null);
 
   useEffect(() => {
-    const paramMode: CodexMode = searchParams.get('tab') === 'materials' ? 'materials' : 'personas';
-    setCodexMode(paramMode);
+    setCodexMode(parseCodexTab(searchParams.get('tab')));
   }, [searchParams]);
 
   useEffect(() => {
@@ -205,10 +211,10 @@ export function PlazaPage() {
     haptic('selection');
     setCodexMode(mode);
     const next = new URLSearchParams(searchParams);
-    if (mode === 'materials') {
-      next.set('tab', 'materials');
-    } else {
+    if (mode === 'personas') {
       next.delete('tab');
+    } else {
+      next.set('tab', mode);
     }
     setSearchParams(next, { replace: true });
   };
@@ -300,17 +306,25 @@ export function PlazaPage() {
             <span>
               {codexMode === 'materials'
                 ? 'Botanical Craft Specimen Index · 57 Materials · Color & Lineart'
+                : codexMode === 'resident'
+                ? 'Workshop Resident Dolls · Live Chat Ready'
                 : 'Botanical Persona Index · 16 Types'}
             </span>
           </div>
           <h1 className="font-editorial text-2xl sm:text-[28px] font-semibold tracking-tight text-[#F8F4EC]">
-            {codexMode === 'materials' ? '果壳手作材料图鉴' : '16 型果壳人格图鉴'}
+            {codexMode === 'materials'
+              ? '果壳手作材料图鉴'
+              : codexMode === 'resident'
+              ? '工坊常驻典藏娃娃'
+              : '16 型果壳人格图鉴'}
           </h1>
           <p className="text-xs sm:text-[13px] text-[#E0EAE0] max-w-2xl">
             {codexMode === 'materials'
               ? activeCategoryObj
                 ? `${activeCategoryObj.name} · ${activeCategoryObj.description}`
                 : '收录 6 大类共 57 款现场在库实材（支持彩色图与黑白线稿切换、部位用途与收纳架格位）· 轻点卡片可放大查看。'
+              : codexMode === 'resident'
+              ? '4 只可直接对话的工坊示例手作娃娃 · 点开即可查看档案或轻聊几句。'
               : `${activeGroupInfo.subtitle} · 每个角色都可以先试聊，也可以用来定制娃娃。`}
           </p>
         </div>
@@ -319,12 +333,13 @@ export function PlazaPage() {
         <div
           role="tablist"
           aria-label="图鉴视角切换"
-          className="ios-segmented grid grid-cols-2 min-w-[240px] sm:min-w-[270px] shrink-0 self-start md:self-auto"
+          className="ios-segmented grid grid-cols-3 min-w-[270px] sm:min-w-[360px] shrink-0 self-start md:self-auto"
         >
           {(
             [
-              { key: 'personas' as const, label: `16 型人格 (${personas.length || 16})` },
-              { key: 'materials' as const, label: `材料图鉴 (${MATERIAL_CATALOG_ITEMS.length})` },
+              { key: 'personas' as const, label: `16 人格 (${personas.length || 16})` },
+              { key: 'materials' as const, label: `材料 (${MATERIAL_CATALOG_ITEMS.length})` },
+              { key: 'resident' as const, label: `示例娃 (${demoDolls.length || 4})` },
             ] as const
           ).map((tab) => {
             const active = codexMode === tab.key;
@@ -560,6 +575,106 @@ export function PlazaPage() {
             </div>
           )}
         </div>
+      ) : codexMode === 'resident' ? (
+        loading ? (
+          <ScrapbookGridSkeleton count={4} />
+        ) : (
+          <section
+            aria-label="工坊常驻典藏娃娃"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6"
+          >
+            {demoDolls.map((doll, idx) => {
+              const groupKey = getMbtiGroup(doll.persona.mbti, doll.persona.mbtiGroup);
+              const badgeClass = GROUP_BADGE_STYLE[groupKey] || GROUP_BADGE_STYLE.NF;
+
+              return (
+                <motion.article
+                  key={doll.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: idx * 0.04, ease: EASE_STUDIO }}
+                  style={{ '--card-tilt': getCardTilt(idx) } as CSSProperties}
+                  className="group scrapbook-card-messy p-3.5 flex flex-col"
+                >
+                  <ScrapbookPaperStack variant={idx} group={groupKey} />
+
+                  <div className="relative z-10 flex flex-col justify-between gap-2.5 flex-1">
+                    <div className="flex items-center justify-between gap-2 px-0.5">
+                      <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-[#7D6C5F]">
+                        NO.{String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-[4px] border text-[10.5px] font-mono font-semibold ${badgeClass}`}
+                        >
+                          {doll.persona.mbti}
+                        </span>
+                        <WoodButtonIcon />
+                      </div>
+                    </div>
+
+                    <Link
+                      to={`/d/${doll.id}`}
+                      state={{ fromCodex: true }}
+                      onClick={() => haptic('selection')}
+                      className="scrapbook-photo-print block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4B6B58]"
+                    >
+                      <ScrapbookPhotoDecor variant={idx} />
+                      <div className="relative aspect-square w-full overflow-hidden bg-white">
+                        <SafeImage
+                          src={doll.avatarUrl}
+                          alt={`${doll.name} — ${doll.persona.name}`}
+                          className="w-full h-full object-contain p-1.5 transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                          fallbackTitle={doll.name}
+                        />
+                      </div>
+                    </Link>
+
+                    <div className="px-0.5 flex-1 flex flex-col justify-between gap-2">
+                      <Link
+                        to={`/d/${doll.id}`}
+                        state={{ fromCodex: true }}
+                        onClick={() => haptic('selection')}
+                        className="min-w-0 block focus-visible:outline-none space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-1.5">
+                          <h2 className="font-editorial text-[16.5px] font-semibold text-[#382A22] truncate group-hover:text-[#3B5847] transition-colors">
+                            {doll.name}
+                          </h2>
+                          <span className="scrapbook-stamp shrink-0">常驻典藏</span>
+                        </div>
+                        <p className="text-[11px] text-[#6B5A4C] line-clamp-2 leading-relaxed min-h-[2.15rem]">
+                          {doll.persona.name}
+                          {doll.persona.materialHint ? ` · ${doll.persona.materialHint}` : ''}
+                        </p>
+                      </Link>
+
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-dashed border-[#D8CCB7]">
+                        <Link
+                          to={`/d/${doll.id}/chat`}
+                          onClick={() => haptic('light')}
+                          className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#3B5847] hover:text-[#253D30] transition-colors whitespace-nowrap"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.9} />
+                          <span>轻聊几句</span>
+                        </Link>
+                        <Link
+                          to={`/d/${doll.id}`}
+                          state={{ fromCodex: true }}
+                          onClick={() => haptic('selection')}
+                          className="inline-flex items-center gap-0.5 text-[11px] text-[#7D6C5F] hover:text-[#382A22] transition-colors whitespace-nowrap"
+                        >
+                          <span>档案</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </motion.article>
+              );
+            })}
+          </section>
+        )
       ) : (
         <div className="space-y-4 sm:space-y-5">
           {/* 4-Group MBTI Segmented Filter */}

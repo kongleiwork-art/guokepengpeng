@@ -9,7 +9,6 @@ import { DollChatPage } from './pages/DollChatPage';
 import { CreatePage } from './pages/CreatePage';
 import { ProcessingPage } from './pages/ProcessingPage';
 import { CardDetailPage } from './pages/CardDetailPage';
-import { MyWorksPage } from './pages/MyWorksPage';
 import { MyPage } from './pages/MyPage';
 import { DevAdminPage } from './pages/DevAdminPage';
 import { installMobileLongPressFeedback } from './lib/longPress';
@@ -25,7 +24,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<SquarePage />} />
           <Route path="/square" element={<Navigate to="/" replace />} />
-          <Route path="/gallery" element={<Navigate to="/works" replace />} />
+          <Route path="/gallery" element={<Navigate to="/me" replace />} />
           <Route path="/plaza" element={<PlazaPage />} />
           <Route path="/nfc/:alias" element={<NfcRedirectPage />} />
           <Route path="/d/:dollId" element={<DollProfilePage />} />
@@ -33,7 +32,7 @@ export default function App() {
           <Route path="/create" element={<CreatePage />} />
           <Route path="/create/processing" element={<ProcessingPage />} />
           <Route path="/card/:cardId" element={<CardDetailPage />} />
-          <Route path="/works" element={<MyWorksPage />} />
+          <Route path="/works" element={<Navigate to="/me" replace />} />
           <Route path="/me" element={<MyPage />} />
           <Route path="/dev" element={<DevAdminPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
