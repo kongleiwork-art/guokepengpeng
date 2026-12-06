@@ -41,7 +41,7 @@ export function NfcRedirectPage() {
           </h1>
           <p className="text-xs text-[#6E5C50] leading-relaxed">{error}</p>
           <div className="pt-2 flex items-center justify-center gap-3">
-            <Link to="/" className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium btn-ink-tinted">
+            <Link to="/works" className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium btn-ink-tinted">
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>返回展馆</span>
             </Link>

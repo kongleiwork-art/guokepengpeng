@@ -572,7 +572,7 @@ export async function listCreationMaterials(strict: boolean): Promise<MaterialRe
 }
 
 export function selectMaterialPlan(ids: string[], materials: MaterialRecord[]): MaterialRecord[] | null {
-  if (ids.length === 0 || ids.length > 6 || new Set(ids).size !== ids.length) return null;
+  if (ids.length === 0 || ids.length > 8 || new Set(ids).size !== ids.length) return null;
   const byId = new Map(materials.map(material => [material.id, material]));
   const plan = ids.map(id => byId.get(id));
   return plan.every((material): material is MaterialRecord => Boolean(

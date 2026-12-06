@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
-import { HomePage } from './pages/HomePage';
+import { SquarePage } from './pages/SquarePage';
 import { PlazaPage } from './pages/PlazaPage';
 import { NfcRedirectPage } from './pages/NfcRedirectPage';
 import { DollProfilePage } from './pages/DollProfilePage';
@@ -22,7 +22,9 @@ export default function App() {
     <BrowserRouter>
       <Layout>
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<SquarePage />} />
+          <Route path="/square" element={<Navigate to="/" replace />} />
+          <Route path="/gallery" element={<Navigate to="/works" replace />} />
           <Route path="/plaza" element={<PlazaPage />} />
           <Route path="/nfc/:alias" element={<NfcRedirectPage />} />
           <Route path="/d/:dollId" element={<DollProfilePage />} />

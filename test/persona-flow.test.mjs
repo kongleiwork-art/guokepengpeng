@@ -95,7 +95,7 @@ test('指定色样时发送材料包里的那一块布，保留原版多色图�
   const file = fileURLToPath(new URL('../public/assets/materials/fabric_pieces.webp', import.meta.url));
   const full = await readMaterialArtwork('kit_fabric_pieces', file);
   assert.equal((await sharp(full).metadata()).width, 480);
-  for (const color of ['酒红色', '深灰色', '藏蓝色']) {
+  for (const color of ['酒红色', '深灰色', '藏蓝色', '米白色', '蓝黄印花']) {
     const crop = await readMaterialArtwork('kit_fabric_pieces', file, '大块布头选' + color + '。');
     const info = await sharp(crop).metadata();
     assert.ok(info.width < 240 && info.height < 150);

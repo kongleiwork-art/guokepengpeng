@@ -19,10 +19,10 @@ interface LayoutProps {
 }
 
 const NAV_ITEMS = [
-  { label: '展馆', to: '/', icon: Compass },
+  { label: '广场', to: '/', icon: Compass },
   { label: '图鉴', to: '/plaza', icon: BookOpen },
   { label: '定制', to: '/create', icon: Plus },
-  { label: '收藏', to: '/works', icon: Bookmark },
+  { label: '展馆', to: '/works', icon: Bookmark },
   { label: '控制台', to: '/dev', icon: SlidersHorizontal },
 ] as const;
 
@@ -34,7 +34,7 @@ function getRouteMeta(pathname: string): {
   hideBottomTab: boolean;
 } {
   if (pathname === '/') {
-    return { isRootTab: true, title: '手作展馆', backTo: '/', backLabel: '', hideBottomTab: false };
+    return { isRootTab: true, title: '碰碰广场', backTo: '/', backLabel: '', hideBottomTab: false };
   }
   if (pathname === '/plaza') {
     return { isRootTab: true, title: '果壳图鉴', backTo: '/', backLabel: '', hideBottomTab: false };
@@ -43,20 +43,20 @@ function getRouteMeta(pathname: string): {
     return { isRootTab: true, title: '定制角色', backTo: '/', backLabel: '', hideBottomTab: false };
   }
   if (pathname === '/works') {
-    return { isRootTab: true, title: '我的收藏', backTo: '/', backLabel: '', hideBottomTab: false };
+    return { isRootTab: true, title: '我的展馆', backTo: '/', backLabel: '', hideBottomTab: false };
   }
   if (pathname === '/dev') {
     return { isRootTab: true, title: '控制台', backTo: '/', backLabel: '', hideBottomTab: false };
   }
   if (pathname.startsWith('/nfc/')) {
-    return { isRootTab: false, title: 'NFC 唤醒', backTo: '/', backLabel: '展馆', hideBottomTab: false };
+    return { isRootTab: false, title: 'NFC 唤醒', backTo: '/works', backLabel: '展馆', hideBottomTab: false };
   }
   if (pathname.startsWith('/d/') && pathname.endsWith('/chat')) {
     const dollId = pathname.split('/')[2] || '';
     return {
       isRootTab: false,
       title: '角色对话',
-      backTo: dollId ? `/d/${dollId}` : '/',
+      backTo: dollId ? `/d/${dollId}` : '/works',
       backLabel: '档案',
       hideBottomTab: true,
     };
@@ -65,7 +65,7 @@ function getRouteMeta(pathname: string): {
     return {
       isRootTab: false,
       title: '角色档案',
-      backTo: '/',
+      backTo: '/works',
       backLabel: '展馆',
       hideBottomTab: false,
     };
@@ -84,7 +84,7 @@ function getRouteMeta(pathname: string): {
       isRootTab: false,
       title: '作品与绑定',
       backTo: '/works',
-      backLabel: '收藏',
+      backLabel: '展馆',
       hideBottomTab: false,
     };
   }
@@ -96,17 +96,21 @@ export function Layout({ children }: LayoutProps) {
   const navigate = useNavigate();
   const [cabinetOpen, setCabinetOpen] = useState(false);
 
-  const isHome = location.pathname === '/';
+  const showCabinet = location.pathname === '/works';
 
   useEffect(() => {
     setCabinetOpen(false);
   }, [location.pathname]);
 
   const isActive = (to: string) => {
-    if (to === '/') return location.pathname === '/' || location.pathname.startsWith('/d/');
+    if (to === '/') return location.pathname === '/';
     if (to === '/create') return location.pathname.startsWith('/create');
     if (to === '/works')
-      return location.pathname.startsWith('/works') || location.pathname.startsWith('/card/');
+      return (
+        location.pathname.startsWith('/works') ||
+        location.pathname.startsWith('/card/') ||
+        location.pathname.startsWith('/d/')
+      );
     return location.pathname.startsWith(to);
   };
 
@@ -159,7 +163,7 @@ export function Layout({ children }: LayoutProps) {
               className="hidden md:inline-block h-3 w-px bg-[#DFD7C8]/25"
               aria-hidden="true"
             />
-            {isHome && (
+            {showCabinet && (
               <button
                 type="button"
                 onClick={() => {

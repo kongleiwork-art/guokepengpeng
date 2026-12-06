@@ -98,8 +98,11 @@ export const PALETTE_FABRICS: Record<string, {
   dark: { id: 'kit_fabric_pieces', variant: '深灰色', crop: { left: 236, top: 138, width: 200, height: 122 } },
   blue: { id: 'kit_fabric_pieces', variant: '藏蓝色', crop: { left: 36, top: 18, width: 202, height: 116 } },
   warm: { id: 'kit_fabric_pieces', variant: '酒红色', crop: { left: 241, top: 16, width: 193, height: 119 } },
+  ivory: { id: 'kit_fabric_pieces', variant: '米白色', crop: { left: 36, top: 133, width: 198, height: 115 } },
+  floral: { id: 'kit_fabric_pieces', variant: '蓝黄印花', crop: { left: 38, top: 248, width: 192, height: 118 } },
   pastel: { id: 'kit_satin_gradient', variant: '柔和渐变色' },
   patterned: { id: 'kit_fabric_scraps', variant: '细碎印花' },
+  organza: { id: 'kit_organza_mesh', variant: '黄绿半透纱' },
 };
 
 const CONSTRUCTION_HINTS: Record<string, string> = {
@@ -116,6 +119,7 @@ export function selectedFabricSwatch(id: string, dollDesign?: string) {
 
 export function materialConstructionHint(id: string, dollDesign?: string) {
   const swatch = selectedFabricSwatch(id, dollDesign);
-  const color = swatch ? '采用图册中的' + (id === 'kit_fabric_pieces' ? '纯色' : '') + swatch.variant + '布样。' : '';
+  const isSolidPiece = id === 'kit_fabric_pieces' && swatch?.variant !== '蓝黄印花';
+  const color = swatch ? '采用图册中的' + (isSolidPiece ? '纯色' : '') + swatch.variant + '布样。' : '';
   return (CONSTRUCTION_HINTS[id] ?? '') + color;
 }

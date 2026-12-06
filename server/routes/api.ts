@@ -1219,7 +1219,7 @@ router.post('/cards', ensureSession, uploadPhoto, async (req, res) => {
   const userNickname = typeof req.body?.userNickname === 'string' ? req.body.userNickname.trim() : '';
   const personaId = typeof req.body?.personaId === 'string' ? req.body.personaId.trim() : '';
   const photoStyle = typeof req.body?.photoStyle === 'string' ? req.body.photoStyle.trim().slice(0, 120) || undefined : undefined;
-  const dollDesign = typeof req.body?.dollDesign === 'string' ? req.body.dollDesign.trim().slice(0, 180) || undefined : undefined;
+  const dollDesign = typeof req.body?.dollDesign === 'string' ? req.body.dollDesign.trim().slice(0, 240) || undefined : undefined;
 
   let accessoryIds: string[] = [];
   if (Array.isArray(req.body?.accessoryIds)) {
@@ -1240,7 +1240,7 @@ router.post('/cards', ensureSession, uploadPhoto, async (req, res) => {
   const materialsById = new Map(inStockMaterials.map(material => [material.id, material]));
   accessoryIds = [...new Set(accessoryIds)];
   if (!settings.strictMaterialConstraint) {
-    accessoryIds = accessoryIds.filter(id => materialsById.has(id)).slice(0, 6);
+    accessoryIds = accessoryIds.filter(id => materialsById.has(id)).slice(0, 8);
   }
 
   if (!req.file?.buffer) {
@@ -1286,7 +1286,7 @@ router.post('/cards', ensureSession, uploadPhoto, async (req, res) => {
 
   const materialPlan = settings.strictMaterialConstraint ? selectMaterialPlan(accessoryIds, inStockMaterials) : undefined;
   if (materialPlan === null) {
-    sendError(req, res, 400, 'MATERIAL_REFERENCES_REQUIRED', '请选择 1 到 6 种有参考图的可用材料');
+    sendError(req, res, 400, 'MATERIAL_REFERENCES_REQUIRED', '请选择 1 到 8 种有参考图的可用材料');
     return;
   }
   const provider = settings.imageProviderMode;

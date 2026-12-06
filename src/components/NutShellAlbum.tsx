@@ -79,6 +79,7 @@ interface NutShellAlbumProps {
   demoDolls: DollSummary[];
   cards: CardSummary[];
   onDollRenamed: (dollId: string, newName: string) => void;
+  includeResident?: boolean;
 }
 
 export function NutShellAlbum({
@@ -86,6 +87,7 @@ export function NutShellAlbum({
   demoDolls,
   cards,
   onDollRenamed,
+  includeResident = true,
 }: NutShellAlbumProps) {
   const [customNames, setCustomNames] = useState<Record<string, string>>(() => loadCustomNames());
 
@@ -181,12 +183,12 @@ export function NutShellAlbum({
   }, [cards, customNames, demoDolls, dollById, personalDolls]);
 
   const [filter, setFilter] = useState<'all' | 'generated'>(() =>
-    generatedItems.length > 0 ? 'generated' : 'all'
+    !includeResident || generatedItems.length > 0 ? 'generated' : 'all'
   );
 
   // If user just generated their first card and reloads, keep filter sensible
   const displayedItems =
-    filter === 'generated' ? generatedItems : [...generatedItems, ...residentItems];
+    !includeResident || filter === 'generated' ? generatedItems : [...generatedItems, ...residentItems];
 
   const [activeItem, setActiveItem] = useState<AlbumItem | null>(null);
   const [modalMode, setModalMode] = useState<'actions' | 'rename'>('actions');
@@ -324,38 +326,40 @@ export function NutShellAlbum({
           轻点或长按卡片可分享与重命名
         </span>
 
-        <div className="flex items-center gap-4 shrink-0">
-          {(
-            [
-              { key: 'all', label: `全部 (${generatedItems.length + residentItems.length})` },
-              { key: 'generated', label: `我的 (${generatedItems.length})` },
-            ] as const
-          ).map((tab) => {
-            const active = filter === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => {
-                  haptic('selection');
-                  setFilter(tab.key);
-                }}
-                className={`relative pb-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                  active ? 'text-[#FAF5EA]' : 'text-[#AEBDCF] hover:text-[#FAF5EA]'
-                }`}
-              >
-                {tab.label}
-                {active && (
-                  <motion.span
-                    layoutId="album-filter-ink"
-                    transition={{ type: 'spring', stiffness: 440, damping: 34 }}
-                    className="absolute left-0 right-0 bottom-0 h-[2px] rounded-full bg-[#DDA959]"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+        {includeResident && (
+          <div className="flex items-center gap-4 shrink-0">
+            {(
+              [
+                { key: 'all', label: `全部 (${generatedItems.length + residentItems.length})` },
+                { key: 'generated', label: `我的 (${generatedItems.length})` },
+              ] as const
+            ).map((tab) => {
+              const active = filter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    haptic('selection');
+                    setFilter(tab.key);
+                  }}
+                  className={`relative pb-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                    active ? 'text-[#FAF5EA]' : 'text-[#AEBDCF] hover:text-[#FAF5EA]'
+                  }`}
+                >
+                  {tab.label}
+                  {active && (
+                    <motion.span
+                      layoutId="album-filter-ink"
+                      transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                      className="absolute left-0 right-0 bottom-0 h-[2px] rounded-full bg-[#DDA959]"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Scrapbook Collage 3-Column Photo Grid */}

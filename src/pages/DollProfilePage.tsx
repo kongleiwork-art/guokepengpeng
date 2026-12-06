@@ -149,7 +149,7 @@ export function DollProfilePage() {
           <p className="text-sm text-[#6E5C50]">
             {error || '该固定链接对应的角色不存在或已被清理。'}
           </p>
-          <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-medium btn-icon-ghost">
+          <Link to="/works" className="inline-flex items-center gap-1.5 text-sm font-medium btn-icon-ghost">
             <ArrowLeft className="w-4 h-4" />
             <span>返回展馆</span>
           </Link>
@@ -205,7 +205,7 @@ export function DollProfilePage() {
       {/* Desktop-only Breadcrumb on Indigo Denim Canvas */}
       <div className="hidden md:flex items-center justify-between gap-4 border-b border-dashed border-[#DFD7C8]/30 pb-3">
         <Link
-          to="/"
+          to="/works"
           className="group inline-flex items-center gap-1.5 text-xs font-medium denim-link-ghost"
         >
           <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-1" />

@@ -114,7 +114,7 @@ export function buildDollImagePrompt(input: ImageGenerateInput, materialImageLab
   ].filter(Boolean).join('\n');
 }
 
-async function loadMaterialReferenceImages(input: ImageGenerateInput, legacyLimit = 6) {
+async function loadMaterialReferenceImages(input: ImageGenerateInput, legacyLimit = 8) {
   const files = input.selectedMaterials.flatMap(({ id, label, referenceImageUrl }) => {
     const file = referenceImageUrl ? resolveLocalAssetFile(referenceImageUrl) : null;
     return file ? [{ id, label, ...file }] : [];
@@ -155,7 +155,7 @@ class GeminiImageProvider implements ImageProvider {
 
     const targetModel = input.imageModel || IMAGE_MODELS.gemini[input.imageModelTier];
     const references = await loadMaterialReferenceImages(
-      input, targetModel.startsWith('gemini-2.5-flash-image') ? 2 : 6,
+      input, targetModel.startsWith('gemini-2.5-flash-image') ? 2 : 8,
     );
     const prompt = buildDollImagePrompt(input, references.map(({ label }) => label));
 

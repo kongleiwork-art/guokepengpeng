@@ -6,7 +6,11 @@ import {
   ArrowRight,
   Check,
   MessageCircle,
+  Palette,
+  RotateCcw,
+  Search,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { api, ApiError, compressImageForUpload, generateIdempotencyKey } from '../lib/api';
 import type {
@@ -23,7 +27,15 @@ import { PortraitCapture } from '../components/PortraitCapture';
 import { MaterialPlanList } from '../components/MaterialPlanList';
 import { DraftCompanionChat } from '../components/DraftCompanionChat';
 import { haptic } from '../lib/haptics';
-import { composePhotoMaterials, describeDollMaterials, recommendedMaterialIds, MATERIAL_CATEGORY_LABELS } from '../lib/materialCategories';
+import { composePhotoMaterials, recommendedMaterialIds, MATERIAL_CATEGORY_LABELS } from '../lib/materialCategories';
+import {
+  buildCustomDollDesign,
+  CRAFT_PALETTE_PRESETS,
+  FABRIC_SWATCH_OPTIONS,
+  MAX_CUSTOM_MATERIALS,
+  type CraftPalettePreset,
+  type FabricSwatchOption,
+} from '../lib/materialPalettes';
 
 type WizardStep = 1 | 2 | 3;
 
@@ -92,6 +104,12 @@ export function CreatePage() {
   const lastPhotoResult = useRef<MbtiRecommendation | null>(null);
   const [showAllPersonas, setShowAllPersonas] = useState(false);
   const [selectedAccessories, setSelectedAccessories] = useState<string[]>([]);
+  const [selectedFabricChoice, setSelectedFabricChoice] = useState<{
+    id: string;
+    variant: string;
+  } | null>(null);
+  const [materialCategoryTab, setMaterialCategoryTab] = useState<'ALL' | MaterialCategory>('ALL');
+  const [materialSearch, setMaterialSearch] = useState('');
 
   const [photoAnalyzing, setPhotoAnalyzing] = useState(false);
   const [quizScoring, setQuizScoring] = useState(false);
@@ -113,7 +131,9 @@ export function CreatePage() {
   const idemKeyRef = useRef<string>(generateIdempotencyKey('card'));
   const usesSuggestedDesign = photoRecommendation?.primaryPersonaId === personaId &&
     photoRecommendation.suggestedMaterialIds.length === selectedAccessories.length &&
-    photoRecommendation.suggestedMaterialIds.every(id => selectedAccessories.includes(id));
+    photoRecommendation.suggestedMaterialIds.every(id => selectedAccessories.includes(id)) &&
+    (photoRecommendation.photoFabricId ?? null) === (selectedFabricChoice?.id ?? null) &&
+    (photoRecommendation.photoFabricVariant ?? null) === (selectedFabricChoice?.variant ?? null);
 
   useEffect(() => {
     let active = true;
@@ -176,6 +196,7 @@ export function CreatePage() {
     setPhotoError(null);
     setPhotoRecommendError(null);
     setPhotoRecommendation(null);
+    setSelectedFabricChoice(null);
     idemKeyRef.current = generateIdempotencyKey('card');
   };
 
@@ -199,8 +220,14 @@ export function CreatePage() {
       const combined = forSelectedRole(lastPhotoResult.current, role);
       setPhotoRecommendation(combined);
       setSelectedAccessories(combined.suggestedMaterialIds);
+      setSelectedFabricChoice(
+        combined.photoFabricId && combined.photoFabricVariant
+          ? { id: combined.photoFabricId, variant: combined.photoFabricVariant }
+          : null
+      );
     } else {
       setSelectedAccessories(recommendedMaterialIds(suggestedIds ?? role.recommendedMaterials, accessories));
+      setSelectedFabricChoice(null);
     }
     idemKeyRef.current = generateIdempotencyKey('card');
     haptic('selection');
@@ -220,7 +247,14 @@ export function CreatePage() {
       setPhotoRecommendation(combined);
       if (!role) setPersonaId(combined.primaryPersonaId);
       if (!personas.find(item => item.id === combined.primaryPersonaId)?.featured) setShowAllPersonas(true);
-      if (!manualMaterials.current) setSelectedAccessories(combined.suggestedMaterialIds);
+      if (!manualMaterials.current) {
+        setSelectedAccessories(combined.suggestedMaterialIds);
+        setSelectedFabricChoice(
+          combined.photoFabricId && combined.photoFabricVariant
+            ? { id: combined.photoFabricId, variant: combined.photoFabricVariant }
+            : null
+        );
+      }
       idemKeyRef.current = generateIdempotencyKey('card');
       haptic('success');
     } catch (err) {
@@ -286,18 +320,72 @@ export function CreatePage() {
   const toggleAccessory = (id: string) => {
     manualMaterials.current = true;
     haptic('selection');
-    setSelectedAccessories((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < 6 ? [...prev, id] : prev
-    );
+    setSelectedAccessories((prev) => {
+      if (prev.includes(id)) {
+        if (selectedFabricChoice?.id === id) setSelectedFabricChoice(null);
+        return prev.filter((x) => x !== id);
+      }
+      return prev.length < MAX_CUSTOM_MATERIALS ? [...prev, id] : prev;
+    });
     idemKeyRef.current = generateIdempotencyKey('card');
   };
 
   const applyRecommendedMaterials = () => {
     if (!activePersona) return;
-    manualMaterials.current = true;
-    setSelectedAccessories(recommendedMaterialIds(activePersona.recommendedMaterials, accessories));
+    manualMaterials.current = false;
+    if (photoRecommendation) {
+      setSelectedAccessories(photoRecommendation.suggestedMaterialIds);
+      setSelectedFabricChoice(
+        photoRecommendation.photoFabricId && photoRecommendation.photoFabricVariant
+          ? { id: photoRecommendation.photoFabricId, variant: photoRecommendation.photoFabricVariant }
+          : null
+      );
+    } else {
+      setSelectedAccessories(recommendedMaterialIds(activePersona.recommendedMaterials, accessories));
+      setSelectedFabricChoice(null);
+    }
     idemKeyRef.current = generateIdempotencyKey('card');
     haptic('success');
+  };
+
+  const selectFabricSwatch = (option: FabricSwatchOption) => {
+    manualMaterials.current = true;
+    setSelectedFabricChoice({ id: option.materialId, variant: option.variant });
+    setSelectedAccessories((prev) => {
+      const fabricIds = new Set(
+        accessories.filter((a) => a.category === 'fabric_outfit').map((a) => a.id)
+      );
+      const firstFabricIdx = prev.findIndex((id) => fabricIds.has(id));
+      let next: string[];
+      if (firstFabricIdx >= 0) {
+        next = prev.map((id, idx) => (idx === firstFabricIdx ? option.materialId : id));
+      } else if (prev.length < MAX_CUSTOM_MATERIALS) {
+        const insertAt = prev.length > 0 ? 1 : 0;
+        next = [...prev.slice(0, insertAt), option.materialId, ...prev.slice(insertAt)];
+      } else {
+        next = prev;
+      }
+      return Array.from(new Set(next)).slice(0, MAX_CUSTOM_MATERIALS);
+    });
+    idemKeyRef.current = generateIdempotencyKey('card');
+    haptic('selection');
+  };
+
+  const applyPalettePreset = (preset: CraftPalettePreset) => {
+    const validIds = preset.materialIds
+      .filter((id) => accessories.some((item) => item.id === id))
+      .slice(0, MAX_CUSTOM_MATERIALS);
+    if (validIds.length === 0) return;
+    const swatch = FABRIC_SWATCH_OPTIONS.find((s) => s.key === preset.swatchKey);
+    manualMaterials.current = true;
+    setSelectedAccessories(validIds);
+    setSelectedFabricChoice(
+      swatch && validIds.includes(swatch.materialId)
+        ? { id: swatch.materialId, variant: swatch.variant }
+        : null
+    );
+    idemKeyRef.current = generateIdempotencyKey('card');
+    haptic('selection');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -327,8 +415,13 @@ export function CreatePage() {
       if (photoRecommendation?.photoStyle) {
         formData.set('photoStyle', photoRecommendation.photoStyle);
       }
-      if (photoRecommendation && selectedMaterials.length) {
-        formData.set('dollDesign', usesSuggestedDesign && photoRecommendation.dollDesign ? photoRecommendation.dollDesign : describeDollMaterials(selectedMaterials));
+      if (selectedMaterials.length > 0) {
+        formData.set(
+          'dollDesign',
+          usesSuggestedDesign && photoRecommendation?.dollDesign
+            ? photoRecommendation.dollDesign
+            : buildCustomDollDesign(selectedMaterials, selectedFabricChoice)
+        );
       }
 
       const res = await api.createCard(formData, idemKeyRef.current);
@@ -371,40 +464,292 @@ export function CreatePage() {
     })).filter((g) => g.items.length > 0);
   }, [accessories]);
 
-  const renderMaterialPicker = () => (
-    <div className="max-h-[340px] space-y-4 overflow-y-auto pr-1 lg:max-h-[410px]">
-      {groupedMaterials.map((group) => (
-        <section key={group.category} aria-label={group.label} className="space-y-2">
-          <h3 className="text-xs font-medium text-[#6E5C50]">{group.label}</h3>
-          <div className="grid grid-cols-2 gap-2">
-            {group.items.map((material) => {
-              const picked = selectedAccessories.includes(material.id);
-              return (
-                <button key={material.id} type="button" aria-pressed={picked} data-pressable="card"
-                  disabled={submitting || (!picked && selectedAccessories.length >= 6)}
-                  onClick={() => toggleAccessory(material.id)}
-                  className={`flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left transition-colors disabled:opacity-60 ${picked
-                    ? 'border-[#4A8276] bg-[#EAF5F1] text-[#26544A]'
-                    : 'border-[#E6DDD0] bg-[#FFFEFC] text-[#382A22] hover:border-[#CFC4B5]'}`}>
-                  {material.referenceImageUrl && (
-                    <img src={material.referenceImageUrl} alt="" loading="lazy" decoding="async"
-                      className="h-11 w-11 shrink-0 rounded-lg border border-[#EFE7DC] bg-white object-contain sm:h-12 sm:w-12" />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-medium leading-snug">{material.label}</span>
-                    {material.material !== material.label && (
-                      <span className="mt-0.5 block text-[10px] leading-snug text-[#756459]">{material.material}</span>
-                    )}
-                  </span>
-                  {picked && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+  const renderPaletteAndSwatchPicker = () => {
+    const availableSwatches = FABRIC_SWATCH_OPTIONS.filter((opt) =>
+      accessories.some((a) => a.id === opt.materialId)
+    );
+    const availablePresets = CRAFT_PALETTE_PRESETS.filter((preset) =>
+      preset.materialIds.some((id) => accessories.some((a) => a.id === id))
+    );
+
+    return (
+      <div className="space-y-3.5">
+        {/* Curated Multi-Material Palette Themes */}
+        {availablePresets.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#382A22]">
+                <Palette className="w-3.5 h-3.5 text-[#3B5847]" />
+                <span>主题配色一键套用</span>
+              </span>
+              {(photoRecommendation || activePersona) && (
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={applyRecommendedMaterials}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#3B5847] hover:underline whitespace-nowrap"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>恢复推荐搭配</span>
                 </button>
-              );
-            })}
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {availablePresets.map((preset) => {
+                const presetValidIds = preset.materialIds.filter((id) =>
+                  accessories.some((a) => a.id === id)
+                );
+                const matchedSwatch = FABRIC_SWATCH_OPTIONS.find((s) => s.key === preset.swatchKey);
+                const active =
+                  presetValidIds.length === selectedAccessories.length &&
+                  presetValidIds.every((id) => selectedAccessories.includes(id)) &&
+                  (!matchedSwatch || selectedFabricChoice?.variant === matchedSwatch.variant);
+
+                return (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => applyPalettePreset(preset)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11.5px] font-medium transition-colors ${
+                      active
+                        ? 'border-[#3B5847] bg-[#E8F1EB] text-[#224234]'
+                        : 'border-[#E2D8C7] bg-white text-[#4A3C31] hover:border-[#C5B8A3]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center -space-x-1" aria-hidden="true">
+                      <span
+                        className="w-3 h-3 rounded-full border border-white shadow-2xs"
+                        style={{ background: preset.colors[0] }}
+                      />
+                      <span
+                        className="w-3 h-3 rounded-full border border-white shadow-2xs"
+                        style={{ background: preset.colors[1] }}
+                      />
+                    </span>
+                    <span>{preset.name}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </section>
-      ))}
-    </div>
-  );
+        )}
+
+        {/* 10 Fabric Color Swatches */}
+        {availableSwatches.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#382A22]">服饰布料色样（自由换色）</span>
+              {selectedFabricChoice && (
+                <span className="text-[11px] font-medium text-[#3B5847]">
+                  当前：{selectedFabricChoice.variant}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {availableSwatches.map((option) => {
+                const active =
+                  selectedFabricChoice?.id === option.materialId &&
+                  selectedFabricChoice?.variant === option.variant &&
+                  selectedAccessories.includes(option.materialId);
+
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => selectFabricSwatch(option)}
+                    title={option.note}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition-colors ${
+                      active
+                        ? 'border-[#3B5847] bg-[#E8F1EB] text-[#224234]'
+                        : 'border-[#E2D8C7] bg-white text-[#4A3C31] hover:border-[#C5B8A3]'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-3.5 h-3.5 rounded-full border border-[#C6B9A4] shrink-0"
+                      style={{ background: option.preview }}
+                    />
+                    <span>{option.label}</span>
+                    {active && <Check className="w-3 h-3 text-[#3B5847]" strokeWidth={2.5} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderMaterialPicker = () => {
+    const q = materialSearch.trim().toLowerCase();
+    const visibleGroups = groupedMaterials
+      .filter((g) => materialCategoryTab === 'ALL' || g.category === materialCategoryTab)
+      .map((g) => ({
+        ...g,
+        items: q
+          ? g.items.filter(
+              (m) =>
+                m.label.toLowerCase().includes(q) ||
+                m.material.toLowerCase().includes(q) ||
+                (m.visualHint || '').toLowerCase().includes(q)
+            )
+          : g.items,
+      }))
+      .filter((g) => g.items.length > 0);
+
+    return (
+      <div className="space-y-3">
+        {/* Category Chips */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => {
+              haptic('selection');
+              setMaterialCategoryTab('ALL');
+            }}
+            className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap border transition-colors ${
+              materialCategoryTab === 'ALL'
+                ? 'bg-[#3B5847] text-[#FAF6EE] border-[#3B5847]'
+                : 'bg-white text-[#6E5C50] border-[#E2D8C7] hover:border-[#C5B8A3]'
+            }`}
+          >
+            全部 ({accessories.length})
+          </button>
+          {groupedMaterials.map((group) => {
+            const active = materialCategoryTab === group.category;
+            return (
+              <button
+                key={group.category}
+                type="button"
+                onClick={() => {
+                  haptic('selection');
+                  setMaterialCategoryTab(group.category);
+                }}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap border transition-colors ${
+                  active
+                    ? 'bg-[#3B5847] text-[#FAF6EE] border-[#3B5847]'
+                    : 'bg-white text-[#6E5C50] border-[#E2D8C7] hover:border-[#C5B8A3]'
+                }`}
+              >
+                {group.label} ({group.items.length})
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search + Counter + Reset */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="relative flex-1 min-w-[180px]">
+            <Search
+              className="w-3.5 h-3.5 text-[#9A887B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={materialSearch}
+              onChange={(e) => setMaterialSearch(e.target.value)}
+              placeholder="搜材料名，如 核桃、泰迪卷、蝴蝶结、眼镜…"
+              aria-label="搜索工坊材料"
+              className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-[#E2D8C7] rounded-lg text-[#382A22] placeholder:text-[#9A887B] focus:outline-none focus:border-[#3B5847]"
+            />
+            {materialSearch && (
+              <button
+                type="button"
+                onClick={() => setMaterialSearch('')}
+                aria-label="清空材料搜索"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#9A887B] hover:text-[#382A22]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-[11px] font-mono tabular-nums font-medium text-[#3B5847]">
+              已选 {selectedAccessories.length} / {MAX_CUSTOM_MATERIALS}
+            </span>
+            {selectedAccessories.length > 0 && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => {
+                  manualMaterials.current = true;
+                  setSelectedAccessories([]);
+                  setSelectedFabricChoice(null);
+                  idemKeyRef.current = generateIdempotencyKey('card');
+                  haptic('light');
+                }}
+                className="text-[11px] text-[#8E7C6E] hover:text-[#9E3D2E] transition-colors"
+              >
+                清空重选
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Material Cards Grid */}
+        <div className="max-h-[360px] space-y-4 overflow-y-auto pr-1 lg:max-h-[420px]">
+          {visibleGroups.length === 0 ? (
+            <p className="text-xs text-[#8E7C6E] py-4 text-center">
+              没有找到匹配的材料，换个关键词或分类试试。
+            </p>
+          ) : (
+            visibleGroups.map((group) => (
+              <section key={group.category} aria-label={group.label} className="space-y-2">
+                <h3 className="text-xs font-medium text-[#6E5C50]">{group.label}</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {group.items.map((material) => {
+                    const picked = selectedAccessories.includes(material.id);
+                    return (
+                      <button
+                        key={material.id}
+                        type="button"
+                        aria-pressed={picked}
+                        data-pressable="card"
+                        disabled={submitting || (!picked && selectedAccessories.length >= MAX_CUSTOM_MATERIALS)}
+                        onClick={() => toggleAccessory(material.id)}
+                        className={`flex min-w-0 items-center gap-2 rounded-xl border p-2 text-left transition-colors disabled:opacity-55 ${
+                          picked
+                            ? 'border-[#3B5847] bg-[#E8F1EB] text-[#224234]'
+                            : 'border-[#E6DDD0] bg-[#FFFEFC] text-[#382A22] hover:border-[#CFC4B5]'
+                        }`}
+                      >
+                        {material.referenceImageUrl && (
+                          <img
+                            src={material.referenceImageUrl}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            className="h-11 w-11 shrink-0 rounded-lg border border-[#EFE7DC] bg-white object-contain"
+                          />
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-xs font-medium leading-snug truncate">
+                            {material.label}
+                          </span>
+                          {material.material !== material.label && (
+                            <span className="mt-0.5 block text-[10px] leading-snug text-[#756459] truncate">
+                              {material.material}
+                            </span>
+                          )}
+                        </span>
+                        {picked && <Check className="h-3.5 w-3.5 shrink-0 text-[#3B5847]" aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  };
 
   const renderGenerateAction = () => (
     <div className="flex-1 space-y-1.5">
@@ -479,22 +824,53 @@ export function CreatePage() {
             <p className="text-sm font-semibold text-[#382A22]">{confirmedRole.current ? '已选角色' : '照片推荐'} · {activePersona.name} · {activePersona.mbti}</p>
             <p className="text-sm leading-relaxed text-[#524339]">{photoRecommendation.photoStyle}</p>
             <p className="text-sm leading-relaxed text-[#524339]">
-              {usesSuggestedDesign ? photoRecommendation.dollDesign : describeDollMaterials(selectedMaterials)}
+              {usesSuggestedDesign
+                ? photoRecommendation.dollDesign
+                : buildCustomDollDesign(selectedMaterials, selectedFabricChoice)}
             </p>
           </div>
         </div>
         {usesSuggestedDesign && <p className="text-xs leading-relaxed text-[#6E5C50]">{photoRecommendation.reason}</p>}
-        {selectedMaterials.length > 0 && <MaterialPlanList materials={selectedMaterials} />}
-        <button type="button" aria-haspopup="dialog" disabled={submitting || recommending} onClick={() => setCompanionOpen(true)}
-          className="btn-paper-soft inline-flex min-h-11 items-center gap-2 px-3 text-sm text-[#3D7267]">
-          <MessageCircle className="h-4 w-4" aria-hidden="true" />让{activePersona.name}陪你继续聊
-        </button>
-        <details className="space-y-2 border-t border-[#D8E6DF] pt-2">
-          <summary className="cursor-pointer text-xs font-medium text-[#3D7267]">
-            调整材料 · 已选 {selectedAccessories.length}/6
-          </summary>
-          {renderMaterialPicker()}
-        </details>
+        {selectedMaterials.length > 0 && (
+          <MaterialPlanList
+            materials={selectedMaterials}
+            fabricChoice={selectedFabricChoice}
+            onRemove={toggleAccessory}
+          />
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            disabled={submitting || recommending}
+            onClick={() => setCompanionOpen(true)}
+            className="btn-paper-soft inline-flex min-h-10 items-center gap-2 px-3 text-sm text-[#3D7267]"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />让{activePersona.name}陪你继续聊
+          </button>
+          <button
+            type="button"
+            disabled={submitting || recommending}
+            onClick={openSupportingQuiz}
+            className="btn-paper-soft inline-flex min-h-10 items-center gap-1.5 px-3 text-xs text-[#6E5C50]"
+          >
+            <span>换一种性格</span>
+          </button>
+        </div>
+        <div className="rounded-2xl border border-[#DCE5DD] bg-[#FAF7F0] p-3.5 sm:p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-[#DFD5C3] pb-2.5">
+            <h3 className="text-xs sm:text-sm font-semibold text-[#382A22]">
+              自由搭配配色与材料
+            </h3>
+            <span className="text-[11px] text-[#6E5C50]">
+              选完配色和 1–{MAX_CUSTOM_MATERIALS} 项实材后点击下方生成
+            </span>
+          </div>
+          {renderPaletteAndSwatchPicker()}
+          <div className="border-t border-dashed border-[#DFD5C3] pt-3">
+            {renderMaterialPicker()}
+          </div>
+        </div>
         {creationEnabled ? renderGenerateAction() : (
           <p className="text-xs text-[#6E5C50]">完整定制出图待开放</p>
         )}
@@ -781,7 +1157,7 @@ export function CreatePage() {
         <div className="flex items-baseline gap-2">
           <span className="font-atelier-num italic text-[14px] text-[#4A8276]">03.</span>
           <h2 className="font-editorial text-base font-semibold text-[#382A22]">
-            工坊材料（最多 6 项）
+            工坊材料与配色（最多 {MAX_CUSTOM_MATERIALS} 项）
           </h2>
         </div>
         <div className="flex items-center gap-2.5">
@@ -795,19 +1171,27 @@ export function CreatePage() {
             </button>
           )}
           <span className="text-xs font-mono tabular-nums text-[#4A8276] font-medium">
-            已选 {selectedAccessories.length} / 6
+            已选 {selectedAccessories.length} / {MAX_CUSTOM_MATERIALS}
           </span>
         </div>
       </div>
 
       <p className="text-[11.5px] text-[#8E7C6E] leading-relaxed">
-        所选材料会作为娃娃造型的参考。
+        先挑布料配色或主题预设，再自由增减实材，全部作为娃娃造型的严格参考。
       </p>
+
+      <div className="rounded-xl border border-[#E6DDD0] bg-[#FAF7F0] p-3">
+        {renderPaletteAndSwatchPicker()}
+      </div>
 
       {renderMaterialPicker()}
 
       {(!photoRecommendation || !isDesktop) && selectedMaterials.length > 0 && (
-        <MaterialPlanList materials={selectedMaterials} />
+        <MaterialPlanList
+          materials={selectedMaterials}
+          fabricChoice={selectedFabricChoice}
+          onRemove={toggleAccessory}
+        />
       )}
 
       {/* Compact Configuration Summary */}
@@ -964,7 +1348,7 @@ export function CreatePage() {
 
         {/* Desktop Compact Single-Screen 2-Column Studio (rendered only on >=1024px) */}
         {isDesktop && (
-          <div className={showWorkshopTools ? 'grid grid-cols-12 gap-6 items-start' : 'mx-auto max-w-2xl'}>
+          <div className={showWorkshopTools ? 'grid grid-cols-12 gap-6 items-start' : 'mx-auto max-w-3xl'}>
             <section className="col-span-5 studio-card rounded-[10px] p-6 space-y-5">
               {renderPhotoAndNickname()}
               {submitError && (
@@ -989,7 +1373,7 @@ export function CreatePage() {
                   {(
                     [
                       { key: 'persona', label: `人格 (${activePersona?.mbti || 'MBTI'})` },
-                      { key: 'accessories', label: `材料 (${selectedAccessories.length}/6)` },
+                      { key: 'accessories', label: `材料 (${selectedAccessories.length}/${MAX_CUSTOM_MATERIALS})` },
                     ] as const
                   ).map((t) => {
                     const active = desktopRightTab === t.key;
