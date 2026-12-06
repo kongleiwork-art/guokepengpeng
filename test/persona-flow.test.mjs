@@ -11,7 +11,7 @@ import { buildSystemPrompt } from '../server/providers/chatProvider.ts';
 import { buildDollImagePrompt } from '../server/providers/imageProvider.ts';
 import { MATERIAL_CATALOG_CATEGORIES, MATERIAL_CATALOG_ITEMS } from '../src/data/materialCatalog.ts';
 import { MATERIAL_PACK, materialConstructionHint } from '../server/data/materialPack.ts';
-import { composePhotoMaterials, isDollBodyMaterial, recommendedMaterialIds, ROBOTIC_ARM_BODY_SHELL_IDS } from '../src/lib/materialCategories.ts';
+import { composePhotoMaterials, isDollBodyMaterial, PRIMARY_BODY_SHELL_IDS, recommendedMaterialIds, ROBOTIC_ARM_BODY_SHELL_IDS } from '../src/lib/materialCategories.ts';
 import { getPersonaHairColor, PERSONA_HAIR_COLORS } from '../src/lib/personaHairColors.ts';
 import { getMaterialAmounts } from '../server/data/materialAmounts.ts';
 import { measureFacePixels, portraitPoseHint } from '../src/lib/portraitQuality.ts';
@@ -63,12 +63,12 @@ test('照片配色和选定角色使用同一份在库材料与部件表', () =>
   assert.match(plan.dollDesign, /绿色古风纱布选浅苔绿/);
   assert.match(materialConstructionHint('kit_fabric_pieces', '论斤大布头选酒红色。'), /纯色酒红色/);
   assert.match(materialConstructionHint('kit_hemp_twine'), /两段独立麻绳/);
-  assert.deepEqual(plan.suggestedMaterialIds, ['kit_large_pod', 'kit_green_gauze', 'kit_teddy_wool', 'kit_coconut_buttons', 'kit_toy_eyes_nose']);
+  assert.deepEqual(plan.suggestedMaterialIds, ['kit_plant_bowl', 'kit_green_gauze', 'kit_teddy_wool', 'kit_coconut_buttons', 'kit_toy_eyes_nose']);
   assert.deepEqual(plan.materialPlan.map(item => item.id), plan.suggestedMaterialIds);
   for (const material of plan.materialPlan) assert.ok(plan.dollDesign.includes(material.label));
-  const limited = MATERIAL_PACK.filter(item => !['kit_large_pod', 'kit_coconut_buttons', 'kit_fabric_pieces'].includes(item.id));
+  const limited = MATERIAL_PACK.filter(item => !['kit_plant_bowl', 'kit_coconut_buttons', 'kit_fabric_pieces'].includes(item.id));
   assert.deepEqual(recommendedMaterialIds(role.recommendedMaterials, limited),
-    ['kit_capped_acorn', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_hemp_twine', 'kit_toy_eyes_nose']);
+    ['kit_half_bowl', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_hemp_twine', 'kit_toy_eyes_nose']);
 });
 
 test('抓拍质检分别识别曝光、虚焦、侧脸、倾斜、闭眼和多人', () => {
@@ -153,7 +153,7 @@ test('生图提示词对齐 16 型 Zakka 水彩彩铅风格且图鉴包含完整
     assert.ok(item.lineartUrl.startsWith('/assets/materials/lineart/') && item.lineartUrl.endsWith('.webp'));
     assert.ok(item.partUsage.length > 0 && item.storageSlot.length > 0);
   }
-  const selectedMaterials = MATERIAL_PACK.filter(item => ['kit_capped_acorn', 'kit_pear_shell', 'kit_cloud_cotton'].includes(item.id));
+  const selectedMaterials = MATERIAL_PACK.filter(item => ['kit_half_bowl', 'kit_pear_shell', 'kit_cloud_cotton'].includes(item.id));
   const prompt = buildDollImagePrompt({
     cardId: 'card_1',
     versionId: 'ver_1',
@@ -164,7 +164,7 @@ test('生图提示词对齐 16 型 Zakka 水彩彩铅风格且图鉴包含完整
     personaId: 'persona_infp',
     personaName: '梦想家',
     personaMbti: 'INFP',
-    personaMaterialHint: '洋梨果壳、云朵棉面料',
+    personaMaterialHint: '半碗木橘壳（进口）、云朵棉面料',
     accessoryIds: selectedMaterials.map(m => m.id),
     selectedMaterials,
     useExactMaterialReferences: true,
@@ -176,12 +176,10 @@ test('生图提示词对齐 16 型 Zakka 水彩彩铅风格且图鉴包含完整
   assert.match(prompt, /Input image 2:/);
   assert.match(prompt, /Japanese zakka storybook watercolor and colored-pencil/);
   assert.match(prompt, /NEVER copy thick black cartoon outlines/);
-  assert.match(prompt, /REAL NUT-SHELL BODY/);
-  assert.match(prompt, /NEVER hide the nut-shell body/);
+  assert.match(prompt, /LARGE HALF-BOWL SHELL ZAKKA CODEX SILHOUETTE/);
   assert.match(prompt, /LOCKED HAIR YARN COLOR \(INFP · 丁香紫\)/);
   assert.match(prompt, /lilac-lavender curly yarn hair/);
-  assert.doesNotMatch(prompt, /plump stitched cloth torso/);
-  assert.match(prompt, /洋梨果壳/);
+  assert.match(prompt, /半碗木橘壳（进口）/);
 });
 
 test('16 型人格一比一绑定线材发色卡且本地毛线实拍切图齐全', () => {
@@ -209,8 +207,11 @@ test('身体主体仅包含机械臂大壳与合法果壳主体，16 型默认�
     assert.ok(mat, `缺少非身体材料 ${nonBodyId}`);
     assert.equal(isDollBodyMaterial(mat), false, `${nonBodyId} 不应作为身体主体`);
   }
+  const primarySet = new Set(PRIMARY_BODY_SHELL_IDS);
+  assert.equal(primarySet.size, 2);
   for (const role of PERSONA_SEEDS) {
     const first = MATERIAL_PACK.find(item => item.id === role.recommendedMaterials[0]);
     assert.ok(first && isDollBodyMaterial(first), `${role.mbti} 默认首项应为果壳身体主体`);
+    assert.ok(primarySet.has(role.recommendedMaterials[0]), `${role.mbti} 默认首项应为半碗木橘大壳`);
   }
 });

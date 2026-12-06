@@ -20,6 +20,9 @@ const PART_BY_CATEGORY: Record<MaterialCategory, string> = {
   dried_botanical: '点缀',
 };
 
+// Primary large 5-6cm half-bowl shells (A05/A06) used as default workshop doll bodies.
+export const PRIMARY_BODY_SHELL_IDS = ['kit_half_bowl', 'kit_plant_bowl'] as const;
+
 // Hard nut-shell & fruit bodies picked by the workshop's robotic arm (Feishu A-zone A01-A09).
 export const ROBOTIC_ARM_BODY_SHELL_IDS = [
   'kit_large_pod',
@@ -105,7 +108,9 @@ export function recommendedMaterialIds(
     const material = materials.find(item => item.id === id);
     return material ? [material] : [];
   });
-  const body = preferred.find(isDollBodyMaterial) ?? materials.find(item => item.id === 'kit_capped_acorn') ??
+  const body = preferred.find(isDollBodyMaterial) ??
+    materials.find(item => item.id === 'kit_half_bowl') ??
+    materials.find(item => item.id === 'kit_plant_bowl') ??
     materials.find(isDollBodyMaterial);
   const isFace = (item: { id: string }) => item.id === 'kit_toy_eyes_nose' || item.id === 'kit_resin_eyes';
   const fabric = preferred.find(item => item.category === 'fabric_outfit') ??
