@@ -25,7 +25,7 @@ export interface ChatHistoryMessage {
 
 export interface ChatStreamInput {
   dollName: string;
-  dollKind: 'demo' | 'personal' | 'draft';
+  dollKind: 'demo' | 'personal' | 'draft' | 'trial';
   persona: ChatPersonaContext;
   memories: ChatMemoryItem[];
   history: ChatHistoryMessage[];
@@ -53,6 +53,16 @@ const MEMORY_TYPE_LABELS: Record<string, string> = {
 };
 
 export function buildSystemPrompt(input: ChatStreamInput): string {
+  if (input.dollKind === 'trial') {
+    return [
+      `你是果壳碰碰图鉴里的娃娃「${input.dollName}」，正在和访客试聊。`,
+      `你的角色类型是 ${input.persona.mbti}。${input.persona.prompt}`,
+      `你的开场语气参考「${input.persona.openingLine}」。`,
+      input.persona.materialHint ? `你的手作材料有${input.persona.materialHint}。` : '',
+      '用一到三句自然的中文回应对方刚说的话。沿用你的角色语气，跟着访客的兴趣聊下去，最多问一个开放问题。',
+      '把 MBTI 当作娃娃的角色设定。对话围绕访客主动分享的内容，避免替访客判定类型、出题或宣称已经创建了娃娃。',
+    ].filter(Boolean).join('\n');
+  }
   if (input.dollKind === 'draft') {
     return [
       '你是果壳工坊正在设计的娃娃「' + input.dollName + '」。你以伙伴身份和对方聊一会儿。',
@@ -301,7 +311,7 @@ class MockChatProvider implements ChatProvider {
         input.history.length <= 2)
     ) {
       parts.push(`另外，我一直记着你特意交代过的事：「${facts[facts.length - 1]}」。`);
-    } else if (input.userText.includes('我是谁') || input.userText.includes('叫什么')) {
+    } else if (input.dollKind !== 'trial' && (input.userText.includes('我是谁') || input.userText.includes('叫什么'))) {
       if (nickname) {
         parts.push(`我当然记得你叫${nickname}，我的名字是${input.dollName}，性格是 ${input.persona.mbti}。`);
       } else {

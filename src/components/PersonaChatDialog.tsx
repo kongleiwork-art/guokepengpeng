@@ -1,23 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, X } from 'lucide-react';
-import { streamDraftChat } from '../lib/api';
-import type { DraftChatTurn, PersonaPublic } from '../lib/types';
+import { streamWorkshopChat } from '../lib/api';
+import type { WorkshopChatTurn, PersonaPublic } from '../lib/types';
 
-interface Props {
+type Props = {
   open: boolean;
   persona: PersonaPublic;
-  materialIds: string[];
   onClose: () => void;
-  onRequestScenario: () => void;
-}
+} & (
+  | { mode: 'draft'; materialIds: string[]; onRequestScenario: () => void }
+  | { mode: 'trial' }
+);
 
-export function DraftCompanionChat({ open, persona, materialIds, onClose, onRequestScenario }: Props) {
+export function PersonaChatDialog(props: Props) {
+  const { open, persona, onClose } = props;
+  const draft = props.mode === 'draft' ? props : null;
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
-  const [turns, setTurns] = useState<DraftChatTurn[]>([]);
-  const [attempt, setAttempt] = useState<DraftChatTurn | null>(null);
+  const [turns, setTurns] = useState<WorkshopChatTurn[]>([]);
+  const [attempt, setAttempt] = useState<WorkshopChatTurn | null>(null);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -53,8 +56,8 @@ export function DraftCompanionChat({ open, persona, materialIds, onClose, onRequ
     setAttempt({ user: text, reply: '' });
     let reply = '';
     try {
-      await streamDraftChat({
-        personaId: persona.id, materialIds, text,
+      await streamWorkshopChat({
+        personaId: persona.id, mode: props.mode, materialIds: draft?.materialIds, text,
         history: turns.slice(-6).map(turn => ({ user: turn.user, reply: turn.reply.slice(0, 4000) })),
       }, {
         onDelta(chunk) {
@@ -90,14 +93,16 @@ export function DraftCompanionChat({ open, persona, materialIds, onClose, onRequ
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-dashed border-[#D8CCB7] px-4 py-3">
           <h2 ref={heading} id="draft-chat-heading" tabIndex={-1}
             className="font-editorial text-lg font-semibold outline-none">和{persona.name}聊聊</h2>
-          <button type="button" onClick={onClose} aria-label="回到娃娃方案"
+          <button type="button" onClick={onClose} aria-label={draft ? '回到娃娃方案' : '回到人格图鉴'}
             className="btn-paper-soft grid h-9 w-9 place-items-center">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </header>
         <div ref={transcript} role="log" aria-label="聊天记录"
           className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 text-sm leading-relaxed">
-          <p className={replyStyle}>我还想多认识你一点。你希望我哪一点更像你？也可以跟我聊聊今天的小事。</p>
+          <p className={replyStyle}>{draft
+            ? '我还想多认识你一点。你希望我哪一点更像你？也可以跟我聊聊今天的小事。'
+            : persona.openingLine}</p>
           {(attempt ? [...turns, attempt] : turns).map((turn, index) => (
             <div key={index} className="space-y-3">
               <p className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-[10px] rounded-tr-[3px] bg-[#C9D6C5] px-3.5 py-2.5 text-[#203329]">
@@ -127,8 +132,8 @@ export function DraftCompanionChat({ open, persona, materialIds, onClose, onRequ
               <ArrowUp className="h-5 w-5" aria-hidden="true" />
             </button>
           </form>
-          {(turns.length > 0 || error) && (
-            <button type="button" onClick={onRequestScenario}
+          {draft && (turns.length > 0 || error) && (
+            <button type="button" onClick={draft.onRequestScenario}
               className="mt-1 min-h-9 text-xs font-medium text-[#3B5847] underline underline-offset-4">试试情景测验</button>
           )}
         </footer>

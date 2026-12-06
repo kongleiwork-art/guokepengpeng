@@ -25,7 +25,7 @@ import { WatercolorPersonaGridSkeleton } from '../components/WatercolorLoader';
 import { MbtiScenarioPanel, useScenarioQuiz } from '../components/MbtiScenarioPanel';
 import { PortraitCapture } from '../components/PortraitCapture';
 import { MaterialPlanList } from '../components/MaterialPlanList';
-import { DraftCompanionChat } from '../components/DraftCompanionChat';
+import { PersonaChatDialog } from '../components/PersonaChatDialog';
 import { haptic } from '../lib/haptics';
 import { composePhotoMaterials, recommendedMaterialIds, MATERIAL_CATEGORY_LABELS } from '../lib/materialCategories';
 import {
@@ -787,7 +787,7 @@ export function CreatePage() {
 
   const showWorkshopTools = !photoMbtiEnabled || personaToolsOpened || Boolean(presetPersonaId);
   const companionDialog = photoRecommendation && activePersona && (
-    <DraftCompanionChat key={activePersona.id}
+    <PersonaChatDialog key={activePersona.id} mode="draft"
       open={companionOpen} persona={activePersona} materialIds={selectedAccessories}
       onClose={() => setCompanionOpen(false)} onRequestScenario={openSupportingQuiz} />
   );

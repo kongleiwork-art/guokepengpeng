@@ -46,7 +46,7 @@ import {
   sendSuccess,
   setSessionCookie,
 } from '../middleware/session.ts';
-import type { DraftChatTurn } from '../../src/lib/types.ts';
+import type { WorkshopChatTurn } from '../../src/lib/types.ts';
 import { getChatProvider } from '../providers/chatProvider.ts';
 import { recommendMbti, type MbtiQuizAnswers } from '../providers/mbtiAnalyzer.ts';
 import { runMbtiGuideTurn } from '../providers/mbtiGuideEngine.ts';
@@ -681,16 +681,17 @@ function writeSseEvent(res: express.Response, event: string, data: unknown): voi
 
 router.post('/workshop/chat', ensureSession, async (req, res) => {
   const persona = PERSONA_SEEDS.find(item => item.id === req.body?.personaId);
+  const mode = req.body?.mode ?? 'draft';
   const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
   const materialIds = req.body?.materialIds ?? [];
   const turns = req.body?.history ?? [];
   const validMaterials = Array.isArray(materialIds) && materialIds.length <= 6 &&
     materialIds.every(id => typeof id === 'string' && id.length <= 100);
-  const validHistory = Array.isArray(turns) && turns.length <= 6 && turns.every((turn): turn is DraftChatTurn =>
+  const validHistory = Array.isArray(turns) && turns.length <= 6 && turns.every((turn): turn is WorkshopChatTurn =>
     turn && typeof turn.user === 'string' && turn.user.length <= 2000 &&
     typeof turn.reply === 'string' && turn.reply.length <= 4000);
-  if (!persona || !text || text.length > 2000 || !validMaterials || !validHistory) {
-    sendError(req, res, 400, 'INVALID_INPUT', '请从当前娃娃方案打开聊天，并输入 1–2000 字的消息。');
+  if (!persona || (mode !== 'draft' && mode !== 'trial') || !text || text.length > 2000 || !validMaterials || !validHistory) {
+    sendError(req, res, 400, 'INVALID_INPUT', '请从图鉴或娃娃方案打开聊天，并输入 1–2000 字的消息。');
     return;
   }
   const [settings, materialLabels] = await Promise.all([getRuntimeSettings(), resolveMaterialLabels(materialIds)]);
@@ -707,8 +708,8 @@ router.post('/workshop/chat', ensureSession, async (req, res) => {
   try {
     const provider = getChatProvider(settings.chatProviderMode);
     for await (const event of provider.streamChat({
-      dollName: persona.name, dollKind: 'draft',
-      persona: { ...persona, materialHint: materialLabels.join('、') },
+      dollName: persona.name, dollKind: mode,
+      persona: mode === 'trial' ? persona : { ...persona, materialHint: materialLabels.join('、') },
       memories: [], history, userText: text, requestId: req.requestId, signal: controller.signal,
     })) {
       if (controller.signal.aborted) break;

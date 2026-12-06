@@ -7,7 +7,7 @@ import type {
   DemoStatusPayload,
   DollDetail,
   DollSummary,
-  DraftChatInput,
+  WorkshopChatInput,
   FallbackTemplate,
   ImageModelTier,
   ImageVendor,
@@ -487,7 +487,7 @@ export async function streamDollChat(
   return postChatStream('/api/dolls/' + encodeURIComponent(dollId) + '/chat', payload, callbacks, signal);
 }
 
-export function streamDraftChat(payload: DraftChatInput, callbacks: StreamChatCallbacks, signal?: AbortSignal) {
+export function streamWorkshopChat(payload: WorkshopChatInput, callbacks: StreamChatCallbacks, signal?: AbortSignal) {
   return postChatStream('/api/workshop/chat', payload, callbacks, signal);
 }
 

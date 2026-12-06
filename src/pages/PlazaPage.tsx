@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
-  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -21,6 +20,7 @@ import {
   type MaterialCatalogItem,
 } from '../data/materialCatalog';
 import { SafeImage } from '../components/SafeImage';
+import { PersonaChatDialog } from '../components/PersonaChatDialog';
 import {
   getCardTilt,
   GROUP_BADGE_STYLE,
@@ -32,6 +32,8 @@ import { haptic } from '../lib/haptics';
 
 type CodexMode = 'materials' | 'personas';
 type GroupFilter = 'ALL' | 'NF' | 'NT' | 'SJ' | 'SP';
+
+const trialActionClass = 'inline-flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-medium btn-paper-soft whitespace-nowrap';
 
 const GROUP_META: Array<{
   key: GroupFilter;
@@ -171,6 +173,7 @@ export function PlazaPage() {
   const [demoDolls, setDemoDolls] = useState<DollSummary[]>([]);
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('ALL');
   const [loading, setLoading] = useState(true);
+  const [trial, setTrial] = useState<{ persona: PersonaPublic; open: boolean } | null>(null);
 
   useEffect(() => {
     const paramMode: CodexMode = searchParams.get('tab') === 'materials' ? 'materials' : 'personas';
@@ -303,7 +306,7 @@ export function PlazaPage() {
               ? activeCategoryObj
                 ? `${activeCategoryObj.name} · ${activeCategoryObj.description}`
                 : '收录 11 大类共 173 份天然果壳、种子、布料与工坊配件标本 · 轻点卡片可放大查看细节与参考用途。'
-              : `${activeGroupInfo.subtitle} · 任选一种人格直接定制专属果壳形象，或先与展位常驻角色试聊。`}
+              : `${activeGroupInfo.subtitle} · 每个角色都可以先试聊，也可以用来定制娃娃。`}
           </p>
         </div>
 
@@ -628,7 +631,7 @@ export function PlazaPage() {
                         <Link
                           to={`/create?personaId=${encodeURIComponent(persona.id)}`}
                           onClick={() => haptic('light')}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium btn-ink-tinted whitespace-nowrap"
+                          className="flex-1 inline-flex min-h-11 items-center justify-center gap-1.5 px-3 text-xs font-medium btn-ink-tinted whitespace-nowrap"
                         >
                           <Sparkles className="w-3.5 h-3.5 text-[#3B5847]" />
                           <span>以此定制</span>
@@ -638,20 +641,26 @@ export function PlazaPage() {
                           <Link
                             to={`/d/${demoDoll.id}/chat`}
                             onClick={() => haptic('selection')}
-                            className="inline-flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-medium btn-paper-soft whitespace-nowrap"
+                            aria-label={`与${persona.name}试聊`}
+                            className={trialActionClass}
                           >
-                            <MessageSquare className="w-3.5 h-3.5 text-[#4B6B58]" />
+                            <MessageSquare className="w-3.5 h-3.5 text-[#4B6B58]" aria-hidden="true" />
                             <span>试聊</span>
                           </Link>
                         ) : (
-                          <Link
-                            to={`/create?personaId=${encodeURIComponent(persona.id)}`}
-                            onClick={() => haptic('selection')}
-                            aria-label={`进入 ${persona.name} 定制`}
-                            className="p-1.5 text-[#8E7C6E] hover:text-[#3B5847] transition-colors"
+                          <button
+                            type="button"
+                            onClick={() => {
+                              haptic('selection');
+                              setTrial({ persona, open: true });
+                            }}
+                            aria-haspopup="dialog"
+                            aria-label={`与${persona.name}试聊`}
+                            className={trialActionClass}
                           >
-                            <ArrowUpRight className="w-4 h-4" />
-                          </Link>
+                            <MessageSquare className="w-3.5 h-3.5 text-[#4B6B58]" aria-hidden="true" />
+                            <span>试聊</span>
+                          </button>
                         )}
                       </div>
                     </div>
@@ -661,6 +670,16 @@ export function PlazaPage() {
             </div>
           )}
         </div>
+      )}
+
+      {trial && (
+        <PersonaChatDialog
+          key={trial.persona.id}
+          mode="trial"
+          open={trial.open && codexMode === 'personas'}
+          persona={trial.persona}
+          onClose={() => setTrial({ ...trial, open: false })}
+        />
       )}
 
       {/* Specimen Detail Lightbox Modal */}

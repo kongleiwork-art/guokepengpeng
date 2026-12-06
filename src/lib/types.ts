@@ -92,15 +92,16 @@ export interface MbtiRecommendation {
   source: 'cloud_vision' | 'quiz_rule';
 }
 
-export interface DraftChatTurn {
+export interface WorkshopChatTurn {
   user: string;
   reply: string;
 }
 
-export interface DraftChatInput {
+export interface WorkshopChatInput {
   personaId: string;
-  materialIds: string[];
-  history: DraftChatTurn[];
+  mode: 'draft' | 'trial';
+  materialIds?: string[];
+  history: WorkshopChatTurn[];
   text: string;
 }
 

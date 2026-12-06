@@ -269,7 +269,7 @@ test('预览支持单张照片分析和娃娃方案，同时保留生图限制',
   assert.equal(requests.length, 3);
 });
 
-test('工坊草稿由当前角色自由对话，沿用用料与最近的对话', { timeout: 20000 }, async (t) => {
+test('工坊草稿和图鉴试聊使用各自的角色设定并承接前文', { timeout: 20000 }, async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'nutshell-draft-chat-'));
   const requests = [];
   const reply = '跟熟人一起做手工，确实更容易打开话匣子。';
@@ -310,13 +310,24 @@ test('工坊草稿由当前角色自由对话，沿用用料与最近的对话',
   assert.deepEqual(requests[1].messages.slice(1), [
     { role: 'user', content: first.text }, { role: 'assistant', content: reply }, { role: 'user', content: next.text },
   ]);
+
+  const trial = { mode: 'trial', personaId: 'persona_enfj', text: '我第一次做手工，有点紧张。', history: [] };
+  const trialResponse = await ask(trial);
+  assert.equal(trialResponse.status, 200);
+  assert.match(await trialResponse.text(), /event: done/);
+  const [trialPrompt, trialMessage] = requests[2].messages;
+  assert.match(trialPrompt.content, /图鉴里的娃娃「鼓励者」/);
+  assert.match(trialPrompt.content, /ENFJ/);
+  assert.match(trialPrompt.content, /pala花豆蔻/);
+  assert.deepEqual(trialMessage, { role: 'user', content: trial.text });
+
   for (const invalid of [
-    { personaId: 'missing' }, { text: ' ' }, { text: '字'.repeat(2001) },
+    { personaId: 'missing' }, { mode: 'unknown' }, { text: ' ' }, { text: '字'.repeat(2001) },
     { history: [{ role: 'system', content: 'invalid' }] }, { history: Array(7).fill(next.history[0]) },
   ]) {
     assert.equal((await ask({ ...first, ...invalid })).status, 400);
   }
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 3);
 });
 
 test('照片识别超时或结果截断后重试，连续超时后结束', async (t) => {
