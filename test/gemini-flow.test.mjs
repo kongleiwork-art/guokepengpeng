@@ -605,15 +605,27 @@ test('StepFun SSE、GPT 生图的材料验收、会话隔离和任务幂等', { 
   assert.equal(rejected.resultUrl, null);
   await assert.rejects(readFile(path.join(dir, 'files', 'generated', `${mismatch.versionId}.jpg`)), { code: 'ENOENT' });
   assert.equal(calls.review.length, 2);
-  const redraw = await json(await post(redrawUrl, {}, 'gpt-unknown'), 202);
+  const retryBody = { retryVersionId: mismatch.versionId };
+  const retryKey = 'material-redraw-' + mismatch.versionId;
+  const [redraw, repeatedRedraw] = await Promise.all([
+    post(redrawUrl, retryBody, retryKey).then(res => json(res, 202)),
+    post(redrawUrl, retryBody, retryKey).then(res => json(res, 202)),
+  ]);
+  assert.equal(redraw.versionId, repeatedRedraw.versionId);
   const unknown = await waitFor('/api/card-versions/' + redraw.versionId);
   assert.equal(unknown.errorCode, 'GENERATION_STATUS_UNKNOWN');
+  const staleRetry = await post(redrawUrl, retryBody, 'stale-retry');
+  assert.equal(staleRetry.status, 409);
+  assert.equal((await staleRetry.json()).error.code, 'CARD_VERSION_CHANGED');
   const blocked = await post(redrawUrl, {}, 'gpt-second-redraw');
   assert.equal(blocked.status, 409);
   assert.equal((await blocked.json()).error.code, 'GENERATION_REVIEW_REQUIRED');
   assert.equal(calls.image.length, 3);
   assert.ok(calls.image[1].body.includes(brief.dollDesign));
   assert.ok(calls.image[1].body.includes(acornArtwork));
+  assert.ok(calls.image[2].body.includes(brief.dollDesign));
+  assert.ok(calls.image[2].body.includes(acornArtwork));
+  assert.match(calls.image[2].body.toString(), /Previous material review.*木枝手脚/);
 });
 
 test('续聊口令只用一次，原浏览器和新浏览器都保留会话', { timeout: 10000 }, async (t) => {

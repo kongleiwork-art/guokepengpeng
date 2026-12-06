@@ -110,6 +110,7 @@ data: {"code":"CHAT_TIMEOUT","message":"对话首字响应超过 10000ms 超时�
 - `GET /api/cards/:id/photo` (`owner`) → 返回原始上传照片流；已过期返回 `410 PHOTO_EXPIRED`；非拥有者返回 `404`。
 - `GET /api/card-versions/:id` (`owner`) → `200` 返回单个版本状态、`provider`、`resultKind`、`resultUrl`、`errorCode`、`latencyMs`。
 - `POST /api/cards/:id/redraw` (`owner`, `Idempotency-Key`) → `202` 同一事务内检查未绑定、无运行中任务、原始照片未过期、未超生成次数上限后创建新版本。超限返回 `409 GENERATION_LIMIT_REACHED`，已绑定返回 `409 CARD_LOCKED`，运行中返回 `409 TASK_ALREADY_RUNNING`，照片过期返回 `410 PHOTO_EXPIRED`。
+  - 材料核验失败后可传入 `retryVersionId`，从当前失败版本重画。页面对每个失败版本复用同一幂等键。作品已切换版本时返回 `409 CARD_VERSION_CHANGED`。新任务沿用原备料清单和配色，并参考上次验收问题重新绘制、核验。
 - `POST /api/card-versions/:id/cancel` (`owner`, `Idempotency-Key`) → `200` 仅 `queued` 可取消；`running` 返回 `409 TASK_ALREADY_RUNNING`。
 - `POST /api/cards/:id/fallback` (`owner`, `Idempotency-Key`) → `201` Body `{ templateId }`，创建或更新单卡片唯一的 `resultKind=template` 版本，不消耗模型生成次数；存在运行中任务返回 `409 TASK_ALREADY_RUNNING`。
 - `POST /api/cards/:id/bind` (`owner`, `Idempotency-Key`)

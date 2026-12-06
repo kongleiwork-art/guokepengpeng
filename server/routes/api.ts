@@ -1491,7 +1491,12 @@ router.post('/cards/:id/redraw', ensureSession, async (req, res) => {
   const idempotencyKey = extractIdempotencyKey(req);
   const simulateFail = req.get('x-mock-fail') === 'true' || req.body?.simulateFail === true;
   const reviewedUnknown = req.body?.reviewedUnknown === true;
-  const requestHash = hashObject({ cardId, action: 'redraw', simulateFail, reviewedUnknown });
+  const retryVersionId = req.body?.retryVersionId;
+  if (retryVersionId !== undefined && (typeof retryVersionId !== 'string' || !retryVersionId.trim() || retryVersionId.length > 100)) {
+    sendError(req, res, 400, 'INVALID_INPUT', '请指定需要重画的版本。');
+    return;
+  }
+  const requestHash = hashObject({ cardId, action: 'redraw', simulateFail, reviewedUnknown, retryVersionId });
 
   const runtimeSettings = await getRuntimeSettings();
   const providerMode = runtimeSettings.imageProviderMode;
@@ -1520,9 +1525,13 @@ router.post('/cards/:id/redraw', ensureSession, async (req, res) => {
     }
 
     const latestCloudVersion = await db.prepare(
-      `SELECT error_code FROM card_versions WHERE card_id = ? AND provider = 'cloud'
+      `SELECT id, error_code, error_message FROM card_versions WHERE card_id = ? AND provider = 'cloud'
        ORDER BY version_number DESC LIMIT 1`
-    ).get(cardId) as { error_code: string | null } | undefined;
+    ).get(cardId) as { id: string; error_code: string | null; error_message: string | null } | undefined;
+    if (retryVersionId && (card.active_version_id !== retryVersionId ||
+      latestCloudVersion?.id !== retryVersionId || latestCloudVersion?.error_code !== 'MATERIAL_MISMATCH')) {
+      throw Object.assign(new Error('作品版本状态已变化，请查看最新进度。'), { status: 409, code: 'CARD_VERSION_CHANGED' });
+    }
     if (latestCloudVersion?.error_code === 'GENERATION_STATUS_UNKNOWN' && !reviewedUnknown) {
       throw Object.assign(new Error('请核对上一次生图的结果和费用后再提交'), { status: 409, code: 'GENERATION_REVIEW_REQUIRED' });
     }
@@ -1580,6 +1589,9 @@ router.post('/cards/:id/redraw', ensureSession, async (req, res) => {
     const imageSettings = snapshotImageSettings({
       ...runtimeSettings, strictMaterialConstraint, photoStyle: initialSettings?.photoStyle,
       dollDesign: initialSettings?.dollDesign, materialPlan,
+      previousMaterialMismatch: latestCloudVersion?.error_code === 'MATERIAL_MISMATCH'
+        ? latestCloudVersion.error_message?.slice(0, 180)
+        : undefined,
     });
 
     if (providerMode === 'cloud') await checkImageAdmission(req, sessionId, true);

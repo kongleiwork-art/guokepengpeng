@@ -11,7 +11,7 @@ import { deleteMedia, readMedia } from '../mediaStore.ts';
 import { publishTask, TASK_VISIBILITY_TIMEOUT_SECONDS, type Task } from './taskQueue.ts';
 
 export type ImageSettings = Pick<RuntimeSettings, 'imageVendor' | 'imageModel' | 'imageModelTier' | 'strictMaterialConstraint'> &
-  DollBrief & { materialPlan?: MaterialRecord[] };
+  DollBrief & { materialPlan?: MaterialRecord[]; previousMaterialMismatch?: string };
 
 interface QueuedVersionRow {
   id: string;
@@ -43,9 +43,11 @@ interface QueuedOutputJobRow {
 }
 
 export function snapshotImageSettings({
-  imageVendor, imageModel, imageModelTier, strictMaterialConstraint, photoStyle, dollDesign, materialPlan,
+  imageVendor, imageModel, imageModelTier, strictMaterialConstraint, photoStyle, dollDesign, materialPlan, previousMaterialMismatch,
 }: ImageSettings): string {
-  return JSON.stringify({ imageVendor, imageModel, imageModelTier, strictMaterialConstraint, photoStyle, dollDesign, materialPlan });
+  return JSON.stringify({
+    imageVendor, imageModel, imageModelTier, strictMaterialConstraint, photoStyle, dollDesign, materialPlan, previousMaterialMismatch,
+  });
 }
 
 async function enqueueTask(kind: 'image' | 'output', id: string): Promise<void> {
@@ -191,6 +193,7 @@ async function processImageVersion(versionId: string): Promise<void> {
         dollDesign: runtimeSettings.dollDesign,
         accessoryIds,
         selectedMaterials,
+        previousMaterialMismatch: runtimeSettings.previousMaterialMismatch,
         useExactMaterialReferences,
         strictMaterialConstraint: runtimeSettings.strictMaterialConstraint,
         imageModelTier: runtimeSettings.imageModelTier,

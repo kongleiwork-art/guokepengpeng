@@ -129,7 +129,11 @@ export function CardDetailPage() {
     setActionBusy('redraw');
     setActionMsg(null);
     try {
-      const res = await api.redrawCard(card.id, generateIdempotencyKey('redraw'), { simulateFail, reviewedUnknown });
+      const rejected = card.versions.find(version =>
+        version.id === card.activeVersionId && version.status === 'failed' && version.errorCode === 'MATERIAL_MISMATCH');
+      const res = rejected && !simulateFail && !reviewedUnknown
+        ? await api.retryMaterialMismatch(card.id, rejected.id)
+        : await api.redrawCard(card.id, generateIdempotencyKey('redraw'), { simulateFail, reviewedUnknown });
       setSelectedVersionId(res.versionId);
       await refreshCardAndJobs();
       setActionMsg({
@@ -139,7 +143,7 @@ export function CardDetailPage() {
     } catch (err) {
       const text = err instanceof ApiError ? `[${err.code}] ${err.message}` : '重生成请求失败';
       setActionMsg({ kind: 'err', text, selectMaterials: err instanceof ApiError && err.code === 'MATERIAL_SELECTION_REQUIRED' });
-      if (err instanceof ApiError && err.code === 'QUEUE_UNAVAILABLE') {
+      if (err instanceof ApiError && ['QUEUE_UNAVAILABLE', 'CARD_VERSION_CHANGED', 'TASK_ALREADY_RUNNING'].includes(err.code)) {
         await refreshCardAndJobs().catch(() => {});
       }
     } finally {

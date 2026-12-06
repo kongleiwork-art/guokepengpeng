@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowRight, PenTool, XCircle } from 'lucide-react';
+import { ArrowRight, PenTool, RefreshCw, XCircle } from 'lucide-react';
+import { MaterialPlanList } from '../components/MaterialPlanList';
 import { api, ApiError, generateIdempotencyKey } from '../lib/api';
 import { startTaskPolling } from '../lib/taskPolling';
 import type { CardDetail } from '../lib/types';
@@ -24,6 +25,9 @@ export function ProcessingPage() {
   const [reconnecting, setReconnecting] = useState(false);
   const [cancelNotice, setCancelNotice] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [retryingImage, setRetryingImage] = useState(false);
+  const [retryNotice, setRetryNotice] = useState<{ versionId: string; message: string } | null>(null);
+  const [pollCycle, setPollCycle] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
 
   useEffect(() => {
@@ -59,11 +63,33 @@ export function ProcessingPage() {
       clearTimeout(redirectTimer);
       clearInterval(clock);
     };
-  }, [cardId, navigate]);
+  }, [cardId, navigate, pollCycle]);
 
   const activeVersion =
     card?.versions.find((v) => v.id === card.activeVersionId) ||
     card?.versions[card.versions.length - 1];
+  const materialMismatch = activeVersion?.status === 'failed' && activeVersion.errorCode === 'MATERIAL_MISMATCH';
+  const canRedrawMaterials = Boolean(materialMismatch && card?.id === cardId && card.photoAvailable &&
+    !card.boundDollId && card.remainingAttempts > 0);
+
+  const handleRedrawMaterials = async () => {
+    if (!canRedrawMaterials || !activeVersion || retryingImage) return;
+    setRetryingImage(true);
+    setRetryNotice(null);
+    setElapsedSec(0);
+    try {
+      await api.retryMaterialMismatch(cardId, activeVersion.id);
+      setCard(current => current?.id === cardId ? null : current);
+    } catch (err) {
+      setRetryNotice({
+        versionId: activeVersion.id,
+        message: err instanceof ApiError ? err.message : '暂未确认重画任务，正在查询最新进度。',
+      });
+    } finally {
+      setRetryingImage(false);
+      setPollCycle(cycle => cycle + 1);
+    }
+  };
 
   const handleCancelQueued = async () => {
     if (!activeVersion || cancelling) return;
@@ -100,6 +126,18 @@ export function ProcessingPage() {
   }
 
   const isInFlight = activeVersion?.status === 'queued' || activeVersion?.status === 'running';
+  let materialRecovery = '';
+  if (materialMismatch && card) {
+    if (canRedrawMaterials) {
+      materialRecovery = `沿用原照片和备料清单，重画后再核对材料。剩余 ${card.remainingAttempts} 次重画机会。`;
+    } else if (card.boundDollId) {
+      materialRecovery = '可在作品详情查看已绑定的版本。';
+    } else {
+      materialRecovery = card.photoAvailable
+        ? '这件作品的重画次数已用完。你可以参考清单，重新定制。'
+        : '原照片已过期。你可以参考清单，重新选照片和材料。';
+    }
+  }
 
   return (
     <div className="max-w-[700px] mx-auto px-4 sm:px-8 py-6 sm:py-16">
@@ -122,12 +160,12 @@ export function ProcessingPage() {
             )}
           </div>
           <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#382A22]">
-            {activeVersion
+            {materialMismatch ? '材料核对未通过' : activeVersion
               ? STATUS_LABELS[activeVersion.status] || activeVersion.status
               : '正在同步任务状态…'}
           </h1>
           <p className="text-xs sm:text-sm text-[#6E5C50]">
-            支持刷新页面自动恢复当前进度，不会重复提交或扣减生成次数。
+            {materialMismatch ? '这次的备料清单已保留。' : '刷新页面可以恢复当前任务的进度。'}
           </p>
           {reconnecting && <p role="status" className="text-xs text-[#875220]">连接暂时中断，正在重新查询原任务。</p>}
         </div>
@@ -167,9 +205,22 @@ export function ProcessingPage() {
 
           {activeVersion?.errorCode && (
             <div className="p-3 rounded-lg bg-[#FDF2F0] border border-[#E5B8B0] text-xs text-[#9E3D2E]">
-              <span className="font-mono font-medium mr-1.5">[{activeVersion.errorCode}]</span>
+              {!materialMismatch && <span className="font-mono font-medium mr-1.5">[{activeVersion.errorCode}]</span>}
               <span>{activeVersion.errorMessage || '生成未成功，可在作品页重新生成或选择模板兜底'}</span>
             </div>
+          )}
+
+          {materialMismatch && card?.materialPlan && card.materialPlan.length > 0 && (
+            <details className="space-y-3">
+              <summary className="cursor-pointer text-sm font-medium text-[#3B5847]">查看备料清单</summary>
+              <MaterialPlanList materials={card.materialPlan} />
+            </details>
+          )}
+
+          {retryNotice && materialMismatch && retryNotice.versionId === activeVersion.id && (
+            <p role="status" className="p-3 rounded-lg bg-white border border-[#EAE2D6] text-xs text-[#382A22]">
+              {retryNotice.message}
+            </p>
           )}
 
           {cancelNotice && (
@@ -193,19 +244,36 @@ export function ProcessingPage() {
                   : '取消排队任务'
                 : '尝试取消（执行中将返回 409 冲突）'}
             </button>
-          ) : (
-            <span className="text-xs text-[#9A887B]">
-              任务已结束，可前往作品详情查看版本或绑定角色。
-            </span>
-          )}
+          ) : materialRecovery ? (
+            <p className="text-xs leading-relaxed text-[#6E5C50]">{materialRecovery}</p>
+          ) : null}
 
-          <Link
-            to={`/card/${cardId}`}
-            className="w-full sm:w-auto group inline-flex items-center justify-center gap-1.5 px-6 py-2.5 text-sm font-medium btn-capsule-primary whitespace-nowrap"
-          >
-            <span>查看作品详情</span>
-            <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-          </Link>
+          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
+            {canRedrawMaterials && (
+              <button
+                type="button"
+                onClick={handleRedrawMaterials}
+                disabled={retryingImage}
+                className="inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm font-medium btn-capsule-primary"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                {retryingImage ? '正在提交重画…' : '按原清单重画'}
+              </button>
+            )}
+            {materialMismatch && card && !canRedrawMaterials && !card.boundDollId && (
+              <Link to={`/create?personaId=${encodeURIComponent(card.personaId)}`}
+                className="inline-flex min-h-11 items-center justify-center px-5 text-sm font-medium btn-capsule-primary">
+                重新定制
+              </Link>
+            )}
+            <Link
+              to={`/card/${cardId}`}
+              className={`min-h-11 group inline-flex items-center justify-center gap-1.5 px-5 text-sm font-medium whitespace-nowrap ${materialMismatch ? 'btn-paper-soft' : 'btn-capsule-primary'}`}
+            >
+              <span>查看作品详情</span>
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </motion.div>
     </div>

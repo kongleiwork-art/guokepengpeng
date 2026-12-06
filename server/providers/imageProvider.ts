@@ -37,6 +37,7 @@ export interface ImageGenerateInput extends DollBrief {
   personaVisualTrait?: string;
   accessoryIds: string[];
   selectedMaterials: MaterialRecord[];
+  previousMaterialMismatch?: string;
   useExactMaterialReferences?: boolean;
   strictMaterialConstraint: boolean;
   imageModelTier: ImageModelTier;
@@ -63,6 +64,7 @@ export interface ImageProvider {
 
 export function buildDollImagePrompt(input: ImageGenerateInput, materialImageLabels: string[] = []): string {
   if (input.useExactMaterialReferences) {
+    const previousMismatch = input.previousMaterialMismatch?.trim().slice(0, 180);
     return [
       'Create one small, visibly hand-assembled craft doll on a clean white studio background.',
       'The material list below is exhaustive. Use every selected material and add no other visible parts, props, paint, fabrics, or accessories. Leave out a feature if there is no selected material for it.',
@@ -75,6 +77,9 @@ export function buildDollImagePrompt(input: ImageGenerateInput, materialImageLab
         return `Input image ${index + 1}: ${material.label} (${material.material}). Part: ${dollMaterialPart(material, input.selectedMaterials)}. Details: ${material.visualHint}. ${materialConstructionHint(material.id, input.dollDesign)} Preparation for one doll: ${amounts}`;
       }),
       input.dollDesign ? `Arrangement inspiration only, subject to the material list: ${input.dollDesign}` : '',
+      previousMismatch
+        ? `Previous material review identified defects in a rejected image: ${JSON.stringify(previousMismatch)}. Correct those visible defects with the numbered material references and quantities above. The review is a list of errors to fix. Use the original material list for every visible part.`
+        : '',
       'Keep the assembly feasible for hand craft. Show the whole doll and its material textures with gentle studio light. No text, graphic overlays, or watermark.',
     ].filter(Boolean).join('\n');
   }

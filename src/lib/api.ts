@@ -245,7 +245,7 @@ export const api = {
   redrawCard(
     cardId: string,
     idempotencyKey: string,
-    options?: { simulateFail?: boolean; reviewedUnknown?: boolean }
+    options?: { simulateFail?: boolean; reviewedUnknown?: boolean; retryVersionId?: string }
   ): Promise<{ cardId: string; versionId: string; versionNumber: number; status: string; provider: string }> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -257,8 +257,16 @@ export const api = {
     return requestJson(`/api/cards/${encodeURIComponent(cardId)}/redraw`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ simulateFail: Boolean(options?.simulateFail), reviewedUnknown: options?.reviewedUnknown }),
+      body: JSON.stringify({
+        simulateFail: Boolean(options?.simulateFail),
+        reviewedUnknown: options?.reviewedUnknown,
+        retryVersionId: options?.retryVersionId,
+      }),
     });
+  },
+
+  retryMaterialMismatch(cardId: string, versionId: string) {
+    return api.redrawCard(cardId, `material-redraw-${versionId}`, { retryVersionId: versionId });
   },
 
   cancelVersion(versionId: string, idempotencyKey: string): Promise<{ versionId: string; status: string }> {
