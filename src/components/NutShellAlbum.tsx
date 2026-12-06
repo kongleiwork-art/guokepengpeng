@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -12,6 +12,14 @@ import {
 import { api, ApiError } from '../lib/api';
 import type { CardSummary, DollSummary } from '../lib/types';
 import { SafeImage } from './SafeImage';
+import {
+  getCardTilt,
+  GROUP_BADGE_STYLE,
+  getMbtiGroup,
+  ScrapbookPaperStack,
+  ScrapbookPhotoDecor,
+  WoodButtonIcon,
+} from './ScrapbookPrimitives';
 import { haptic } from '../lib/haptics';
 
 const ALBUM_NAMES_KEY = 'nutshell_album_names_v1';
@@ -310,13 +318,13 @@ export function NutShellAlbum({
 
   return (
     <section className="space-y-3" aria-label="果壳相册">
-      {/* Compact Album Filter Strip */}
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11.5px] text-[#9A887B] truncate">
+      {/* Compact Album Filter Strip on Indigo Denim Canvas */}
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <span className="text-[11.5px] text-[#B8C6D6] truncate">
           轻点或长按卡片可分享与重命名
         </span>
 
-        <div className="flex items-center gap-3.5 shrink-0">
+        <div className="flex items-center gap-4 shrink-0">
           {(
             [
               { key: 'all', label: `全部 (${generatedItems.length + residentItems.length})` },
@@ -332,8 +340,8 @@ export function NutShellAlbum({
                   haptic('selection');
                   setFilter(tab.key);
                 }}
-                className={`relative pb-1 text-xs font-medium transition-colors whitespace-nowrap ${
-                  active ? 'text-[#382A22]' : 'text-[#9A887B] hover:text-[#382A22]'
+                className={`relative pb-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                  active ? 'text-[#FAF5EA]' : 'text-[#AEBDCF] hover:text-[#FAF5EA]'
                 }`}
               >
                 {tab.label}
@@ -341,7 +349,7 @@ export function NutShellAlbum({
                   <motion.span
                     layoutId="album-filter-ink"
                     transition={{ type: 'spring', stiffness: 440, damping: 34 }}
-                    className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[#4A8276]"
+                    className="absolute left-0 right-0 bottom-0 h-[2px] rounded-full bg-[#DDA959]"
                   />
                 )}
               </button>
@@ -350,9 +358,9 @@ export function NutShellAlbum({
         </div>
       </div>
 
-      {/* Masonry Waterfall Layout */}
+      {/* Scrapbook Collage 3-Column Photo Grid */}
       {displayedItems.length === 0 ? (
-        <div className="journal-album-card rounded-[20px] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="journal-album-card rounded-[10px] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h3 className="font-editorial text-base font-semibold text-[#382A22]">
               你的专属相册还是空白纸页
@@ -370,76 +378,94 @@ export function NutShellAlbum({
           </Link>
         </div>
       ) : (
-        <div className="columns-2 lg:columns-3 gap-3.5 sm:gap-5">
-          {displayedItems.map((item, idx) => (
-            <motion.article
-              key={item.key}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.34, delay: Math.min(idx * 0.04, 0.24), ease: EASE_STUDIO }}
-              className="break-inside-avoid mb-3.5 sm:mb-5"
-            >
-              <button
-                type="button"
-                onPointerDown={(e) => handleCardPointerDown(e, item)}
-                onPointerMove={handleCardPointerMove}
-                onPointerUp={clearHoldTimer}
-                onPointerCancel={clearHoldTimer}
-                onPointerLeave={clearHoldTimer}
-                onClick={() => {
-                  if (suppressClickRef.current) return;
-                  openCardModal(item, false);
-                }}
-                className="group w-full text-left studio-card-hover journal-album-card rounded-[20px] overflow-hidden block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A8276]"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+          {displayedItems.map((item, idx) => {
+            const groupKey = getMbtiGroup(item.mbti);
+            const badgeClass = GROUP_BADGE_STYLE[groupKey] || GROUP_BADGE_STYLE.NF;
+
+            return (
+              <motion.article
+                key={item.key}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: Math.min(idx * 0.035, 0.24), ease: EASE_STUDIO }}
+                className="flex"
               >
-                {/* Stationery Top Header Strip */}
-                <div className="px-3 sm:px-4 pt-3 pb-1.5 flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-mono text-[#9A887B]">
-                  <span>{item.dateLabel}</span>
-                  <span className="text-[#4A8276] font-medium">{item.mbti}</span>
-                </div>
+                <button
+                  type="button"
+                  onPointerDown={(e) => handleCardPointerDown(e, item)}
+                  onPointerMove={handleCardPointerMove}
+                  onPointerUp={clearHoldTimer}
+                  onPointerCancel={clearHoldTimer}
+                  onPointerLeave={clearHoldTimer}
+                  onClick={() => {
+                    if (suppressClickRef.current) return;
+                    openCardModal(item, false);
+                  }}
+                  style={{ '--card-tilt': getCardTilt(idx) } as CSSProperties}
+                  className="group w-full text-left scrapbook-card-messy p-4 sm:p-4.5 flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DDA959]"
+                >
+                  <ScrapbookPaperStack variant={idx} group={groupKey} />
 
-                {/* Inner Cotton-Paper Artwork Frame */}
-                <div className="px-2.5 sm:px-3.5">
-                  <div
-                    className={`${item.aspectClass} rounded-[14px] bg-white/95 border border-[#EFE7DC] p-2.5 sm:p-3.5 flex items-center justify-center overflow-hidden`}
-                  >
-                    <SafeImage
-                      src={item.imageUrl}
-                      alt={item.title}
-                      className="w-full h-full object-contain doll-hover-sway"
-                      fallbackTitle={item.title}
-                    />
-                  </div>
-                </div>
+                  <div className="relative z-10 flex flex-col justify-between gap-3 flex-1">
+                    {/* Top Catalogue Strip: NO.xx + MBTI Linen Badge + Wood Button */}
+                    <div className="flex items-center justify-between gap-2 px-0.5">
+                      <span className="font-mono text-[11px] font-medium tracking-[0.08em] text-[#7D6C5F]">
+                        {item.dateLabel}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-[4px] border text-[11px] font-mono font-semibold tracking-wider ${badgeClass}`}
+                        >
+                          {item.mbti}
+                        </span>
+                        <WoodButtonIcon />
+                      </div>
+                    </div>
 
-                {/* Stationery Journal Caption Area */}
-                <div className="px-3 sm:px-4 pt-3 pb-3.5 space-y-1.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-editorial text-[14.5px] sm:text-[16px] font-semibold text-[#382A22] leading-snug line-clamp-1">
-                      {item.title}
-                    </h3>
-                    <span className="text-[10px] font-medium text-[#8B7A6C] shrink-0 pt-0.5">
-                      {item.badge}
-                    </span>
+                    {/* Middle 1:1 Polaroid Photo Print with Washi Tape / Paperclip / Kraft Corners */}
+                    <div className="scrapbook-photo-print w-full">
+                      <ScrapbookPhotoDecor variant={idx} />
+                      <div className="relative aspect-square w-full overflow-hidden bg-white">
+                        <SafeImage
+                          src={item.imageUrl}
+                          alt={item.title}
+                          className="w-full h-full object-contain p-1.5 transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                          fallbackTitle={item.title}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Caption Area: Editorial Title + Stamp + Concise Materials Summary */}
+                    <div className="px-0.5 space-y-1.5 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-editorial text-[19px] sm:text-[20px] font-semibold text-[#382A22] leading-snug truncate">
+                          {item.title}
+                        </h3>
+                        <span className="scrapbook-stamp shrink-0">{item.badge}</span>
+                      </div>
+                      <p className="text-[11.5px] text-[#6B5A4C] line-clamp-2 leading-relaxed min-h-[2.3rem]">
+                        {item.subtitle}
+                      </p>
+                    </div>
+
+                    {/* Bottom Dashed Interaction Strip */}
+                    <div className="pt-2.5 border-t border-dashed border-[#D8CCB7] flex items-center justify-between text-[11px] text-[#7D6C5F]">
+                      <span>长按 / 点击操作</span>
+                      <span className="inline-flex items-center gap-2.5 text-[#5D5045] group-hover:text-[#3B5847] transition-colors">
+                        <Share2 className="w-3.5 h-3.5" />
+                        <Pencil className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
                   </div>
-                  <p className="text-[11px] sm:text-xs text-[#7D6C5F] line-clamp-2 leading-relaxed">
-                    {item.subtitle}
-                  </p>
-                  <div className="pt-2 border-t border-dashed border-[#EAE1D4] flex items-center justify-between text-[10.5px] text-[#9A887B]">
-                    <span>长按 / 点击操作</span>
-                    <span className="inline-flex items-center gap-2 text-[#4A8276]">
-                      <Share2 className="w-3 h-3" />
-                      <Pencil className="w-3 h-3" />
-                    </span>
-                  </div>
-                </div>
-              </button>
-            </motion.article>
-          ))}
+                </button>
+              </motion.article>
+            );
+          })}
         </div>
       )}
 
-      {/* Centered Apple-Style Card Action & Rename Modal (No Sliding Bottom Sheet) */}
+      {/* Centered Card Action & Rename Modal */}
       <AnimatePresence>
         {activeItem && (
           <div
@@ -454,7 +480,7 @@ export function NutShellAlbum({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
               onClick={closeModal}
-              className="absolute inset-0 bg-[#2C211A]/38 backdrop-blur-[3px]"
+              className="absolute inset-0 bg-[#132232]/62 backdrop-blur-[3px]"
             />
 
             <motion.div
@@ -462,7 +488,7 @@ export function NutShellAlbum({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 6 }}
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="relative w-full max-w-[360px] journal-album-card rounded-[24px] p-5 space-y-4 shadow-[0_24px_60px_rgba(44,33,26,0.22)]"
+              className="relative w-full max-w-[360px] scrapbook-card rounded-[12px] p-5 space-y-4 shadow-[0_24px_60px_rgba(10,18,28,0.48)]"
             >
               {/* Modal Top Bar */}
               <div className="flex items-center justify-between gap-3">
@@ -480,12 +506,12 @@ export function NutShellAlbum({
               </div>
 
               {/* Card Thumbnail & Title */}
-              <div className="flex items-center gap-3.5 p-3 rounded-2xl bg-white/90 border border-[#EFE7DC]">
-                <div className="w-16 h-20 rounded-xl bg-[#FAF7F2] border border-[#EFE7DC] p-1.5 shrink-0 flex items-center justify-center overflow-hidden">
+              <div className="flex items-center gap-3.5 p-3 rounded-[8px] bg-[#FAF6EC] border border-[#DDD2C0]">
+                <div className="w-16 h-16 rounded-[3px] bg-[#FFFDF9] border border-[#DDD2C0] p-1 shrink-0 overflow-hidden shadow-xs">
                   <SafeImage
                     src={activeItem.imageUrl}
                     alt={activeItem.title}
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-cover"
                   />
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">

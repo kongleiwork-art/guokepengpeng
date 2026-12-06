@@ -412,7 +412,7 @@ export function NutShellDiaryCheckIn({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.34, ease: EASE_ORGANIC }}
       aria-label="果壳日记每日签到"
-      className="studio-card wc-diary-surface rounded-[18px] sm:rounded-2xl p-3.5 sm:p-5 overflow-hidden relative space-y-3"
+      className="studio-card wc-diary-surface rounded-[10px] p-3.5 sm:p-5 overflow-hidden relative space-y-3"
     >
       {/* Subtle persistent mood watercolor ambient wash on diary paper */}
       {todayMood && (

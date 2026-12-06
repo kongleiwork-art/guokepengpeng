@@ -488,8 +488,8 @@ export function ChatMemorySnapshot({
   const isSpeakingMemoir = speakingId === memoirVoiceId;
 
   return (
-    <div className="relative z-10 border-b border-[#EAE1D3]/85 bg-[#FFFDF9]/74 backdrop-blur-md">
-      {/* Compact Top Snapshot Ribbon — Shared Keywords + Watercolor Emotion Preview */}
+    <div className="relative z-10 border-b border-dashed border-[#D6CBB8] bg-[#F4EDE0] text-[#342920]">
+      {/* Compact Top Snapshot Ribbon — Cotton Bookmark Strip */}
       <button
         type="button"
         onClick={() => {
@@ -502,7 +502,7 @@ export function ChatMemorySnapshot({
             ? '收起记忆快照与关键对话回忆录'
             : `展开记忆快照，当前对话氛围：${emotionProfile.dominant.label}`
         }
-        className="w-full px-4 sm:px-5 py-2.5 flex items-center justify-between gap-2.5 text-left transition-colors hover:bg-[#FAF5EC]/60 active:bg-[#F4EDE1]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4A8276]/40"
+        className="w-full px-4 sm:px-5 py-2.5 flex items-center justify-between gap-2.5 text-left transition-colors hover:bg-[#ECE3D2]/85 active:bg-[#E5DAC7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4B6B58]/40"
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <span className="inline-flex items-center gap-1.5 shrink-0 text-[#356B5F]">

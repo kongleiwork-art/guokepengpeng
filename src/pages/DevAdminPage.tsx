@@ -425,7 +425,7 @@ export function DevAdminPage() {
       {/* Compact Admin Token Strip */}
       <form
         onSubmit={handleAuthSubmit}
-        className="studio-card rounded-[18px] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4"
+        className="studio-card rounded-[10px] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4"
       >
         <div className="flex items-center gap-2.5 flex-1 min-w-0">
           <ShieldCheck className="w-4 h-4 text-[#4A8276] shrink-0" />
@@ -526,7 +526,7 @@ export function DevAdminPage() {
                 className="space-y-3.5 sm:space-y-4"
               >
                 {/* Live Runtime Control Deck */}
-                <section className="studio-card rounded-[20px] p-4 sm:p-5 space-y-4">
+                <section className="studio-card rounded-[10px] p-4 sm:p-5 space-y-4">
                   <div className="flex items-center justify-between gap-2 border-b border-[#EFE7DC] pb-3">
                     <div className="flex items-center gap-2">
                       <Sliders className="w-4 h-4 text-[#4A8276]" />
@@ -539,7 +539,7 @@ export function DevAdminPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     {/* Google Nano Tier Switch */}
-                    <div className="p-3.5 rounded-2xl studio-inset space-y-2.5">
+                    <div className="p-3.5 rounded-[10px] studio-inset space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-[#382A22]">
                           Google Nano 出图档位
@@ -595,7 +595,7 @@ export function DevAdminPage() {
                     </div>
 
                     {/* Cloud / Mock Emergency Switches */}
-                    <div className="p-3.5 rounded-2xl studio-inset space-y-2.5">
+                    <div className="p-3.5 rounded-[10px] studio-inset space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-[#382A22]">
                           模型通道与实材约束
@@ -798,7 +798,7 @@ export function DevAdminPage() {
                 className="space-y-4"
               >
                 {/* Booth Public Base URL Config */}
-                <section className="studio-card rounded-[20px] p-4 sm:p-5 space-y-3">
+                <section className="studio-card rounded-[10px] p-4 sm:p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="font-editorial text-base font-semibold text-[#382A22]">
@@ -856,7 +856,7 @@ export function DevAdminPage() {
                 </section>
 
                 {/* iPhone (iOS) Dedicated NFC Write & Tap Guide */}
-                <section className="studio-card rounded-[20px] p-4 sm:p-5 bg-[#FBF7F0]/90 space-y-2.5">
+                <section className="studio-card rounded-[10px] p-4 sm:p-5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-editorial text-base font-semibold text-[#382A22]">
                       iPhone 苹果手机碰一碰与写签方案
@@ -883,7 +883,7 @@ export function DevAdminPage() {
                 </section>
 
                 {/* Web NFC Tools & Batch Export */}
-                <section className="studio-card rounded-[20px] p-4 sm:p-5 space-y-4">
+                <section className="studio-card rounded-[10px] p-4 sm:p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE7DC] pb-3">
                     <div>
                       <h2 className="font-editorial text-base font-semibold text-[#382A22]">
@@ -1068,7 +1068,7 @@ export function DevAdminPage() {
                 transition={{ duration: 0.2, ease: EASE_STUDIO }}
                 className="space-y-4"
               >
-                <section className="studio-card rounded-[20px] p-4 sm:p-5 space-y-4">
+                <section className="studio-card rounded-[10px] p-4 sm:p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE7DC] pb-3">
                     <div className="flex items-center gap-2">
                       <Package className="w-4 h-4 text-[#4A8276]" />
@@ -1118,7 +1118,7 @@ export function DevAdminPage() {
                         exit={{ height: 0, opacity: 0 }}
                         className="overflow-hidden"
                       >
-                        <div className="p-3.5 rounded-2xl bg-[#FAF6F0] border border-[#E6DDD0] space-y-3">
+                        <div className="p-3.5 rounded-[10px] bg-[#FAF6F0] border border-[#E6DDD0] space-y-3">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span className="font-semibold text-[#382A22]">
                               导入团队真实材料清单（JSON）
@@ -1191,7 +1191,7 @@ export function DevAdminPage() {
                   {/* Inline Add Single Material Form */}
                   <form
                     onSubmit={handleAddMaterial}
-                    className="p-3.5 rounded-2xl studio-inset grid grid-cols-1 sm:grid-cols-12 gap-2"
+                    className="p-3.5 rounded-[10px] studio-inset grid grid-cols-1 sm:grid-cols-12 gap-2"
                   >
                     <input
                       type="text"

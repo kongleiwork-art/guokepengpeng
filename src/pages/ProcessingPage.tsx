@@ -88,7 +88,7 @@ export function ProcessingPage() {
   if (error) {
     return (
       <div className="max-w-[680px] mx-auto px-4 sm:px-8 py-8 sm:py-16">
-        <div className="studio-card rounded-[20px] p-6 sm:p-8 space-y-4">
+        <div className="studio-card rounded-[10px] p-6 sm:p-8 space-y-4">
           <h1 className="font-editorial text-2xl font-semibold text-[#382A22]">无法恢复任务进度</h1>
           <p className="text-sm text-[#6E5C50]">{error}</p>
           <Link to="/create" className="inline-block text-sm font-medium btn-icon-ghost">
@@ -107,7 +107,7 @@ export function ProcessingPage() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="studio-card rounded-[20px] p-5 sm:p-8 space-y-6 sm:space-y-7"
+        className="studio-card rounded-[10px] p-5 sm:p-8 space-y-6 sm:space-y-7"
       >
         <div className="space-y-2">
           <div className="text-[11px] font-mono tracking-wider uppercase text-[#9A887B] flex flex-wrap items-center gap-2">

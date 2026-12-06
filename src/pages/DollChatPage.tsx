@@ -18,19 +18,6 @@ import type { ChatMessage, DollDetail, MemoryItem } from '../lib/types';
 import { SafeImage } from '../components/SafeImage';
 import { WatercolorChatSkeleton } from '../components/WatercolorLoader';
 import { BreezeLeavesOverlay, DollVoiceButton, SoundwaveGlyph } from '../components/DollVoiceButton';
-import {
-  ChatPaperOverlay,
-  ChatPaperPicker,
-  loadChatDayPhaseMode,
-  loadChatPaperTexture,
-  loadChatSeasonMode,
-  saveChatDayPhaseMode,
-  saveChatPaperTexture,
-  saveChatSeasonMode,
-  type ChatDayPhaseMode,
-  type ChatPaperTextureId,
-  type ChatSeasonMode,
-} from '../components/ChatPaperTheme';
 import { ChatMemorySnapshot } from '../components/ChatMemorySnapshot';
 import { ChatMemoryBubblesLayer, useChatMemoryBubbles } from '../components/ChatMemoryBubbles';
 import { haptic } from '../lib/haptics';
@@ -80,9 +67,6 @@ export function DollChatPage() {
   );
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [autoVoice, setAutoVoice] = useState(false);
-  const [paperTexture, setPaperTexture] = useState<ChatPaperTextureId>(() => loadChatPaperTexture());
-  const [seasonMode, setSeasonMode] = useState<ChatSeasonMode>(() => loadChatSeasonMode());
-  const [dayPhaseMode, setDayPhaseMode] = useState<ChatDayPhaseMode>(() => loadChatDayPhaseMode());
   const autoVoiceRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -96,21 +80,6 @@ export function DollChatPage() {
   useEffect(() => {
     autoVoiceRef.current = autoVoice;
   }, [autoVoice]);
-
-  const handlePaperTextureChange = (next: ChatPaperTextureId) => {
-    setPaperTexture(next);
-    saveChatPaperTexture(next);
-  };
-
-  const handleSeasonModeChange = (next: ChatSeasonMode) => {
-    setSeasonMode(next);
-    saveChatSeasonMode(next);
-  };
-
-  const handleDayPhaseModeChange = (next: ChatDayPhaseMode) => {
-    setDayPhaseMode(next);
-    saveChatDayPhaseMode(next);
-  };
 
   const cacheKey = `nutshell_doll_snapshot_${dollId}`;
 
@@ -495,7 +464,7 @@ export function DollChatPage() {
   if (pageError || !doll) {
     return (
       <div className="max-w-[720px] mx-auto px-4 sm:px-8 py-12">
-        <div className="studio-card rounded-2xl p-6 sm:p-8 space-y-4">
+        <div className="studio-card rounded-[10px] p-6 sm:p-8 space-y-4">
           <h1 className="font-editorial text-xl sm:text-2xl font-semibold text-[#382A22]">
             无法进入对话空间
           </h1>
@@ -515,26 +484,26 @@ export function DollChatPage() {
   }
 
   return (
-    <div className="max-w-[1200px] mx-auto md:px-8 md:py-7">
-      {/* Desktop Breadcrumb (Mobile uses native iOS top nav bar) */}
-      <div className="hidden md:flex flex-wrap items-center justify-between gap-3 mb-5">
+    <div className="max-w-[1200px] mx-auto md:px-8 md:py-6">
+      {/* Desktop Breadcrumb on Indigo Denim Canvas */}
+      <div className="hidden md:flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5 text-xs">
           <Link
             to={`/d/${doll.id}`}
-            className="group inline-flex items-center gap-1.5 font-medium btn-icon-ghost"
+            className="group inline-flex items-center gap-1.5 font-medium denim-link-ghost"
           >
             <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-1" />
             <span>角色档案</span>
           </Link>
-          <span className="text-[#D8CFC2]" aria-hidden="true">/</span>
-          <span className="font-medium text-[#382A22]">{doll.name}</span>
-          <span className="font-mono text-[#4A8276]">{doll.persona.mbti}</span>
+          <span className="text-[#7890A8]" aria-hidden="true">/</span>
+          <span className="font-medium text-[#F6F1E7]">{doll.name}</span>
+          <span className="font-mono text-[#DDA959]">{doll.persona.mbti}</span>
         </div>
 
         <button
           type="button"
           onClick={handleCopyFixedLink}
-          className="inline-flex items-center gap-1.5 text-xs font-medium btn-icon-ghost whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 text-xs font-medium denim-link-ghost whitespace-nowrap"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
@@ -543,7 +512,7 @@ export function DollChatPage() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.65, opacity: 0 }}
               transition={{ duration: 0.14 }}
-              className="inline-flex text-[#4A8276]"
+              className="inline-flex text-[#DDA959]"
             >
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             </motion.span>
@@ -552,50 +521,33 @@ export function DollChatPage() {
         </button>
       </div>
 
-      {/* Responsive Workspace: Natural Page Scroll (No Nested Scrollboxes or Sliding Drawers) */}
+      {/* Indigo Denim Stitched Workspace + Cotton Sticky-Note Messages */}
       <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-6 items-start">
-        <section className="relative lg:col-span-8 bg-[#FDFBF8] lg:studio-card lg:rounded-2xl flex flex-col min-h-[calc(100dvh-3rem)] lg:min-h-[600px]">
-          {/* Lightweight Translucent Japanese Stationery Paper Texture & Season/Day-Night Light Overlay */}
-          <ChatPaperOverlay
-            texture={paperTexture}
-            seasonMode={seasonMode}
-            dayPhaseMode={dayPhaseMode}
-          />
-
-          {/* Sticky Character Bar */}
-          <div className="sticky top-12 md:top-16 lg:static z-20 px-4 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EAE2D6] flex items-center justify-between gap-2.5 sm:gap-3 ios-glass-bar lg:bg-[#FFFEFC]/92 lg:backdrop-blur-md lg:rounded-t-2xl">
+        <section className="relative lg:col-span-8 lg:rounded-[10px] lg:border lg:border-dashed lg:border-[#DFD7C8]/30 lg:bg-[#1E3348]/45 lg:shadow-[0_14px_34px_-14px_rgba(10,18,28,0.48)] flex flex-col min-h-[calc(100dvh-3.25rem)] lg:min-h-[620px]">
+          {/* Sticky Character Header Bar */}
+          <div className="sticky top-13 md:top-14 lg:static z-20 px-4 sm:px-5 py-2.5 sm:py-3.5 border-b border-dashed border-[#DFD7C8]/30 flex items-center justify-between gap-2.5 sm:gap-3 bg-[#223950]/94 backdrop-blur-md lg:rounded-t-[10px]">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full sm:rounded-xl overflow-hidden border border-[#E5DACB] specimen-stage-0 p-0.5 shrink-0 shadow-[0_2px_6px_rgba(56,42,34,0.06)]">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-[6px] overflow-hidden border border-[#DFD7C8]/50 bg-[#FFFDF9] p-0.5 shrink-0 shadow-[0_2px_8px_rgba(10,18,28,0.3)]">
                 <SafeImage
                   src={doll.avatarUrl}
                   alt={doll.name}
-                  className="w-full h-full object-contain"
+                  className="w-full h-full object-cover"
                 />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <h1 className="font-editorial text-[15px] sm:text-base font-semibold text-[#382A22] truncate">
+                  <h1 className="font-editorial text-[15px] sm:text-base font-semibold text-[#F7F2E8] truncate">
                     {doll.name}
                   </h1>
-                  <span className="text-[11px] font-mono text-[#4A8276] shrink-0">
+                  <span className="px-1.5 py-0.5 rounded-[4px] bg-[#4B6B58]/80 border border-[#DFD7C8]/30 text-[10.5px] font-mono text-[#F7F2E8] shrink-0">
                     {doll.persona.mbti}
                   </span>
                 </div>
-                <p className="text-[11px] text-[#9A887B] truncate">{doll.persona.name}</p>
+                <p className="text-[11px] text-[#B8C7D7] truncate">{doll.persona.name}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-              {/* Japanese Stationery Paper Texture, Season & Day/Night Light Switcher */}
-              <ChatPaperPicker
-                value={paperTexture}
-                onChange={handlePaperTextureChange}
-                seasonMode={seasonMode}
-                onSeasonModeChange={handleSeasonModeChange}
-                dayPhaseMode={dayPhaseMode}
-                onDayPhaseModeChange={handleDayPhaseModeChange}
-              />
-
               {/* Gentle Doll Voice Auto-Read / Stop Control */}
               <button
                 type="button"
@@ -617,8 +569,10 @@ export function DollChatPage() {
                       ? '关闭自动轻柔朗读'
                       : '开启新回复自动轻柔朗读'
                 }
-                className={`inline-flex items-center gap-1.5 py-1.5 text-xs font-medium btn-icon-ghost whitespace-nowrap ${
-                  speakingId || autoVoice ? 'text-[#356B5F]' : 'text-[#6E5C50]'
+                className={`inline-flex items-center gap-1.5 py-1.5 px-2 rounded-[6px] text-xs font-medium transition-colors whitespace-nowrap ${
+                  speakingId || autoVoice
+                    ? 'bg-white/12 text-[#E5B869]'
+                    : 'text-[#C8D4E1] hover:text-white hover:bg-white/8'
                 }`}
               >
                 <SoundwaveGlyph compact playing={Boolean(speakingId)} />
@@ -627,20 +581,20 @@ export function DollChatPage() {
                 </span>
                 {autoVoice && !speakingId && (
                   <span
-                    className="w-1.5 h-1.5 rounded-full bg-[#4A8276]"
+                    className="w-1.5 h-1.5 rounded-full bg-[#DDA959]"
                     aria-hidden="true"
                   />
                 )}
               </button>
 
-              {/* Mobile Clean Inline View Toggle: Chat <-> Memory (No Sliding Drawer) */}
+              {/* Mobile Clean Inline View Toggle: Chat <-> Memory */}
               <button
                 type="button"
                 onClick={() => {
                   haptic('selection');
                   setMobileTab((t) => (t === 'chat' ? 'memory' : 'chat'));
                 }}
-                className="lg:hidden inline-flex items-center gap-1 py-1.5 text-xs font-medium btn-icon-ghost text-[#4A8276]"
+                className="lg:hidden inline-flex items-center gap-1 py-1.5 px-2 rounded-[6px] text-xs font-medium text-[#E5B869] hover:bg-white/8"
               >
                 {mobileTab === 'chat' ? (
                   <>
@@ -659,10 +613,10 @@ export function DollChatPage() {
                 type="button"
                 onClick={handleCopyFixedLink}
                 aria-label="复制固定链接"
-                className="md:hidden inline-flex items-center justify-center p-1.5 btn-icon-ghost text-[#6E5C50]"
+                className="md:hidden inline-flex items-center justify-center p-1.5 text-[#D8E1EC] hover:text-white"
               >
                 {copied ? (
-                  <Check className="w-4 h-4 text-[#4A8276]" />
+                  <Check className="w-4 h-4 text-[#DDA959]" />
                 ) : (
                   <Copy className="w-4 h-4" />
                 )}
@@ -671,7 +625,7 @@ export function DollChatPage() {
               {doll.isOwner && doll.cardId && (
                 <Link
                   to={`/card/${doll.cardId}`}
-                  className="hidden sm:inline-flex text-xs font-medium btn-icon-ghost whitespace-nowrap"
+                  className="hidden sm:inline-flex text-xs font-medium denim-link-ghost whitespace-nowrap"
                 >
                   作品与出图 →
                 </Link>
@@ -711,29 +665,29 @@ export function DollChatPage() {
             />
           </div>
 
-          {/* Mobile Inline Memory Panel (replaces sliding drawer) */}
+          {/* Mobile Inline Memory Panel */}
           {mobileTab === 'memory' && (
             <div className="relative z-10 lg:hidden flex-1 p-4 space-y-4">
-              <div className="studio-card rounded-[20px] p-4 space-y-4">
-                <div className="flex items-center justify-between gap-2 border-b border-[#EAE2D6] pb-3">
+              <div className="studio-card rounded-[10px] p-4 space-y-4">
+                <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#DDD2C0] pb-3">
                   <div>
                     <h2 className="font-editorial text-base font-semibold text-[#382A22]">
                       角色记忆档案 ({memories.length})
                     </h2>
-                    <p className="text-[11px] text-[#9A887B] mt-0.5">
+                    <p className="text-[11px] text-[#7D6C5F] mt-0.5">
                       仅记录你明确确认的信息，透明可控
                     </p>
                   </div>
                 </div>
                 {renderMemoryPanelContent()}
               </div>
-              <p className="px-1 text-[11px] text-[#9A887B] leading-relaxed">
+              <p className="px-1 text-[11px] text-[#AFC0D2] leading-relaxed">
                 说明：删除记忆后，后续请求将不再注入该条目；若近期 20 条对话原文仍包含相同内容，角色仍可能从历史上下文中读取。
               </p>
             </div>
           )}
 
-          {/* Messages Stream (Natural Document Flow, Blank-Space Tap Spawns Memory Bubbles) */}
+          {/* Messages Stream on Indigo Denim Canvas */}
           <div
             onClick={handleBlankCanvasClick}
             className={`relative z-10 ${
@@ -757,25 +711,25 @@ export function DollChatPage() {
                 >
                   <div
                     data-memory-bubble-ignore="true"
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full sm:rounded-lg overflow-hidden border border-[#EAE2D6] bg-white p-0.5 shrink-0 mt-0.5"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-[6px] overflow-hidden border border-[#DFD7C8]/45 bg-[#FFFDF9] p-0.5 shrink-0 mt-0.5 shadow-sm"
                   >
-                    <SafeImage src={doll.avatarUrl} alt={doll.name} className="w-full h-full object-contain" />
+                    <SafeImage src={doll.avatarUrl} alt={doll.name} className="w-full h-full object-cover" />
                   </div>
                   <div data-memory-bubble-ignore="true" className="space-y-1.5 min-w-0">
-                    <div className="text-[11px] text-[#9A887B] flex items-center gap-1.5">
+                    <div className="text-[11px] text-[#B8C7D7] flex items-center gap-1.5">
                       <span>{doll.name}</span>
                       {isOpeningSpeaking && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-[#4A8276]">清风轻语中</span>
+                          <span className="text-[#E5B869]">清风轻语中</span>
                         </>
                       )}
                     </div>
                     <div
-                      className={`relative overflow-hidden px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-[20px] rounded-tl-md text-[14.5px] sm:text-sm leading-relaxed transition-all duration-300 ${
+                      className={`relative overflow-hidden px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-[10px] rounded-tl-[3px] text-[14.5px] sm:text-sm leading-relaxed transition-all duration-300 ${
                         isOpeningSpeaking
-                          ? 'bg-[#F3FAF7] border border-[#4A8276]/45 text-[#2C463F] shadow-[0_6px_18px_rgba(74,130,118,0.12)]'
-                          : 'chat-bubble-doll text-[#382A22]'
+                          ? 'bg-[#EEF5EF] border border-[#6E947E] text-[#22382C] shadow-[0_6px_18px_rgba(10,18,28,0.38)]'
+                          : 'chat-bubble-doll text-[#342920]'
                       }`}
                     >
                       <BreezeLeavesOverlay active={isOpeningSpeaking} />
@@ -803,7 +757,7 @@ export function DollChatPage() {
                     className="flex justify-end"
                   >
                     <div data-memory-bubble-ignore="true" className="max-w-[84%]">
-                      <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-[20px] rounded-tr-md chat-bubble-user text-[#24463E] text-[14.5px] sm:text-sm leading-relaxed whitespace-pre-wrap">
+                      <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-[10px] rounded-tr-[3px] chat-bubble-user text-[#203329] text-[14.5px] sm:text-sm leading-relaxed whitespace-pre-wrap">
                         {msg.content}
                       </div>
                     </div>
@@ -826,12 +780,12 @@ export function DollChatPage() {
                 >
                   <div
                     data-memory-bubble-ignore="true"
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full sm:rounded-lg overflow-hidden border border-[#EAE2D6] bg-white p-0.5 shrink-0 mt-0.5"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-[6px] overflow-hidden border border-[#DFD7C8]/45 bg-[#FFFDF9] p-0.5 shrink-0 mt-0.5 shadow-sm"
                   >
-                    <SafeImage src={doll.avatarUrl} alt={doll.name} className="w-full h-full object-contain" />
+                    <SafeImage src={doll.avatarUrl} alt={doll.name} className="w-full h-full object-cover" />
                   </div>
                   <div data-memory-bubble-ignore="true" className="space-y-1.5 min-w-0">
-                    <div className="text-[11px] text-[#9A887B] flex flex-wrap items-center gap-1.5">
+                    <div className="text-[11px] text-[#B8C7D7] flex flex-wrap items-center gap-1.5">
                       <span>{doll.name}</span>
                       {msg.provider && (
                         <>
@@ -848,19 +802,19 @@ export function DollChatPage() {
                       {msg.status === 'streaming' && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-[#4A8276]">正在输入…</span>
+                          <span className="text-[#E5B869]">正在输入…</span>
                         </>
                       )}
                       {isSpeaking && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-[#4A8276]">清风轻语中</span>
+                          <span className="text-[#E5B869]">清风轻语中</span>
                         </>
                       )}
                       {isFailed && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-[#B84A39] font-medium">
+                          <span className="text-[#F1A396] font-medium">
                             {msg.status === 'incomplete' ? '回复中断' : '回复失败'}
                             {msg.errorCode ? ` (${msg.errorCode})` : ''}
                           </span>
@@ -868,12 +822,12 @@ export function DollChatPage() {
                       )}
                     </div>
                     <div
-                      className={`relative overflow-hidden px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-[20px] rounded-tl-md text-[14.5px] sm:text-sm leading-relaxed whitespace-pre-wrap transition-all duration-300 ${
+                      className={`relative overflow-hidden px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-[10px] rounded-tl-[3px] text-[14.5px] sm:text-sm leading-relaxed whitespace-pre-wrap transition-all duration-300 ${
                         isFailed
                           ? 'bg-[#FDF2F0] border border-[#E5B8B0] text-[#382A22]'
                           : isSpeaking
-                            ? 'bg-[#F3FAF7] border border-[#4A8276]/45 text-[#2C463F] shadow-[0_6px_18px_rgba(74,130,118,0.12)]'
-                            : 'chat-bubble-doll text-[#382A22]'
+                            ? 'bg-[#EEF5EF] border border-[#6E947E] text-[#22382C] shadow-[0_6px_18px_rgba(10,18,28,0.38)]'
+                            : 'chat-bubble-doll text-[#342920]'
                       }`}
                     >
                       <BreezeLeavesOverlay active={isSpeaking} />
@@ -890,7 +844,7 @@ export function DollChatPage() {
                                     repeat: Infinity,
                                     delay: dot * 0.16,
                                   }}
-                                  className="w-1.5 h-1.5 rounded-full bg-[#4A8276]"
+                                  className="w-1.5 h-1.5 rounded-full bg-[#4B6B58]"
                                 />
                               ))}
                             </span>
@@ -912,9 +866,9 @@ export function DollChatPage() {
                           <button
                             type="button"
                             onClick={() => handleRetryFailed(msg.clientMessageId, originalUserText)}
-                            className="group inline-flex items-center gap-1.5 text-xs font-medium btn-icon-ghost py-1"
+                            className="group inline-flex items-center gap-1.5 text-xs font-medium denim-link-ghost py-1"
                           >
-                            <RefreshCw className="w-3.5 h-3.5 text-[#4A8276] transition-transform duration-300 group-hover:rotate-180" />
+                            <RefreshCw className="w-3.5 h-3.5 text-[#DDA959] transition-transform duration-300 group-hover:rotate-180" />
                             <span>重试回复（不重复发送原消息）</span>
                           </button>
                         )}
@@ -930,7 +884,7 @@ export function DollChatPage() {
                 data-memory-bubble-ignore="true"
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="p-3.5 rounded-xl border border-[#E5B8B0] bg-[#FDF2F0] text-xs text-[#9E3D2E] flex flex-wrap items-center justify-between gap-2"
+                className="p-3.5 rounded-[8px] border border-[#E5B8B0] bg-[#FDF2F0] text-xs text-[#9E3D2E] flex flex-wrap items-center justify-between gap-2"
               >
                 <div>
                   <span className="font-mono font-medium mr-1.5">[{streamError.code}]</span>
@@ -952,20 +906,20 @@ export function DollChatPage() {
 
             {/* Whisper-quiet blank-space interaction cue */}
             <div className="pt-4 pb-1 text-center select-none">
-              <span className="text-[11px] tracking-wide text-[#ACA093]/85">
-                轻点空白纸面，浮现近期记忆气泡
+              <span className="text-[11px] tracking-wide text-[#AFC0D2]/75">
+                轻点空白手帐布面，浮现近期记忆气泡
               </span>
             </div>
 
             <div ref={bottomRef} />
           </div>
 
-          {/* Sticky Bottom Composer */}
+          {/* Sticky Bottom Composer on Deep Indigo Denim Canvas */}
           <form
             onSubmit={handleSubmit}
             className={`${
               mobileTab === 'memory' ? 'hidden lg:block' : 'block'
-            } sticky bottom-0 z-20 px-3.5 sm:px-4 pt-2.5 safe-pb border-t border-[#EAE2D6] space-y-2 ios-glass-bar lg:bg-white/95 lg:rounded-b-2xl`}
+            } sticky bottom-0 z-20 px-3.5 sm:px-4 pt-2.5 safe-pb border-t border-dashed border-[#DFD7C8]/30 space-y-2 bg-[#20364C]/96 backdrop-blur-md lg:rounded-b-[10px]`}
           >
             <div className="flex items-center justify-between gap-2 px-0.5">
               <button
@@ -975,15 +929,15 @@ export function DollChatPage() {
                   setRememberToggle((v) => !v);
                 }}
                 className={`inline-flex items-center gap-1.5 text-xs font-medium transition-colors ${
-                  rememberToggle ? 'text-[#3B6C61]' : 'text-[#6E5C50] hover:text-[#382A22]'
+                  rememberToggle ? 'text-[#E5B869]' : 'text-[#C8D4E2] hover:text-[#FAF5EA]'
                 }`}
               >
                 <BookmarkPlus
-                  className={`w-3.5 h-3.5 ${rememberToggle ? 'text-[#4A8276]' : ''}`}
+                  className={`w-3.5 h-3.5 ${rememberToggle ? 'text-[#DDA959]' : ''}`}
                 />
                 <span>{rememberToggle ? '已开启：同步写入记忆' : '附带记住一件事'}</span>
               </button>
-              <span className="hidden sm:inline text-[11px] text-[#9A887B]">
+              <span className="hidden sm:inline text-[11px] text-[#9EB0C4]">
                 支持以“记住：……”开头直接写入
               </span>
             </div>
@@ -1003,7 +957,7 @@ export function DollChatPage() {
                     onChange={(e) => setRememberText(e.target.value)}
                     placeholder="填写希望角色记住的事，例如：我下周五要参加路演"
                     maxLength={300}
-                    className="w-full px-3.5 py-2 text-[16px] sm:text-xs bg-[#FAF7F2] border border-[#DFD5C7] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4A8276]/25 focus:border-[#4A8276]"
+                    className="w-full px-3.5 py-2 text-[16px] sm:text-xs text-[#342920] placeholder:text-[#968372] bg-[#F7F1E5] border border-[#D3C7B4] rounded-[8px] focus:outline-none focus:bg-[#FFFDF9] focus:ring-2 focus:ring-[#DDA959]/35 focus:border-[#DDA959]"
                   />
                 </motion.div>
               )}
@@ -1024,7 +978,7 @@ export function DollChatPage() {
                 }}
                 placeholder={`给 ${doll.name} 写一句话…`}
                 disabled={sending}
-                className="flex-1 resize-none px-4 py-2.5 text-[16px] sm:text-sm bg-[#FFFDF9]/92 border border-[#DFD5C6] rounded-[22px] shadow-[inset_0_1px_2px_rgba(56,42,34,0.04)] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#4A8276]/20 focus:border-[#4A8276] disabled:opacity-60 transition-all max-h-28"
+                className="flex-1 resize-none px-4 py-2.5 text-[16px] sm:text-sm text-[#342920] placeholder:text-[#968372] bg-[#F7F1E5] border border-[#D3C7B4] rounded-[10px] shadow-[inset_0_1px_2px_rgba(56,42,34,0.06)] focus:outline-none focus:bg-[#FFFDF9] focus:ring-2 focus:ring-[#DDA959]/35 focus:border-[#DDA959] disabled:opacity-60 transition-all max-h-28"
               />
               <button
                 type="submit"
@@ -1041,21 +995,21 @@ export function DollChatPage() {
 
         {/* Desktop Right Memory Sidebar */}
         <aside className="hidden lg:block lg:col-span-4 lg:sticky lg:top-24 space-y-4">
-          <div className="studio-card rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2 border-b border-[#EAE2D6] pb-3.5">
+          <div className="studio-card rounded-[10px] p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2 border-b border-dashed border-[#DDD2C0] pb-3.5">
               <div>
                 <h2 className="font-editorial text-base font-semibold text-[#382A22]">角色记忆档案</h2>
-                <p className="text-[11px] text-[#9A887B] mt-0.5">
+                <p className="text-[11px] text-[#7D6C5F] mt-0.5">
                   仅记录你明确确认的信息，透明可控
                 </p>
               </div>
-              <span className="text-xs font-mono tabular-nums text-[#9A887B]">
+              <span className="text-xs font-mono tabular-nums text-[#7D6C5F]">
                 {memories.length} 项
               </span>
             </div>
             {renderMemoryPanelContent()}
           </div>
-          <p className="px-1 text-[11px] text-[#9A887B] leading-relaxed">
+          <p className="px-1 text-[11px] text-[#AFC0D2] leading-relaxed">
             说明：删除记忆后，后续请求将不再注入该条目；若近期 20 条对话原文仍包含相同内容，角色仍可能从历史上下文中读取。
           </p>
         </aside>

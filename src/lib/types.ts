@@ -28,6 +28,7 @@ export interface PersonaPublic {
   visualTrait?: string;
   recommendedMaterials?: string[];
   openingLine: string;
+  imageUrl?: string;
   featured?: boolean;
 }
 

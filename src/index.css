@@ -6,25 +6,25 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Quicksand", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-paper: #FAF7F2;
-  --color-surface: #FFFDF9;
-  --color-surface-subtle: #F4EFE7;
-  --color-border-hairline: #E6DDD0;
-  --color-ink: #382A22;
-  --color-ink-secondary: #6E5C50;
-  --color-ink-muted: #968477;
-  --color-mint: #4A8276;
-  --color-mint-hover: #3B6C61;
-  --color-mint-tint: #ECF5F2;
-  --color-bell: #C9963B;
+  --color-paper: #253D55;
+  --color-surface: #F6F0E3;
+  --color-surface-subtle: #EFE7D7;
+  --color-border-hairline: #D6CBB8;
+  --color-ink: #342920;
+  --color-ink-secondary: #6B5A4C;
+  --color-ink-muted: #8E7B6A;
+  --color-mint: #4B6B58;
+  --color-mint-hover: #3B5847;
+  --color-mint-tint: #E4ECE5;
+  --color-bell: #DDA959;
   --color-danger: #B84A39;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: var(--color-paper);
-    color: var(--color-ink);
+    background-color: #243B53;
+    color: #F5EFE4;
     scroll-behavior: smooth;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
@@ -73,106 +73,274 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* Sunlit Kyoto Atelier Stationery Canvas — warm dappled morning light + ultra-fine cotton dots */
+/* Deep Indigo Denim Book-Cover Canvas — fine twill + warm cotton threads */
 .journal-paper {
-  background-color: #FAF6F0;
+  background-color: #253D55;
   background-image:
-    radial-gradient(ellipse 75% 48% at 10% 0%, rgba(235, 206, 166, 0.24) 0%, rgba(235, 206, 166, 0.06) 44%, transparent 72%),
-    radial-gradient(ellipse 68% 52% at 94% 12%, rgba(124, 178, 165, 0.14) 0%, rgba(124, 178, 165, 0.03) 45%, transparent 72%),
-    radial-gradient(ellipse 60% 44% at 80% 96%, rgba(218, 182, 138, 0.15) 0%, transparent 66%),
-    radial-gradient(rgba(128, 106, 88, 0.085) 0.9px, transparent 0.9px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
-  background-attachment: fixed, fixed, fixed, scroll;
+    radial-gradient(ellipse 85% 65% at 50% 0%, rgba(56, 88, 120, 0.36) 0%, transparent 72%),
+    radial-gradient(ellipse 75% 65% at 15% 100%, rgba(20, 35, 52, 0.42) 0%, transparent 74%),
+    radial-gradient(ellipse 70% 55% at 92% 94%, rgba(18, 32, 48, 0.38) 0%, transparent 72%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(12, 22, 34, 0.09) 0px,
+      rgba(12, 22, 34, 0.09) 1px,
+      transparent 1px,
+      transparent 6px
+    ),
+    radial-gradient(rgba(235, 226, 206, 0.045) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, auto, auto, 18px 18px;
+  background-attachment: fixed, fixed, fixed, scroll, scroll, scroll;
 }
 
-/* Apple iOS frosted translucent navigation & tab bars with specular top edge */
+/* Subtle left spine saddle-stitch track on tablet/desktop */
+.denim-book-shell {
+  position: relative;
+}
+
+@media (min-width: 768px) {
+  .denim-book-shell::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 16px;
+    width: 14px;
+    pointer-events: none;
+    z-index: 25;
+    border-left: 1.5px dashed rgba(235, 226, 206, 0.24);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 44px,
+      rgba(235, 226, 206, 0.26) 44px,
+      rgba(235, 226, 206, 0.26) 46px,
+      transparent 46px,
+      transparent 96px
+    );
+    background-size: 10px 96px;
+    background-repeat: repeat-y;
+    background-position: left center;
+  }
+}
+
+/* Indigo Denim Stitched Top Header Bar */
 .ios-glass-bar {
-  background-color: rgba(251, 248, 243, 0.84);
-  -webkit-backdrop-filter: saturate(190%) blur(22px);
-  backdrop-filter: saturate(190%) blur(22px);
+  background-color: rgba(33, 55, 78, 0.9);
+  -webkit-backdrop-filter: saturate(140%) blur(18px);
+  backdrop-filter: saturate(140%) blur(18px);
+  border-bottom: 1.5px dashed rgba(235, 226, 206, 0.34);
   box-shadow:
-    inset 0 -0.5px 0 rgba(56, 42, 34, 0.06),
-    0 1px 12px -4px rgba(56, 42, 34, 0.06);
+    inset 0 -1px 0 rgba(12, 22, 34, 0.26),
+    0 4px 16px -6px rgba(10, 18, 28, 0.48);
 }
 
+/* Floating Warm Cotton-Paper Bottom Tab Strip (Deckle Edge on Desktop) */
 .ios-tab-bar {
-  background-color: rgba(255, 253, 249, 0.88);
-  -webkit-backdrop-filter: saturate(200%) blur(26px);
-  backdrop-filter: saturate(200%) blur(26px);
+  position: relative;
+  isolation: isolate;
+  background-color: #EFE8D8;
+  background-image:
+    linear-gradient(180deg, #F4EEE0 0%, #EAE1CE 100%),
+    radial-gradient(rgba(128, 106, 88, 0.08) 0.8px, transparent 0.8px);
+  background-size: 100% 100%, 14px 14px;
+  border-top: 1px solid rgba(255, 253, 248, 0.72);
   box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.95),
-    0 -0.5px 0 rgba(56, 42, 34, 0.09),
-    0 -8px 24px -10px rgba(56, 42, 34, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 -6px 24px -8px rgba(10, 18, 28, 0.45);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @media (min-width: 768px) {
   .ios-tab-bar {
-    background-color: rgba(255, 253, 249, 0.84);
-    border: 1px solid rgba(56, 42, 34, 0.09);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.96),
-      inset 0 -1px 0 rgba(56, 42, 34, 0.03),
-      0 14px 36px -10px rgba(56, 42, 34, 0.16),
-      0 3px 10px -2px rgba(56, 42, 34, 0.06);
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    filter: drop-shadow(0 2px 4px rgba(10, 18, 28, 0.22)) drop-shadow(0 14px 30px rgba(10, 18, 28, 0.5));
     padding-bottom: 0;
+  }
+
+  .ios-tab-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-color: #EFE8D8;
+    background-image:
+      linear-gradient(180deg, #F5EFE2 0%, #EAE1CD 100%),
+      radial-gradient(rgba(128, 106, 88, 0.09) 0.85px, transparent 0.85px);
+    background-size: 100% 100%, 14px 14px;
+    clip-path: polygon(
+      0.2% 4.5%, 4.5% 1.2%, 11% 3.2%, 18% 0.6%, 26% 2.8%, 34% 0.4%, 43% 2.5%, 52% 0.8%, 61% 3%, 70% 0.7%, 79% 2.9%, 88% 0.9%, 95.5% 3.1%, 99.6% 1.4%,
+      99.8% 18%, 99.1% 38%, 99.9% 58%, 99.2% 78%, 99.7% 95.5%,
+      95.2% 98.8%, 88% 96.4%, 80% 99.3%, 71% 96.8%, 62% 99.4%, 52% 97.1%, 42% 99.2%, 33% 96.6%, 24% 99.1%, 15% 96.9%, 7% 99%, 1.4% 96.8%,
+      0.3% 82%, 0.8% 60%, 0.1% 38%, 0.7% 19%
+    );
   }
 }
 
-/* Native Apple iOS Segmented Control track */
+/* Forest-Green Stitched Cloth Patch for Active Bottom Tab */
+.denim-nav-patch {
+  background: linear-gradient(180deg, #547561 0%, #446452 100%);
+  border-radius: 6px;
+  border: 1px solid #385445;
+  box-shadow:
+    inset 0 0 0 2px rgba(246, 241, 231, 0.16),
+    0 2px 6px rgba(24, 38, 30, 0.28);
+}
+
+.denim-nav-patch::after {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 4px;
+  border: 1px dashed rgba(246, 241, 231, 0.42);
+  pointer-events: none;
+}
+
+/* Warm Cotton-Paper Segmented Control Track with Soft Deckle Edge */
 .ios-segmented {
-  background-color: rgba(232, 223, 210, 0.68);
-  border: 1px solid rgba(56, 42, 34, 0.055);
-  border-radius: 14px;
-  padding: 3px;
-  box-shadow: inset 0 1px 2px rgba(56, 42, 34, 0.04);
+  position: relative;
+  isolation: isolate;
+  padding: 4px;
+  background: transparent;
+  filter: drop-shadow(0 2px 5px rgba(10, 18, 28, 0.24)) drop-shadow(0 8px 18px rgba(10, 18, 28, 0.34));
+}
+
+.ios-segmented::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #E5DCCB;
+  background-image:
+    linear-gradient(180deg, #EAE2D3 0%, #E0D5C1 100%),
+    radial-gradient(rgba(128, 106, 88, 0.085) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 14px 14px;
+  clip-path: polygon(
+    0.3% 5%, 5% 1.2%, 13% 3.8%, 22% 0.8%, 31% 3.4%, 41% 0.7%, 51% 3.2%, 61% 0.9%, 71% 3.5%, 81% 1.1%, 90% 3.6%, 96% 1%, 99.6% 4.2%,
+    99.8% 26%, 99.1% 52%, 99.7% 78%, 99.4% 95%,
+    94.5% 98.8%, 86% 96.2%, 76% 99.2%, 66% 96.5%, 55% 99.3%, 44% 96.4%, 34% 99.1%, 24% 96.3%, 14% 98.9%, 5% 96.4%, 0.5% 98.4%,
+    0.2% 76%, 0.8% 48%, 0.2% 24%
+  );
 }
 
 .ios-segmented-thumb {
-  background: linear-gradient(180deg, #FFFFFF 0%, #FDFBF7 100%);
-  border-radius: 11px;
+  background: linear-gradient(180deg, #FCF8EF 0%, #F5EEE0 100%);
+  border-radius: 5px;
+  border: 1px solid rgba(154, 134, 110, 0.24);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 1px 2px rgba(56, 42, 34, 0.08),
-    0 3px 8px -2px rgba(56, 42, 34, 0.07);
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 1px 3px rgba(56, 42, 34, 0.12);
+}
+
+/* Muted Sage Handmade Deckle-Edge Paper CTA Button on Denim Surface */
+.btn-denim-sage {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  color: #253A2F;
+  filter: drop-shadow(0 2px 5px rgba(10, 18, 28, 0.26)) drop-shadow(0 6px 14px rgba(10, 18, 28, 0.34));
+  transition:
+    filter 180ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-denim-sage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #CFDACC 0%, #C0CEBC 100%),
+    radial-gradient(rgba(37, 58, 47, 0.06) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 12px 12px;
+  clip-path: polygon(
+    0.5% 7%, 7% 1.6%, 16% 5%, 26% 1.2%, 37% 4.5%, 49% 1%, 60% 4.4%, 72% 1.3%, 83% 4.8%, 93% 1.5%, 99.4% 5.5%,
+    99.8% 30%, 98.8% 58%, 99.6% 88%,
+    94% 98.6%, 83% 95.4%, 72% 98.9%, 60% 95.6%, 48% 99%, 36% 95.8%, 24% 98.7%, 13% 95.5%, 4% 98.4%,
+    0.4% 82%, 1.1% 52%, 0.3% 26%
+  );
+}
+
+.btn-denim-sage:hover:not(:disabled) {
+  filter: brightness(1.04) drop-shadow(0 4px 8px rgba(10, 18, 28, 0.32)) drop-shadow(0 10px 20px rgba(10, 18, 28, 0.42));
+}
+
+.btn-denim-sage:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Light Cream Link / Ghost Action on Dark Denim Canvas */
+.denim-link-ghost {
+  background-color: transparent;
+  color: #D7E1EC;
+  transition:
+    color 180ms ease,
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.denim-link-ghost:hover:not(:disabled) {
+  color: #FAF5EA;
+}
+
+.denim-link-ghost:active:not(:disabled) {
+  opacity: 0.7;
+  transform: scale(0.97);
 }
 
 .safe-pb {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
 
-/* Flagship Kyoto Atelier Paper Card — layered warm depth + specular top edge */
+/* Handmade Cotton-Paper Card on Indigo Denim Canvas */
 .studio-card {
-  background: linear-gradient(180deg, #FFFDFB 0%, #FFFDF9 100%);
-  border: 1px solid rgba(114, 92, 74, 0.13);
+  color: #342920;
+  background-color: #F6F0E3;
+  background-image:
+    radial-gradient(ellipse 85% 60% at 15% 8%, rgba(255, 253, 248, 0.7) 0%, transparent 64%),
+    radial-gradient(ellipse 70% 55% at 88% 92%, rgba(214, 198, 174, 0.24) 0%, transparent 68%),
+    radial-gradient(rgba(128, 106, 88, 0.07) 0.8px, transparent 0.8px);
+  background-size: 100% 100%, 100% 100%, 16px 16px;
+  border: 1px solid rgba(255, 252, 244, 0.42);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    0 1px 2px rgba(56, 42, 34, 0.035),
-    0 10px 28px -12px rgba(68, 50, 36, 0.11);
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 2px 4px rgba(10, 18, 28, 0.2),
+    0 12px 28px -12px rgba(10, 18, 28, 0.48);
 }
 
 .studio-card-hover {
   transition:
-    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease,
-    background-color 220ms ease;
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
   will-change: transform;
 }
 
 .studio-card-hover:hover {
   transform: translateY(-2px);
-  border-color: rgba(74, 130, 118, 0.3);
+  border-color: rgba(255, 252, 244, 0.65);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    0 4px 10px rgba(56, 42, 34, 0.05),
-    0 20px 40px -14px rgba(58, 86, 78, 0.16);
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 4px 10px rgba(10, 18, 28, 0.24),
+    0 20px 38px -12px rgba(10, 18, 28, 0.56);
 }
 
 /* Understated sunlit parchment inset panel */
 .studio-inset {
-  background-color: rgba(248, 243, 235, 0.82);
-  border: 1px solid rgba(226, 216, 202, 0.85);
+  color: #342920;
+  background-color: rgba(238, 230, 214, 0.86);
+  border: 1px solid rgba(196, 180, 156, 0.72);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
@@ -284,39 +452,44 @@
   background-size: 100% 100%, 100% 100%, 16px 16px;
 }
 
-/* Tactile stationery chat bubbles */
+/* Tactile stationery chat bubbles (Indigo Denim Sticky Notes) */
 .chat-bubble-doll {
-  background: linear-gradient(180deg, #FCF8F2 0%, #F5EFE5 100%);
-  border: 1px solid rgba(214, 202, 186, 0.85);
+  color: #342920;
+  background-color: #F6F0E3;
+  background-image:
+    radial-gradient(ellipse 85% 60% at 15% 8%, rgba(255, 253, 248, 0.72) 0%, transparent 64%),
+    radial-gradient(rgba(128, 106, 88, 0.07) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 14px 14px;
+  border: 1px solid rgba(255, 252, 244, 0.45);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    0 2px 8px -4px rgba(56, 42, 34, 0.1);
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    0 4px 14px -6px rgba(10, 18, 28, 0.42);
 }
 
 .chat-bubble-user {
-  background: linear-gradient(180deg, #EAF4F1 0%, #DFEFEA 100%);
-  border: 1px solid rgba(170, 205, 195, 0.85);
+  color: #203329;
+  background: linear-gradient(180deg, #CFDACC 0%, #C1CEBD 100%);
+  border: 1px solid rgba(255, 253, 248, 0.46);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.78),
-    0 2px 8px -4px rgba(58, 108, 97, 0.14);
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 4px 14px -6px rgba(10, 18, 28, 0.42);
 }
 
 /* =========================================================
-   Apple + Japanese Stationery Differentiated Button System
-   (Distinct shapes, materials & visual weight — NO uniform boxes)
+   Forest-Green & Warm Cotton-Paper Button System
+   Clean crisp small-radius craft edges
    ========================================================= */
 
-/* 1. Flagship Primary Action — Organic Capsule with subtle botanical sheen */
+/* 1. Flagship Primary Action — Forest-Green Stitched Cloth Button */
 .btn-capsule-primary,
 .btn-primary-studio {
-  background: linear-gradient(180deg, #538E81 0%, #447B6F 100%);
-  color: #FFFFFF;
-  border: 1px solid #3D7065;
-  border-radius: 9999px;
+  background: linear-gradient(180deg, #547561 0%, #446452 100%);
+  color: #FAF6EE;
+  border: 1px solid #395545;
+  border-radius: 8px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 2px 6px rgba(58, 108, 97, 0.18),
-    0 6px 16px -6px rgba(58, 108, 97, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 3px 10px -3px rgba(14, 24, 34, 0.32);
   transition:
     filter 200ms ease,
     border-color 200ms ease,
@@ -327,36 +500,36 @@
 
 .btn-capsule-primary:hover:not(:disabled),
 .btn-primary-studio:hover:not(:disabled) {
-  filter: brightness(0.96);
+  filter: brightness(1.04);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 6px 18px -4px rgba(58, 108, 97, 0.34);
+    0 6px 16px -4px rgba(14, 24, 34, 0.38);
 }
 
 .btn-capsule-primary:active:not(:disabled),
 .btn-primary-studio:active:not(:disabled) {
-  transform: scale(0.968);
-  filter: brightness(0.92);
+  transform: scale(0.97);
+  filter: brightness(0.95);
 }
 
 .btn-capsule-primary:disabled,
 .btn-primary-studio:disabled {
-  background: #D1C8BC;
-  border-color: #C7BDB0;
-  color: #FAF7F2;
+  background: #BDB6AA;
+  border-color: #ACA497;
+  color: #FAF6EE;
   box-shadow: none;
   cursor: not-allowed;
 }
 
 /* 2. Botanical Watercolor Stamp Action — Diary Check-in */
 .btn-stamp-water {
-  background: linear-gradient(135deg, #ECF6F2 0%, #DCEEE7 100%);
-  color: #2B5C51;
-  border: 1px dashed #8BB7A9;
-  border-radius: 9999px;
+  background: linear-gradient(135deg, #E7EFE8 0%, #D9E6DB 100%);
+  color: #2A4939;
+  border: 1px dashed #6B8D7A;
+  border-radius: 8px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 2px 8px -2px rgba(74, 130, 118, 0.18);
+    0 2px 8px -2px rgba(56, 78, 66, 0.16);
   transition:
     background-color 200ms ease,
     border-color 200ms ease,
@@ -366,22 +539,22 @@
 }
 
 .btn-stamp-water:hover:not(:disabled) {
-  border-color: #4A8276;
+  border-color: #4B6B58;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 4px 12px -2px rgba(74, 130, 118, 0.25);
+    0 4px 12px -2px rgba(56, 78, 66, 0.24);
 }
 
 .btn-stamp-water:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: scale(0.965);
 }
 
-/* 3. Apple iOS Tinted Pill — Quick Contextual Action (Light, borderless wash) */
+/* 3. Muted Sage Handmade Paper Action */
 .btn-ink-tinted {
-  background-color: rgba(74, 130, 118, 0.11);
-  color: #2E6156;
-  border: 1px solid rgba(74, 130, 118, 0.14);
-  border-radius: 9999px;
+  background-color: rgba(75, 107, 88, 0.13);
+  color: #2A4B3A;
+  border: 1px solid rgba(75, 107, 88, 0.24);
+  border-radius: 7px;
   transition:
     background-color 180ms ease,
     border-color 180ms ease,
@@ -392,14 +565,14 @@
 }
 
 .btn-ink-tinted:hover:not(:disabled) {
-  background-color: rgba(74, 130, 118, 0.18);
-  border-color: rgba(74, 130, 118, 0.24);
-  color: #244F45;
+  background-color: rgba(75, 107, 88, 0.21);
+  border-color: rgba(75, 107, 88, 0.34);
+  color: #1F3B2D;
 }
 
 .btn-ink-tinted:active:not(:disabled) {
-  transform: scale(0.96);
-  background-color: rgba(74, 130, 118, 0.22);
+  transform: scale(0.965);
+  background-color: rgba(75, 107, 88, 0.26);
 }
 
 .btn-ink-tinted:disabled {
@@ -407,14 +580,14 @@
   cursor: not-allowed;
 }
 
-/* 4. Warm Cotton-Paper Soft Secondary Pill — Subordinate Companion Action */
+/* 4. Warm Cotton-Paper Soft Secondary Button */
 .btn-paper-soft,
 .btn-secondary-studio {
-  background-color: rgba(255, 253, 249, 0.88);
-  color: #4D3D34;
-  border: 1px solid #DFD5C6;
-  border-radius: 9999px;
-  box-shadow: 0 1px 2px rgba(56, 42, 34, 0.04);
+  background-color: #FAF6EC;
+  color: #463A30;
+  border: 1px solid #D3C7B4;
+  border-radius: 7px;
+  box-shadow: 0 1px 2px rgba(56, 42, 34, 0.05);
   transition:
     border-color 200ms ease,
     color 200ms ease,
@@ -426,9 +599,9 @@
 
 .btn-paper-soft:hover:not(:disabled),
 .btn-secondary-studio:hover:not(:disabled) {
-  border-color: #9BBDB3;
-  color: #2F6055;
-  background-color: #F4FAF8;
+  border-color: #6E8F7B;
+  color: #2A4A3A;
+  background-color: #EFF5F0;
 }
 
 .btn-paper-soft:active:not(:disabled),
@@ -442,14 +615,15 @@
   cursor: not-allowed;
 }
 
-/* 5. Circular Tactile Orb Buttons — Pure Icon Triggers */
+/* 5. Tactile Forest-Green Send / Orb Action */
 .btn-orb-primary {
-  background: linear-gradient(180deg, #538E81 0%, #447B6F 100%);
-  color: #FFFFFF;
-  border-radius: 9999px;
+  background: linear-gradient(180deg, #547561 0%, #426150 100%);
+  color: #FAF6EE;
+  border: 1px solid #385445;
+  border-radius: 9px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 3px 10px -2px rgba(68, 123, 111, 0.36);
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 3px 10px -2px rgba(10, 18, 28, 0.36);
   transition:
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
     filter 180ms ease,
@@ -809,53 +983,54 @@
 
 /* Soft Japanese stationery watercolor paper background for 果壳日记 */
 .wc-diary-surface {
-  background-color: #FFFDF9;
+  color: #342920;
+  background-color: #F6F0E3;
   background-image:
-    radial-gradient(circle at 8% 15%, rgba(74, 130, 118, 0.13) 0%, rgba(74, 130, 118, 0.04) 32%, transparent 58%),
-    radial-gradient(circle at 92% 88%, rgba(214, 174, 130, 0.18) 0%, rgba(214, 174, 130, 0.06) 34%, transparent 60%),
-    radial-gradient(circle at 76% 14%, rgba(154, 198, 186, 0.12) 0%, transparent 44%),
-    radial-gradient(rgba(128, 106, 88, 0.07) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 20px 20px;
+    radial-gradient(circle at 8% 15%, rgba(75, 107, 88, 0.11) 0%, rgba(75, 107, 88, 0.03) 34%, transparent 58%),
+    radial-gradient(circle at 92% 88%, rgba(214, 174, 130, 0.15) 0%, rgba(214, 174, 130, 0.05) 36%, transparent 60%),
+    radial-gradient(rgba(128, 106, 88, 0.07) 0.9px, transparent 0.9px);
+  background-size: 100% 100%, 100% 100%, 18px 18px;
 }
 
-/* Japanese stationery album card: warm cotton-paper grain + layered paper shadow */
+/* Handmade Cotton-Paper Album Card */
 .journal-album-card {
-  background-color: #FFFDF9;
+  color: #342920;
+  background-color: #F6F0E3;
   background-image:
-    radial-gradient(circle at 94% 6%, rgba(74, 130, 118, 0.08) 0%, transparent 45%),
-    radial-gradient(circle at 6% 96%, rgba(214, 176, 134, 0.12) 0%, transparent 50%),
-    radial-gradient(rgba(128, 106, 88, 0.065) 1px, transparent 1px);
+    radial-gradient(ellipse 85% 60% at 15% 8%, rgba(255, 253, 248, 0.7) 0%, transparent 64%),
+    radial-gradient(ellipse 70% 55% at 88% 92%, rgba(214, 198, 174, 0.24) 0%, transparent 68%),
+    radial-gradient(rgba(128, 106, 88, 0.07) 0.8px, transparent 0.8px);
   background-size: 100% 100%, 100% 100%, 16px 16px;
-  border: 1px solid #EAE1D4;
+  border: 1px solid rgba(255, 252, 244, 0.44);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 1px 2px rgba(74, 54, 40, 0.05),
-    0 9px 22px -8px rgba(92, 68, 53, 0.13);
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 2px 5px rgba(10, 18, 28, 0.22),
+    0 12px 28px -12px rgba(10, 18, 28, 0.5);
 }
 
 .journal-album-card:hover {
-  border-color: rgba(74, 130, 118, 0.34);
+  border-color: rgba(255, 252, 244, 0.68);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 3px 8px rgba(74, 54, 40, 0.06),
-    0 16px 32px -10px rgba(74, 130, 118, 0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 4px 10px rgba(10, 18, 28, 0.26),
+    0 20px 38px -12px rgba(10, 18, 28, 0.58);
 }
 
 /* Gentle doll voice soundwave button & whispering breeze sweep */
 .btn-voice-idle {
-  background-color: rgba(255, 253, 249, 0.72);
-  border: 1px solid rgba(220, 210, 196, 0.85);
+  background-color: rgba(246, 240, 227, 0.9);
+  border: 1px solid rgba(255, 252, 244, 0.45);
 }
 
 .btn-voice-idle:hover:not(:disabled) {
-  background-color: rgba(236, 245, 242, 0.75);
-  border-color: rgba(74, 130, 118, 0.38);
+  background-color: #FAF6EC;
+  border-color: rgba(221, 169, 89, 0.55);
 }
 
 .btn-voice-playing {
-  background: linear-gradient(135deg, rgba(234, 245, 241, 0.95) 0%, rgba(248, 242, 229, 0.92) 100%);
-  border: 1px solid rgba(74, 130, 118, 0.42);
-  box-shadow: 0 2px 10px -2px rgba(74, 130, 118, 0.22);
+  background: linear-gradient(135deg, #E2EDE4 0%, #F4ECE0 100%);
+  border: 1px solid rgba(110, 148, 126, 0.6);
+  box-shadow: 0 2px 10px -2px rgba(10, 18, 28, 0.35);
 }
 
 @keyframes breeze-ribbon-drift {
@@ -958,12 +1133,13 @@
 
 /* Watercolor-textured specimen cards for 娃娃收藏柜 */
 .wc-cabinet-card {
-  background-color: #FFFDF9;
-  border: 1px solid rgba(176, 158, 136, 0.34);
+  color: #342920;
+  background-color: #F6F0E3;
+  border: 1px solid rgba(176, 158, 136, 0.42);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 2px 6px rgba(68, 52, 40, 0.04),
-    0 10px 24px -12px rgba(74, 56, 42, 0.14);
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 2px 6px rgba(38, 28, 20, 0.06),
+    0 10px 24px -12px rgba(42, 30, 20, 0.16);
 }
 
 .wc-cabinet-wash-0 {
@@ -1573,6 +1749,266 @@
     radial-gradient(ellipse 68% 62% at 86% 18%, rgba(224, 188, 138, 0.15) 0%, transparent 66%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%238A745E' stroke-linecap='round'%3E%3Cpath d='M10 22 C20 18, 30 25, 42 20' stroke-width='0.65' stroke-opacity='0.13'/%3E%3Cpath d='M72 18 C82 23, 94 19, 106 24' stroke-width='0.6' stroke-opacity='0.11'/%3E%3Cpath d='M20 74 C31 69, 43 76, 55 70' stroke-width='0.6' stroke-opacity='0.12'/%3E%3Cpath d='M70 94 C81 89, 93 96, 105 91' stroke-width='0.65' stroke-opacity='0.12'/%3E%3C/g%3E%3Cg fill='%239A8066'%3E%3Ccircle cx='30' cy='46' r='0.75' fill-opacity='0.14'/%3E%3Ccircle cx='94' cy='54' r='0.65' fill-opacity='0.12'/%3E%3Ccircle cx='58' cy='102' r='0.7' fill-opacity='0.13'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 100% 100%, 100% 100%, 120px 120px;
+}
+
+/* =========================================================
+   Scrapbook Collage Persona Cards (凌乱多层手工毛边纸拼贴卡)
+   Multi-sheet deckle-edge paper stack, curled corner, torn washi tape
+   ========================================================= */
+
+.deckle-edge-0 {
+  clip-path: polygon(
+    0.6% 0.9%, 4.2% 0.2%, 8.8% 0.8%, 14.5% 0.15%, 20.5% 0.7%, 27.2% 0.2%, 34.4% 0.75%, 41.8% 0.1%, 49.5% 0.65%, 56.8% 0.25%, 64.2% 0.8%, 71.5% 0.15%, 79.1% 0.75%, 86.2% 0.2%, 92.8% 0.8%, 97.6% 0.3%, 99.4% 1.1%,
+    99.8% 6.5%, 99.2% 13.8%, 99.9% 21.6%, 99.15% 29.8%, 99.85% 38.4%, 99.2% 46.8%, 99.9% 55.2%, 99.25% 63.8%, 99.85% 72.1%, 99.1% 80.5%, 99.75% 88.8%, 99.15% 96.4%, 98.4% 99.1%,
+    92.2% 99.7%, 85.4% 99.1%, 78.1% 99.85%, 70.6% 99.2%, 63.2% 99.8%, 55.8% 99.15%, 48.2% 99.85%, 40.5% 99.2%, 32.8% 99.75%, 25.1% 99.15%, 17.6% 99.8%, 10.2% 99.2%, 4.1% 99.75%, 0.8% 99%,
+    0.2% 92.4%, 0.85% 84.6%, 0.15% 76.2%, 0.8% 67.8%, 0.2% 59.1%, 0.85% 50.4%, 0.15% 41.8%, 0.8% 33.1%, 0.25% 24.6%, 0.85% 16.2%, 0.2% 8.1%
+  );
+}
+
+.deckle-edge-1 {
+  clip-path: polygon(
+    0.9% 0.4%, 6.1% 0.9%, 12.8% 0.25%, 19.6% 0.85%, 26.8% 0.15%, 35.1% 0.8%, 43.2% 0.2%, 51.6% 0.9%, 59.8% 0.2%, 68.1% 0.75%, 76.4% 0.15%, 84.5% 0.85%, 92.1% 0.25%, 98.8% 0.85%,
+    99.6% 8.4%, 99.05% 17.2%, 99.85% 26.5%, 99.15% 36.1%, 99.8% 45.8%, 99.1% 55.4%, 99.85% 65.2%, 99.2% 74.8%, 99.8% 84.4%, 99.1% 93.6%, 99.5% 99.2%,
+    93.4% 99.15%, 86.2% 99.85%, 78.8% 99.2%, 71.1% 99.8%, 63.4% 99.15%, 55.2% 99.85%, 46.8% 99.2%, 38.4% 99.8%, 30.1% 99.1%, 21.8% 99.85%, 13.5% 99.2%, 5.8% 99.8%, 0.7% 99.1%,
+    0.3% 90.8%, 0.9% 81.2%, 0.2% 71.4%, 0.85% 61.6%, 0.15% 51.8%, 0.85% 42%, 0.2% 32.2%, 0.8% 22.5%, 0.25% 12.8%, 0.75% 4.2%
+  );
+}
+
+.deckle-edge-2 {
+  clip-path: polygon(
+    0.4% 0.8%, 5.4% 0.2%, 11.8% 0.9%, 18.9% 0.2%, 26.4% 0.75%, 34.2% 0.15%, 42.1% 0.85%, 50.4% 0.2%, 58.6% 0.8%, 66.8% 0.15%, 75.1% 0.85%, 83.2% 0.2%, 91.1% 0.75%, 98.9% 0.35%,
+    99.7% 7.8%, 99.15% 16.4%, 99.8% 25.2%, 99.1% 34.4%, 99.85% 43.8%, 99.2% 53.2%, 99.8% 62.8%, 99.15% 72.4%, 99.85% 81.9%, 99.15% 91.2%, 99.4% 98.8%,
+    92.8% 99.8%, 85.1% 99.15%, 77.2% 99.8%, 69.1% 99.1%, 60.8% 99.85%, 52.4% 99.15%, 44.1% 99.8%, 35.8% 99.1%, 27.4% 99.85%, 19.1% 99.2%, 10.8% 99.8%, 3.2% 99.1%, 0.5% 99.4%,
+    0.2% 91.5%, 0.85% 82.1%, 0.15% 72.6%, 0.8% 63.1%, 0.2% 53.6%, 0.85% 44.1%, 0.15% 34.6%, 0.8% 25.1%, 0.2% 15.6%, 0.75% 6.4%
+  );
+}
+
+/* Messy Multi-Layered Scrapbook Card Shell */
+.scrapbook-card-messy {
+  position: relative;
+  isolation: isolate;
+  color: #342920;
+  transform: rotate(var(--card-tilt, 0deg));
+  transform-origin: center center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.scrapbook-card-messy:hover {
+  transform: rotate(0deg) translateY(-4px);
+  z-index: 15;
+}
+
+.scrapbook-paper-stack {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.scrapbook-sheet-wrap {
+  position: absolute;
+  inset: 0;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.scrapbook-under-b-wrap {
+  filter: drop-shadow(0 3px 6px rgba(10, 18, 28, 0.36)) drop-shadow(0 14px 26px rgba(10, 18, 28, 0.44));
+}
+
+.scrapbook-under-a-wrap {
+  filter: drop-shadow(0 2px 5px rgba(10, 18, 28, 0.26));
+}
+
+.scrapbook-top-wrap {
+  filter: drop-shadow(0 2px 4px rgba(18, 16, 12, 0.18)) drop-shadow(0 10px 20px rgba(10, 18, 28, 0.3));
+}
+
+.scrapbook-card-messy:hover .scrapbook-under-b-wrap {
+  transform: translate(6px, 8px) rotate(2.4deg) !important;
+}
+
+.scrapbook-card-messy:hover .scrapbook-under-a-wrap {
+  transform: translate(-3.5px, 5px) rotate(-1.6deg) !important;
+}
+
+.scrapbook-under-sheet {
+  width: 100%;
+  height: 100%;
+  background-image: radial-gradient(rgba(56, 42, 34, 0.08) 0.75px, transparent 0.75px);
+  background-size: 14px 14px;
+}
+
+.scrapbook-top-sheet {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: #F4EDE0;
+  background-image:
+    radial-gradient(ellipse 85% 60% at 14% 8%, rgba(255, 253, 248, 0.78) 0%, transparent 62%),
+    radial-gradient(ellipse 72% 58% at 88% 92%, rgba(196, 174, 142, 0.3) 0%, transparent 66%),
+    linear-gradient(128deg, rgba(255, 255, 255, 0.24) 0%, transparent 38%, rgba(164, 140, 108, 0.09) 62%, transparent 88%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%238A745E'%3E%3Ccircle cx='18' cy='24' r='0.75' fill-opacity='0.18'/%3E%3Ccircle cx='66' cy='14' r='0.6' fill-opacity='0.15'/%3E%3Ccircle cx='104' cy='38' r='0.75' fill-opacity='0.16'/%3E%3Ccircle cx='42' cy='68' r='0.65' fill-opacity='0.15'/%3E%3Ccircle cx='88' cy='82' r='0.8' fill-opacity='0.18'/%3E%3Ccircle cx='24' cy='102' r='0.6' fill-opacity='0.14'/%3E%3Ccircle cx='54' cy='42' r='0.5' fill-opacity='0.13'/%3E%3C/g%3E%3Cpath d='M8 46 Q24 44 38 47 M76 58 Q92 55 108 59 M22 86 Q34 83 46 87' fill='none' stroke='%239A8066' stroke-width='0.6' stroke-opacity='0.13' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 100% 100%, 120px 120px;
+  box-shadow: inset 0 0 18px rgba(154, 132, 104, 0.14);
+}
+
+/* Subtle curled paper corner shading in bottom-right */
+.scrapbook-top-sheet::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+  background: linear-gradient(
+    315deg,
+    rgba(136, 114, 86, 0.24) 0%,
+    rgba(255, 253, 248, 0.72) 44%,
+    rgba(182, 162, 132, 0.16) 52%,
+    transparent 62%
+  );
+}
+
+.scrapbook-card {
+  position: relative;
+  color: #342920;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 252, 244, 0.46);
+  background-color: #F5EFE2;
+  background-image:
+    radial-gradient(ellipse 85% 60% at 15% 8%, rgba(255, 253, 248, 0.72) 0%, transparent 64%),
+    radial-gradient(ellipse 70% 55% at 88% 92%, rgba(214, 198, 174, 0.28) 0%, transparent 68%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%238A745E'%3E%3Ccircle cx='18' cy='24' r='0.65' fill-opacity='0.14'/%3E%3Ccircle cx='66' cy='14' r='0.55' fill-opacity='0.12'/%3E%3Ccircle cx='104' cy='38' r='0.7' fill-opacity='0.13'/%3E%3Ccircle cx='42' cy='68' r='0.6' fill-opacity='0.13'/%3E%3Ccircle cx='88' cy='82' r='0.7' fill-opacity='0.15'/%3E%3Ccircle cx='24' cy='102' r='0.55' fill-opacity='0.12'/%3E%3C/g%3E%3Cpath d='M8 46 Q24 44 38 47 M76 58 Q92 55 108 59' fill='none' stroke='%239A8066' stroke-width='0.55' stroke-opacity='0.1' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 120px 120px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 2px 5px rgba(10, 18, 28, 0.22),
+    3px 4px 0 -1px #DDD4C1,
+    3px 4px 0 0 rgba(14, 24, 34, 0.22),
+    0 16px 32px -12px rgba(10, 18, 28, 0.56);
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.scrapbook-photo-print {
+  position: relative;
+  background-color: #FFFDF9;
+  padding: 6px;
+  border-radius: 2px;
+  border: 1px solid rgba(154, 134, 110, 0.24);
+  box-shadow:
+    0 1px 3px rgba(56, 42, 34, 0.1),
+    0 6px 14px -8px rgba(56, 42, 34, 0.2);
+}
+
+.scrapbook-washi-tape {
+  position: absolute;
+  width: 64px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 15;
+  opacity: 0.9;
+  box-shadow: 0 2px 4px rgba(56, 42, 34, 0.16);
+  clip-path: polygon(
+    2% 4%, 97% 1%, 99% 22%, 96% 42%, 99% 62%, 97% 84%, 99% 98%,
+    3% 96%, 0% 78%, 4% 58%, 1% 38%, 4% 18%
+  );
+}
+
+.scrapbook-washi-sage {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.08) 0px,
+      rgba(255, 255, 255, 0.08) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    linear-gradient(135deg, rgba(154, 184, 166, 0.88) 0%, rgba(133, 166, 146, 0.82) 100%);
+}
+
+.scrapbook-washi-linen {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.12) 0px,
+      rgba(255, 255, 255, 0.12) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    linear-gradient(135deg, rgba(226, 214, 192, 0.88) 0%, rgba(208, 194, 170, 0.82) 100%);
+}
+
+.scrapbook-photo-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 15;
+  background: linear-gradient(135deg, #C7A67B 0%, #B38E5F 100%);
+  box-shadow: 0 1px 2px rgba(56, 42, 34, 0.2);
+}
+
+.scrapbook-photo-corner-tl {
+  top: 2px;
+  left: 2px;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  border-top-left-radius: 1px;
+}
+
+.scrapbook-photo-corner-br {
+  bottom: 2px;
+  right: 2px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  border-bottom-right-radius: 1px;
+}
+
+.scrapbook-grid-note {
+  position: absolute;
+  top: -8px;
+  left: 14px;
+  width: 30px;
+  height: 22px;
+  z-index: 14;
+  pointer-events: none;
+  background-color: #FAF6EC;
+  border: 1px solid rgba(176, 158, 134, 0.45);
+  background-image:
+    linear-gradient(to right, rgba(160, 142, 118, 0.2) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(160, 142, 118, 0.2) 1px, transparent 1px);
+  background-size: 6px 6px;
+  transform: rotate(-5deg);
+  box-shadow: 0 2px 4px rgba(56, 42, 34, 0.1);
+}
+
+.scrapbook-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(126, 108, 88, 0.34);
+  background-color: rgba(255, 252, 245, 0.65);
+  color: #6B5848;
+  font-size: 10.5px;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+}
+
+.scrapbook-placeholder-stage {
+  background-color: #F3ECE0;
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(255, 253, 248, 0.85) 0%, rgba(239, 231, 218, 0.72) 72%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(154, 136, 116, 0.04) 0px,
+      rgba(154, 136, 116, 0.04) 1px,
+      transparent 1px,
+      transparent 8px
+    );
 }
 
 @media (prefers-reduced-motion: reduce) {

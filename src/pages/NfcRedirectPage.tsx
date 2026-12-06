@@ -32,7 +32,7 @@ export function NfcRedirectPage() {
   if (error) {
     return (
       <div className="max-w-[540px] mx-auto px-4 py-12">
-        <div className="studio-card rounded-[22px] p-6 space-y-4 text-center">
+        <div className="studio-card rounded-[10px] p-6 space-y-4 text-center">
           <div className="w-12 h-12 mx-auto rounded-full bg-[#FDF2F0] border border-[#E5B8B0] flex items-center justify-center text-[#B84A39]">
             <Radio className="w-5 h-5" />
           </div>
@@ -56,11 +56,11 @@ export function NfcRedirectPage() {
 
   return (
     <div className="max-w-[460px] mx-auto px-4 py-16 text-center space-y-3">
-      <div className="w-12 h-12 mx-auto rounded-full bg-[#EAF5F1] border border-[#C3DFD5] flex items-center justify-center text-[#3D7267] animate-pulse">
+      <div className="w-12 h-12 mx-auto rounded-full bg-white/10 border border-[#DFD7C8]/35 flex items-center justify-center text-[#E5B869] animate-pulse">
         <Radio className="w-5 h-5" />
       </div>
-      <p className="font-editorial text-base font-semibold text-[#382A22]">正在唤醒果壳娃娃…</p>
-      <p className="text-xs font-mono text-[#9A887B]">NFC · {alias}</p>
+      <p className="font-editorial text-base font-semibold text-[#F6F1E7]">正在唤醒果壳娃娃…</p>
+      <p className="text-xs font-mono text-[#AEBFD1]">NFC · {alias}</p>
     </div>
   );
 }

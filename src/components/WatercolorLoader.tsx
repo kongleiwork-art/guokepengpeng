@@ -53,7 +53,7 @@ export function WatercolorCardGridSkeleton({ count = 4 }: { count?: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="rounded-[18px] sm:rounded-2xl studio-card overflow-hidden flex flex-col"
+          className="rounded-[10px] studio-card overflow-hidden flex flex-col"
         >
           <div className="px-3 sm:px-4 pt-3 pb-1.5 flex items-center justify-between">
             <div className="wc-line h-2.5 w-6" />
@@ -100,7 +100,7 @@ export function WatercolorProfileSkeleton() {
   return (
     <div className="max-w-[1120px] mx-auto px-4 sm:px-8 py-5 sm:py-10" role="status" aria-label="正在展开角色档案">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-10 items-start">
-        <div className="lg:col-span-5 studio-card rounded-[22px] sm:rounded-2xl overflow-hidden">
+        <div className="lg:col-span-5 studio-card rounded-[10px] overflow-hidden">
           <div className="px-4 pt-3.5 pb-1.5 flex items-center justify-between">
             <div className="wc-line h-2.5 w-24" />
             <div className="wc-line h-2.5 w-10" />
@@ -113,7 +113,7 @@ export function WatercolorProfileSkeleton() {
         </div>
 
         <div className="lg:col-span-7 space-y-4 sm:space-y-6">
-          <div className="studio-card rounded-[20px] sm:rounded-2xl p-5 sm:p-8 space-y-5">
+          <div className="studio-card rounded-[10px] p-5 sm:p-8 space-y-5">
             <div className="space-y-3">
               <div className="wc-line h-3 w-28" />
               <div className="wc-line h-8 w-44" />
@@ -122,7 +122,7 @@ export function WatercolorProfileSkeleton() {
             <div className="h-20 rounded-xl wc-wash" />
             <div className="wc-line h-11 w-full sm:w-52 rounded-xl" />
           </div>
-          <div className="studio-card rounded-[20px] sm:rounded-2xl p-5 sm:p-6 space-y-3">
+          <div className="studio-card rounded-[10px] p-5 sm:p-6 space-y-3">
             <div className="wc-line h-4 w-28" />
             <div className="wc-line h-3 w-full" />
             <div className="wc-line h-3 w-3/4" />
@@ -137,7 +137,7 @@ export function WatercolorChatSkeleton() {
   return (
     <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-4 md:py-7" role="status" aria-label="正在进入角色对话空间">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 studio-card rounded-[20px] sm:rounded-2xl overflow-hidden">
+        <div className="lg:col-span-8 studio-card rounded-[10px] overflow-hidden">
           <div className="px-4 sm:px-5 py-3.5 border-b border-[#EAE2D6] flex items-center gap-3">
             <div className="w-10 h-10 rounded-full wc-wash shrink-0" />
             <div className="space-y-2 flex-1">
@@ -160,7 +160,7 @@ export function WatercolorChatSkeleton() {
             </div>
           </div>
         </div>
-        <div className="hidden lg:block lg:col-span-4 studio-card rounded-2xl p-5 space-y-4">
+        <div className="hidden lg:block lg:col-span-4 studio-card rounded-[10px] p-5 space-y-4">
           <div className="wc-line h-4 w-28" />
           <div className="h-16 rounded-xl wc-wash" />
           <div className="h-16 rounded-xl wc-wash" />
@@ -178,19 +178,19 @@ export function WatercolorCardDetailSkeleton() {
         <div className="wc-line h-3 w-72 max-w-full" />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">
-        <div className="lg:col-span-6 studio-card rounded-[20px] p-4 sm:p-5">
+        <div className="lg:col-span-6 studio-card rounded-[10px] p-4 sm:p-5">
           <div className="aspect-[4/4.3] max-h-[380px] sm:aspect-[3/4] sm:max-h-none rounded-2xl wc-wash flex items-center justify-center">
             <WatercolorBloom label="正在展开水彩手帐作品…" />
           </div>
         </div>
         <div className="lg:col-span-6 space-y-5">
-          <div className="studio-card rounded-[20px] p-5 sm:p-6 space-y-4">
+          <div className="studio-card rounded-[10px] p-5 sm:p-6 space-y-4">
             <div className="wc-line h-5 w-36" />
             <div className="wc-line h-3 w-full" />
             <div className="h-20 rounded-xl wc-wash" />
             <div className="wc-line h-11 w-full rounded-xl" />
           </div>
-          <div className="studio-card rounded-[20px] p-5 sm:p-6 space-y-3">
+          <div className="studio-card rounded-[10px] p-5 sm:p-6 space-y-3">
             <div className="wc-line h-5 w-32" />
             <div className="wc-line h-3 w-4/5" />
           </div>
@@ -205,7 +205,7 @@ export function WatercolorWorksSkeleton() {
     <div className="space-y-8" role="status" aria-label="正在展开我的收藏">
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
         {[0, 1].map((i) => (
-          <div key={i} className="studio-card rounded-[20px] overflow-hidden">
+          <div key={i} className="studio-card rounded-[10px] overflow-hidden">
             <div className="p-3">
               <div className="aspect-[3/4] rounded-xl wc-wash flex items-center justify-center">
                 <WatercolorBloom compact />
@@ -218,7 +218,7 @@ export function WatercolorWorksSkeleton() {
           </div>
         ))}
       </div>
-      <div className="studio-card rounded-[20px] p-5 flex items-center justify-center py-8">
+      <div className="studio-card rounded-[10px] p-5 flex items-center justify-center py-8">
         <WatercolorBloom label="正在翻开手作收藏页…" />
       </div>
     </div>

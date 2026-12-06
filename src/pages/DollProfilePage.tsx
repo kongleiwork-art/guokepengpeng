@@ -144,7 +144,7 @@ export function DollProfilePage() {
   if (error || !doll) {
     return (
       <div className="max-w-[720px] mx-auto px-4 sm:px-8 py-8">
-        <div className="studio-card rounded-2xl p-6 space-y-4">
+        <div className="studio-card rounded-[10px] p-6 space-y-4">
           <h1 className="font-editorial text-xl font-semibold text-[#382A22]">未找到该角色档案</h1>
           <p className="text-sm text-[#6E5C50]">
             {error || '该固定链接对应的角色不存在或已被清理。'}
@@ -170,7 +170,7 @@ export function DollProfilePage() {
           initial={{ opacity: 0, y: -8, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.45, ease: EASE_STUDIO }}
-          className="relative overflow-hidden rounded-[20px] border border-[#B8DBD0] bg-gradient-to-r from-[#ECF7F3] via-[#FAF7F2] to-[#F7EFE2] px-4 py-3 flex items-center justify-between gap-3 shadow-[0_8px_24px_-12px_rgba(74,130,118,0.3)]"
+          className="relative overflow-hidden rounded-[10px] border border-[#C6DBC9] bg-gradient-to-r from-[#EFF5EE] via-[#F6F0E3] to-[#F4ECE0] px-4 py-3 flex items-center justify-between gap-3 shadow-[0_10px_24px_-10px_rgba(10,18,28,0.45)]"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#4A8276]/15 text-[#356B5F]">
@@ -202,16 +202,16 @@ export function DollProfilePage() {
         </motion.div>
       )}
 
-      {/* Desktop-only Breadcrumb */}
-      <div className="hidden md:flex items-center justify-between gap-4 border-b border-[#E8DFD2] pb-3">
+      {/* Desktop-only Breadcrumb on Indigo Denim Canvas */}
+      <div className="hidden md:flex items-center justify-between gap-4 border-b border-dashed border-[#DFD7C8]/30 pb-3">
         <Link
           to="/"
-          className="group inline-flex items-center gap-1.5 text-xs font-medium btn-icon-ghost"
+          className="group inline-flex items-center gap-1.5 text-xs font-medium denim-link-ghost"
         >
           <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-1" />
           <span>返回角色展馆</span>
         </Link>
-        <span className="font-atelier-num italic text-[13.5px] text-[#968477]">
+        <span className="font-atelier-num italic text-[13.5px] text-[#AEBFD1]">
           Atelier Dossier · {doll.id}
         </span>
       </div>
@@ -260,7 +260,7 @@ export function DollProfilePage() {
             mobileSection === 'memory' ? 'hidden lg:block' : 'block'
           } lg:col-span-5 group`}
         >
-          <div className="studio-card rounded-[22px] overflow-hidden">
+          <div className="studio-card rounded-[10px] overflow-hidden">
             <div className="relative photo-mat-frame specimen-stage-0 px-4 pt-3.5 pb-4 overflow-hidden">
               <div className="relative z-10 flex items-baseline justify-between pb-1">
                 <span className="font-atelier-num italic text-[13px] text-[#8E7C6E]">

@@ -1,17 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 interface SafeImageProps {
   src?: string | null;
   alt: string;
   className?: string;
   fallbackTitle?: string;
+  loading?: 'eager' | 'lazy';
 }
 
-export function SafeImage({ src, alt, className = '', fallbackTitle }: SafeImageProps) {
+export function SafeImage({
+  src,
+  alt,
+  className = '',
+  fallbackTitle,
+  loading = 'eager',
+}: SafeImageProps) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const img = imgRef.current;
+    if (!src) {
+      setFailed(false);
+      setLoaded(false);
+      return;
+    }
+    if (img && img.complete) {
+      if (img.naturalWidth > 0) {
+        setFailed(false);
+        setLoaded(true);
+      } else {
+        setFailed(true);
+        setLoaded(false);
+      }
+      return;
+    }
     setFailed(false);
     setLoaded(false);
   }, [src]);
@@ -62,8 +86,11 @@ export function SafeImage({ src, alt, className = '', fallbackTitle }: SafeImage
         />
       )}
       <img
+        ref={imgRef}
         src={src}
         alt={alt}
+        loading={loading}
+        decoding="async"
         referrerPolicy="no-referrer"
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}

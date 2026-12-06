@@ -326,7 +326,7 @@ router.get('/personas', ensureSession, async (_req, res) => {
   const rows = await db
     .prepare(
       `SELECT id, name, mbti, mbti_group, cognitive_axis, tagline, material_hint,
-              speech_style, visual_trait, recommended_materials, opening_line, featured
+              speech_style, visual_trait, recommended_materials, opening_line, image_url, featured
        FROM personas
        ORDER BY featured DESC, mbti ASC`
     )
@@ -348,6 +348,7 @@ router.get('/personas', ensureSession, async (_req, res) => {
         ? (JSON.parse(String(r.recommended_materials)) as string[])
         : [],
       openingLine: String(r.opening_line),
+      imageUrl: String(r.image_url || ''),
       featured: Number(r.featured) === 1,
     }))
   );

@@ -252,7 +252,7 @@ export function CardDetailPage() {
 
   if (loading) {
     return <>
-      {pollNotice && <p role="status" className="px-4 py-3 text-center text-xs text-[#875220]">{pollNotice}</p>}
+      {pollNotice && <p role="status" className="px-4 py-3 text-center text-xs text-[#E5B869]">{pollNotice}</p>}
       <WatercolorCardDetailSkeleton />
     </>;
   }
@@ -260,7 +260,7 @@ export function CardDetailPage() {
   if (error || !card) {
     return (
       <div className="max-w-[720px] mx-auto px-5 sm:px-8 py-16">
-        <div className="studio-card rounded-2xl p-8 space-y-4">
+        <div className="studio-card rounded-[10px] p-8 space-y-4">
           <h1 className="font-editorial text-2xl font-semibold text-[#382A22]">无法访问该作品</h1>
           <p className="text-sm text-[#6E5C50]">
             {error || '该作品不存在，或不属于当前浏览器会话（私有定制受会话隔离保护）。'}
@@ -291,31 +291,31 @@ export function CardDetailPage() {
 
   return (
     <div className="max-w-[1160px] mx-auto px-3.5 sm:px-8 py-3 sm:py-6 space-y-3.5 sm:space-y-5">
-      {/* Compact Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#EAE2D6] pb-3">
+      {/* Compact Header on Indigo Denim Canvas */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-dashed border-[#DFD7C8]/30 pb-3">
         <div className="space-y-1 min-w-0">
           <Link
             to="/works"
-            className="hidden md:inline-flex group items-center gap-1.5 text-xs font-medium btn-icon-ghost"
+            className="hidden md:inline-flex group items-center gap-1.5 text-xs font-medium denim-link-ghost"
           >
             <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-1" />
             <span>返回我的收藏</span>
           </Link>
           <div className="flex flex-wrap items-baseline gap-2">
-            <h1 className="font-editorial text-lg sm:text-2xl font-semibold text-[#382A22] tracking-tight truncate">
+            <h1 className="font-editorial text-lg sm:text-2xl font-semibold text-[#F8F4EC] tracking-tight truncate">
               {card.boundDoll
                 ? `${card.boundDoll.name}`
                 : `给 ${card.userNickname} 的定制作品`}
             </h1>
-            <span className="text-[11px] font-mono text-[#4A8276] font-semibold">
+            <span className="text-[11px] font-mono text-[#DDA959] font-semibold">
               {card.persona.mbti} · {card.persona.name}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] font-mono text-[#9A887B]">
+        <div className="flex items-center gap-2 text-[11px] font-mono text-[#B8C7D7]">
           {isLocked ? (
-            <span className="inline-flex items-center gap-1 font-medium text-[#4A8276]">
+            <span className="inline-flex items-center gap-1 font-medium text-[#9EC4AD]">
               <Lock className="w-3.5 h-3.5" />
               <span>已绑定锁定</span>
             </span>
@@ -361,7 +361,7 @@ export function CardDetailPage() {
         })}
       </div>
 
-      {pollNotice && <p role="status" className="text-xs text-[#875220]">{pollNotice}</p>}
+      {pollNotice && <p role="status" className="text-xs text-[#E5B869]">{pollNotice}</p>}
       <AnimatePresence>
         {actionMsg && (
           <motion.div
@@ -387,7 +387,7 @@ export function CardDetailPage() {
             mobileCardTab === 'actions' ? 'hidden lg:block' : 'block'
           } lg:col-span-6 space-y-4`}
         >
-          <div className="studio-card rounded-[20px] overflow-hidden">
+          <div className="studio-card rounded-[10px] overflow-hidden">
             <div className="h-[240px] sm:h-[320px] bg-white p-3.5 sm:p-4 flex items-center justify-center overflow-hidden">
               <AnimatePresence mode="wait">
                 <motion.div

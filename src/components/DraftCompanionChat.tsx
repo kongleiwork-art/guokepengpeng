@@ -81,17 +81,17 @@ export function DraftCompanionChat({ open, persona, materialIds, onClose, onRequ
     }
   }
 
-  const replyStyle = 'w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-2xl rounded-tl-sm bg-[#F2EEE7] px-3.5 py-2.5 text-[#382A22]';
+  const replyStyle = 'w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-[10px] rounded-tl-[3px] bg-[#ECE4D4] px-3.5 py-2.5 text-[#342920]';
   return (
     <dialog ref={dialog} aria-labelledby="draft-chat-heading"
       onCancel={event => { event.preventDefault(); onClose(); }}
-      className="m-auto w-[92vw] max-w-md overflow-hidden rounded-[22px] border border-[#E6DDD0] bg-[#FFFDF9] p-0 text-[#382A22] shadow-xl backdrop:bg-black/35">
+      className="m-auto w-[92vw] max-w-md overflow-hidden rounded-[12px] border border-[#D6CBB8] bg-[#F6F0E3] p-0 text-[#342920] shadow-xl backdrop:bg-[#0F1B29]/60">
       <div className="flex max-h-[85dvh] flex-col">
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#EFE7DC] px-4 py-3">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-dashed border-[#D8CCB7] px-4 py-3">
           <h2 ref={heading} id="draft-chat-heading" tabIndex={-1}
             className="font-editorial text-lg font-semibold outline-none">和{persona.name}聊聊</h2>
           <button type="button" onClick={onClose} aria-label="回到娃娃方案"
-            className="btn-paper-soft grid h-10 w-10 place-items-center">
+            className="btn-paper-soft grid h-9 w-9 place-items-center">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </header>
@@ -100,28 +100,28 @@ export function DraftCompanionChat({ open, persona, materialIds, onClose, onRequ
           <p className={replyStyle}>我还想多认识你一点。你希望我哪一点更像你？也可以跟我聊聊今天的小事。</p>
           {(attempt ? [...turns, attempt] : turns).map((turn, index) => (
             <div key={index} className="space-y-3">
-              <p className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-[#DDEEE7] px-3.5 py-2.5 text-[#264C42]">
+              <p className="ml-auto w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-[10px] rounded-tr-[3px] bg-[#C9D6C5] px-3.5 py-2.5 text-[#203329]">
                 <span className="sr-only">你说：</span>{turn.user}
               </p>
               {turn.reply
                 ? <p className={replyStyle}><span className="sr-only">{persona.name}说：</span>{turn.reply}</p>
-                : busy && <p className="text-xs text-[#6E5C50]">{persona.name}正在回复…</p>}
+                : busy && <p className="text-xs text-[#6B5A4C]">{persona.name}正在回复…</p>}
             </div>
           ))}
           {error && attempt && (
-            <div className="space-y-1 text-xs text-[#6E5C50]">
+            <div className="space-y-1 text-xs text-[#6B5A4C]">
               <p role="status">{error}</p>
               <button type="button" onClick={() => void send(attempt.user)}
-                className="min-h-9 font-medium text-[#3D7267] underline underline-offset-4">重试这条消息</button>
+                className="min-h-9 font-medium text-[#3B5847] underline underline-offset-4">重试这条消息</button>
             </div>
           )}
         </div>
-        <footer className="shrink-0 border-t border-[#EFE7DC] px-4 py-3">
+        <footer className="shrink-0 border-t border-dashed border-[#D8CCB7] px-4 py-3">
           <form className="flex items-center gap-2" onSubmit={event => { event.preventDefault(); void send(input); }}>
             <label htmlFor="draft-chat-input" className="sr-only">你想说的话</label>
             <input id="draft-chat-input" value={input} onChange={event => setInput(event.target.value)}
               autoComplete="off" enterKeyHint="send" maxLength={2000} placeholder="跟我说说吧…"
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#DAD0C4] bg-white px-3 text-base" />
+              className="min-h-11 min-w-0 flex-1 rounded-[8px] border border-[#D3C7B4] bg-[#FFFDF9] px-3 text-base" />
             <button type="submit" disabled={busy || !input.trim()} aria-label="发送消息"
               className="btn-capsule-primary grid h-11 w-11 shrink-0 place-items-center disabled:opacity-45">
               <ArrowUp className="h-5 w-5" aria-hidden="true" />
@@ -129,7 +129,7 @@ export function DraftCompanionChat({ open, persona, materialIds, onClose, onRequ
           </form>
           {(turns.length > 0 || error) && (
             <button type="button" onClick={onRequestScenario}
-              className="mt-1 min-h-9 text-xs font-medium text-[#3D7267] underline underline-offset-4">试试情景测验</button>
+              className="mt-1 min-h-9 text-xs font-medium text-[#3B5847] underline underline-offset-4">试试情景测验</button>
           )}
         </footer>
       </div>

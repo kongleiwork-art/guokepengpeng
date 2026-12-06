@@ -835,13 +835,13 @@ export function CreatePage() {
   );
 
   if (loadingInit) {
-    return <div role="status" className="mx-auto max-w-2xl p-6 text-sm text-[#6E5C50]">正在加载工坊…</div>;
+    return <div role="status" className="mx-auto max-w-2xl p-6 text-sm text-[#D8E2EC]">正在加载工坊…</div>;
   }
 
   if (!creationEnabled || loadError) {
     return (
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-6">
-        <section className="studio-card space-y-2 rounded-[20px] p-5">
+        <section className="studio-card space-y-2 rounded-[10px] p-5">
           <h1 className="font-editorial text-xl font-semibold text-[#382A22]">
             {loadError ? '定制工坊暂时不可用' : photoMbtiEnabled ? '拍照准备娃娃' : '照片定制 · 待开放'}
           </h1>
@@ -853,18 +853,18 @@ export function CreatePage() {
           <Link to="/plaza" className="inline-block text-sm font-medium text-[#3D7267]">逛果壳展馆</Link>
         </section>
         {!loadError && photoMbtiEnabled && (
-          <section className="studio-card space-y-4 rounded-[20px] p-4 sm:p-5">
+          <section className="studio-card space-y-4 rounded-[10px] p-4 sm:p-5">
             {renderPortraitTools()}
             {renderPreparedDoll()}
           </section>
         )}
         {!loadError && !photoRecommendation && (
-          <details className="studio-card space-y-3 rounded-[20px] p-4 sm:p-5">
+          <details className="studio-card space-y-3 rounded-[10px] p-4 sm:p-5">
             <summary className="cursor-pointer text-sm font-medium text-[#3D7267]">工坊材料图册</summary>
             {renderMaterialPicker()}
           </details>
         )}
-        {!loadError && showWorkshopTools && <section className="studio-card rounded-[20px] p-5">{renderPersonaStep()}</section>}
+        {!loadError && showWorkshopTools && <section className="studio-card rounded-[10px] p-5">{renderPersonaStep()}</section>}
         {companionDialog}
       </div>
     );
@@ -915,7 +915,7 @@ export function CreatePage() {
       <form onSubmit={handleSubmit}>
         {/* Mobile One-Screen Step Card (rendered only on <1024px so AI Guide mounts once & preserves progress) */}
         {!isDesktop && (
-          <div className="studio-card rounded-[20px] p-4 space-y-4">
+          <div className="studio-card rounded-[10px] p-4 space-y-4">
             {(step === 1 || !showWorkshopTools) && renderPhotoAndNickname()}
             {showWorkshopTools && <div className={step === 2 ? 'block' : 'hidden'}>{renderPersonaStep()}</div>}
             {showWorkshopTools && <div className={step === 3 ? 'block' : 'hidden'}>{renderAccessoriesStep()}</div>}
@@ -965,7 +965,7 @@ export function CreatePage() {
         {/* Desktop Compact Single-Screen 2-Column Studio (rendered only on >=1024px) */}
         {isDesktop && (
           <div className={showWorkshopTools ? 'grid grid-cols-12 gap-6 items-start' : 'mx-auto max-w-2xl'}>
-            <section className="col-span-5 studio-card rounded-[20px] p-6 space-y-5">
+            <section className="col-span-5 studio-card rounded-[10px] p-6 space-y-5">
               {renderPhotoAndNickname()}
               {submitError && (
                 <div role="alert" className="p-3 rounded-xl border border-[#E5B8B0] bg-[#FDF2F0] text-xs text-[#9E3D2E]">
@@ -975,7 +975,7 @@ export function CreatePage() {
               {!photoRecommendation && showWorkshopTools && renderGenerateAction()}
             </section>
 
-            {showWorkshopTools && <section className="col-span-7 studio-card rounded-[20px] p-6 space-y-5">
+            {showWorkshopTools && <section className="col-span-7 studio-card rounded-[10px] p-6 space-y-5">
               <div className="flex items-center justify-between gap-4 border-b border-[#EFE7DC] pb-4">
                 <div>
                   <h1 className="font-editorial text-xl font-semibold text-[#382A22]">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, ChevronRight, Plus } from 'lucide-react';
@@ -7,6 +7,14 @@ import type { CardSummary, DollSummary, OutputJob } from '../lib/types';
 import { SafeImage } from '../components/SafeImage';
 import { WatercolorWorksSkeleton } from '../components/WatercolorLoader';
 import { NutShellAlbum } from '../components/NutShellAlbum';
+import {
+  getCardTilt,
+  GROUP_BADGE_STYLE,
+  getMbtiGroup,
+  ScrapbookPaperStack,
+  ScrapbookPhotoDecor,
+  WoodButtonIcon,
+} from '../components/ScrapbookPrimitives';
 import { haptic } from '../lib/haptics';
 
 const JOB_STATUS_TEXT: Record<string, string> = {
@@ -104,7 +112,7 @@ export function MyWorksPage() {
         <Link
           to="/create"
           onClick={() => haptic('medium')}
-          className="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium btn-ink-tinted whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium btn-denim-sage whitespace-nowrap shrink-0 self-end sm:self-auto"
         >
           <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
           <span>定制新角色</span>
@@ -141,7 +149,7 @@ export function MyWorksPage() {
               transition={{ duration: 0.2, ease: EASE_STUDIO }}
             >
               {dolls.length === 0 ? (
-                <div className="studio-card rounded-[20px] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="studio-card rounded-[10px] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <h2 className="font-editorial text-base font-semibold text-[#382A22]">
                       尚未绑定个人娃娃
@@ -159,64 +167,78 @@ export function MyWorksPage() {
                   </Link>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
                   {dolls.map((d, index) => {
-                    const stageCls = `specimen-stage-${index % 4}`;
+                    const groupKey = getMbtiGroup(d.persona.mbti, d.persona.mbtiGroup);
+                    const badgeClass = GROUP_BADGE_STYLE[groupKey] || GROUP_BADGE_STYLE.NF;
                     return (
                       <motion.article
                         key={d.id}
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.26, delay: index * 0.035, ease: EASE_STUDIO }}
-                        className="group studio-card studio-card-hover rounded-[20px] overflow-hidden flex flex-col"
+                        style={{ '--card-tilt': getCardTilt(index) } as CSSProperties}
+                        className="group scrapbook-card-messy p-3.5 flex flex-col"
                       >
-                        <Link
-                          to={`/d/${d.id}`}
-                          onClick={() => haptic('selection')}
-                          className={`relative block photo-mat-frame ${stageCls} pt-2.5 pb-3 px-2.5 sm:px-3.5 overflow-hidden`}
-                        >
-                          <div className="relative z-10 flex items-baseline justify-between px-1 pb-1">
-                            <span className="font-atelier-num italic text-[12.5px] text-[#8E7C6E]">
-                              Private · 0{index + 1}
+                        <ScrapbookPaperStack variant={index} group={groupKey} />
+
+                        <div className="relative z-10 flex flex-col justify-between gap-2.5 flex-1">
+                          <div className="flex items-center justify-between gap-2 px-0.5">
+                            <span className="font-mono text-[11px] font-medium tracking-[0.06em] text-[#7D6C5F]">
+                              NO.{String(index + 1).padStart(2, '0')}
                             </span>
-                            <span className="text-[10.5px] font-mono text-[#3D7267] font-medium">
-                              {d.persona.mbti}
-                            </span>
-                          </div>
-                          <div className="relative aspect-[4/4.2] flex items-center justify-center">
-                            <span className="doll-pedestal-shadow" aria-hidden="true" />
-                            <SafeImage
-                              src={d.avatarUrl}
-                              alt={d.name}
-                              className="relative z-10 w-full h-full object-contain doll-hover-sway drop-shadow-[0_10px_14px_rgba(56,42,34,0.08)]"
-                            />
-                          </div>
-                        </Link>
-                        <div className="p-3 sm:p-3.5 border-t border-[#EFE7DB] bg-[#FFFDF9] flex-1 flex flex-col justify-between gap-2.5">
-                          <div className="min-w-0">
-                            <h3 className="font-editorial text-[14.5px] sm:text-[16px] font-semibold text-[#382A22] truncate">
-                              {d.name}
-                            </h3>
-                            <div className="text-[10.5px] text-[#8E7C6E] truncate mt-0.5">
-                              {d.persona.name}
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-[4px] border text-[10.5px] font-mono font-semibold ${badgeClass}`}
+                              >
+                                {d.persona.mbti}
+                              </span>
+                              <WoodButtonIcon />
                             </div>
                           </div>
-                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F4EDE2]">
-                            <Link
-                              to={`/d/${d.id}/chat`}
-                              onClick={() => haptic('light')}
-                              className="inline-flex items-center justify-center px-3 py-1 text-[11.5px] font-medium btn-ink-tinted whitespace-nowrap"
-                            >
-                              聊一聊
-                            </Link>
-                            <Link
-                              to={`/d/${d.id}`}
-                              onClick={() => haptic('selection')}
-                              className="inline-flex items-center gap-0.5 text-[11.5px] font-medium btn-icon-ghost whitespace-nowrap"
-                            >
-                              <span>档案</span>
-                              <ChevronRight className="w-3.5 h-3.5" />
-                            </Link>
+
+                          <Link
+                            to={`/d/${d.id}`}
+                            onClick={() => haptic('selection')}
+                            className="scrapbook-photo-print block"
+                          >
+                            <ScrapbookPhotoDecor variant={index} />
+                            <div className="relative aspect-square w-full overflow-hidden bg-[#F3ECE0]">
+                              <SafeImage
+                                src={d.avatarUrl}
+                                alt={d.name}
+                                className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                              />
+                            </div>
+                          </Link>
+
+                          <div className="px-0.5 flex-1 flex flex-col justify-between gap-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <h3 className="font-editorial text-[16px] font-semibold text-[#382A22] truncate">
+                                {d.name}
+                              </h3>
+                              <span className="scrapbook-stamp shrink-0">专属收藏</span>
+                            </div>
+                            <div className="text-[11px] text-[#6B5A4C] truncate">
+                              {d.persona.name}
+                            </div>
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-dashed border-[#D8CCB7]">
+                              <Link
+                                to={`/d/${d.id}/chat`}
+                                onClick={() => haptic('light')}
+                                className="inline-flex items-center justify-center px-3 py-1 text-[11.5px] font-medium btn-ink-tinted whitespace-nowrap"
+                              >
+                                聊一聊
+                              </Link>
+                              <Link
+                                to={`/d/${d.id}`}
+                                onClick={() => haptic('selection')}
+                                className="inline-flex items-center gap-0.5 text-[11.5px] font-medium btn-icon-ghost whitespace-nowrap"
+                              >
+                                <span>档案</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </Link>
+                            </div>
                           </div>
                         </div>
                       </motion.article>
@@ -236,11 +258,11 @@ export function MyWorksPage() {
               transition={{ duration: 0.2, ease: EASE_STUDIO }}
             >
               {cards.length === 0 ? (
-                <div className="studio-card rounded-[20px] p-6 text-xs text-[#9A887B]">
+                <div className="studio-card rounded-[10px] p-6 text-xs text-[#6B5A4C]">
                   暂无定制卡片记录。
                 </div>
               ) : (
-                <div className="studio-card rounded-[20px] divide-y divide-[#EAE2D6] overflow-hidden">
+                <div className="studio-card rounded-[10px] divide-y divide-[#DFD4C2] overflow-hidden">
                   {cards.map((c) => {
                     const latest = c.versions[c.versions.length - 1];
                     const isBusy =
@@ -300,12 +322,12 @@ export function MyWorksPage() {
               transition={{ duration: 0.2, ease: EASE_STUDIO }}
             >
               {jobs.length === 0 ? (
-                <div className="studio-card rounded-[20px] p-6 text-xs text-[#9A887B]">
+                <div className="studio-card rounded-[10px] p-6 text-xs text-[#6B5A4C]">
                   尚未提交过模拟出图任务。
                 </div>
               ) : (
                 <>
-                  <div className="md:hidden studio-card rounded-[20px] divide-y divide-[#EAE2D6] overflow-hidden">
+                  <div className="md:hidden studio-card rounded-[10px] divide-y divide-[#DFD4C2] overflow-hidden">
                     {jobs.map((j) => (
                       <div key={j.jobId} className="p-3.5 space-y-1.5 text-xs">
                         <div className="flex items-center justify-between gap-2">
@@ -340,9 +362,9 @@ export function MyWorksPage() {
                     ))}
                   </div>
 
-                  <div className="hidden md:block overflow-hidden studio-card rounded-[20px]">
+                  <div className="hidden md:block overflow-hidden studio-card rounded-[10px]">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#EAE2D6] text-[#9A887B] bg-[#FAF7F2]">
+                      <thead className="border-b border-[#DFD4C2] text-[#7D6C5F] bg-[#EFE7D7]/75">
                         <tr>
                           <th className="px-4 py-3 font-medium">任务 ID</th>
                           <th className="px-4 py-3 font-medium">锁定版本</th>

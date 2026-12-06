@@ -361,7 +361,7 @@ export function NutShellDiaryCalendar({
                       isSelected
                         ? 'bg-[#ECF5F2] border border-[#4A8276]/55 text-[#255449] shadow-[0_2px_8px_rgba(74,130,118,0.14)]'
                         : isToday
-                          ? 'bg-[#FAF7F2] border border-dashed border-[#4A8276]/70 text-[#2E6156]'
+                          ? 'bg-[#FAF6EC] border border-dashed border-[#4B6B58]/70 text-[#2A4B3A]'
                           : 'border border-transparent hover:bg-[#FAF7F2] text-[#4B3B31]'
                     }`}
                   >
@@ -493,7 +493,7 @@ export function NutShellDiaryCalendar({
                               haptic('light');
                               navigate(`/d/${chat.doll.id}/chat`);
                             }}
-                            className="w-full text-left p-2 rounded-xl bg-[#FAF7F2] hover:bg-[#F2F8F6] border border-[#EDE4D8] hover:border-[#BDD8CF] transition-colors group space-y-1"
+                            className="w-full text-left p-2 rounded-[8px] bg-[#FAF6EC] hover:bg-[#EFF5F0] border border-[#DFD4C2] hover:border-[#B6CDBE] transition-colors group space-y-1"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0">

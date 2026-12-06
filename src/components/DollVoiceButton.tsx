@@ -91,10 +91,10 @@ export function DollVoiceButton({ playing, disabled = false, onToggle }: DollVoi
       }}
       aria-pressed={playing}
       aria-label={playing ? '停止轻柔语音' : '聆听娃娃轻柔语音'}
-      className={`group relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all duration-200 select-none ${
+      className={`group relative inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] text-[11px] font-medium transition-all duration-200 select-none ${
         playing
-          ? 'btn-voice-playing text-[#2B5C51]'
-          : 'btn-voice-idle text-[#7A685B] hover:text-[#356B5F]'
+          ? 'btn-voice-playing text-[#254434]'
+          : 'btn-voice-idle text-[#3D3127] hover:text-[#234031]'
       }`}
     >
       {/* Subtle breeze halo pulse while speaking */}

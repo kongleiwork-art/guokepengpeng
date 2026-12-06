@@ -42,11 +42,31 @@ const personaDetails: Record<string, { cognitiveAxis: string; recommendedMateria
   ESFP: { cognitiveAxis: 'Se–Fi', recommendedMaterials: ['kit_mini_pumpkin', 'kit_satin_gradient', 'kit_color_check_bows', 'kit_toy_eyes_nose'] },
 };
 
+const personaImageUrls: Record<string, string> = {
+  ENFP: '/assets/personas/zakka_enfp.jpg',
+  INTJ: '/assets/personas/zakka_intj.jpg',
+  INFP: '/assets/personas/zakka_infp.jpg',
+  ESTP: '/assets/personas/zakka_estp.jpg',
+  INTP: '/assets/personas/zakka_intp.jpg',
+  ENTJ: '/assets/personas/zakka_entj.jpg',
+  ENTP: '/assets/personas/zakka_entp.jpg',
+  INFJ: '/assets/personas/zakka_infj.jpg',
+  ENFJ: '/assets/personas/zakka_enfj.jpg',
+  ISTJ: '/assets/personas/zakka_istj.jpg',
+  ISFJ: '/assets/personas/zakka_isfj.jpg',
+  ESTJ: '/assets/personas/zakka_estj.jpg',
+  ESFJ: '/assets/personas/zakka_esfj.jpg',
+  ISTP: '/assets/personas/zakka_istp.jpg',
+  ISFP: '/assets/personas/zakka_isfp.jpg',
+  ESFP: '/assets/personas/zakka_esfp.jpg',
+};
+
 export const PERSONA_SEEDS = characters.map(([mbti, name, tagline, prompt, openingLine]) => {
   const details = personaDetails[mbti];
   const materialHint = details.recommendedMaterials.map(id => MATERIAL_PACK_BY_ID.get(id)!.label).join('、');
   return {
     id: 'persona_' + mbti.toLowerCase(), mbti, name, tagline, materialHint, prompt, openingLine,
+    imageUrl: personaImageUrls[mbti] ?? '',
     featured: Number(featured.has(mbti)),
     mbtiGroup: mbti[1] === 'N' ? mbti.slice(1, 3) : 'S' + mbti[3],
     speechStyle: prompt,
@@ -79,10 +99,10 @@ export function getAccessoryLabels(ids: string[]): string[] {
 }
 
 const portraits = [
-  { nut: 'acorn', name: '薄荷橡果', mbti: 'ENFP', file: 'doll_acorn_enfp_1795174377785.jpg', description: '戴格纹帽的小小探险家' },
-  { nut: 'chestnut', name: '紫雾栗子', mbti: 'INTJ', file: 'doll_chestnut_intj_1795174377952.jpg', description: '喜欢独自画草图的规划者' },
-  { nut: 'walnut', name: '蜜桃胡桃', mbti: 'INFP', file: 'doll_walnut_infp_1795174377783.jpg', description: '口袋里装着故事的梦想家' },
-  { nut: 'hazelnut', name: '焦糖榛子', mbti: 'ESTP', file: 'doll_hazelnut_estp_1795174378037.jpg', description: '走到哪儿都想试一试的行动派' },
+  { nut: 'acorn', name: '薄荷橡果', mbti: 'ENFP', file: 'doll_acorn_enfp_zakka.jpg', description: '戴格纹帽的小小探险家' },
+  { nut: 'chestnut', name: '紫雾栗子', mbti: 'INTJ', file: 'doll_chestnut_intj_zakka.jpg', description: '喜欢独自画草图的规划者' },
+  { nut: 'walnut', name: '蜜桃胡桃', mbti: 'INFP', file: 'doll_walnut_infp_zakka.jpg', description: '口袋里装着故事的梦想家' },
+  { nut: 'hazelnut', name: '焦糖榛子', mbti: 'ESTP', file: 'doll_hazelnut_estp_zakka.jpg', description: '走到哪儿都想试一试的行动派' },
 ];
 
 export const DEMO_DOLL_SEEDS = portraits.map(({ nut, name, mbti, file }) => ({

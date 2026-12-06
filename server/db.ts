@@ -51,7 +51,7 @@ async function ensureColumnExists(table: string, column: string, definition: str
 }
 
 let initialization: ReturnType<typeof initialize> | undefined;
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 6;
 
 export function initDatabase() {
   initialization ??= initialize().catch((error) => {
@@ -92,6 +92,23 @@ async function initialize(): Promise<{ recoveredRunningVersions: number; recover
                     THEN '总能带大家玩起来' ELSE personas.tagline END
         FROM kits WHERE kits.id = personas.id
       `).run(...PERSONA_SEEDS.flatMap(p => [p.id, p.materialHint, p.visualTrait, JSON.stringify(p.recommendedMaterials)]));
+    }
+    if (version < 5) {
+      await ensureColumnExists('personas', 'image_url', "TEXT NOT NULL DEFAULT ''");
+      const imgRows = PERSONA_SEEDS.map(() => '(?, ?)').join(', ');
+      await db.prepare(`
+        WITH imgs(id, image_url) AS (VALUES ${imgRows})
+        UPDATE personas SET image_url = imgs.image_url
+        FROM imgs WHERE imgs.id = personas.id
+      `).run(...PERSONA_SEEDS.flatMap(p => [p.id, p.imageUrl]));
+    }
+    if (version < 6) {
+      const dollRows = DEMO_DOLL_SEEDS.map(() => '(?, ?)').join(', ');
+      await db.prepare(`
+        WITH seeds(id, avatar_url) AS (VALUES ${dollRows})
+        UPDATE dolls SET avatar_url = seeds.avatar_url
+        FROM seeds WHERE seeds.id = dolls.id AND dolls.kind = 'demo'
+      `).run(...DEMO_DOLL_SEEDS.flatMap(d => [d.id, d.avatarUrl]));
     }
     await db.prepare(
       "INSERT INTO app_settings (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -166,6 +183,7 @@ async function migrateAndSeed(): Promise<void> {
       recommended_materials TEXT NOT NULL DEFAULT '[]',
       prompt TEXT NOT NULL,
       opening_line TEXT NOT NULL,
+      image_url TEXT NOT NULL DEFAULT '',
       featured INTEGER NOT NULL DEFAULT 0
     );
 
@@ -347,6 +365,7 @@ async function migrateAndSeed(): Promise<void> {
   await ensureColumnExists('personas', 'speech_style', "TEXT NOT NULL DEFAULT ''");
   await ensureColumnExists('personas', 'visual_trait', "TEXT NOT NULL DEFAULT ''");
   await ensureColumnExists('personas', 'recommended_materials', "TEXT NOT NULL DEFAULT '[]'");
+  await ensureColumnExists('personas', 'image_url', "TEXT NOT NULL DEFAULT ''");
 
   await db.exec(`
     CREATE INDEX IF NOT EXISTS idx_sessions_visitor_key
@@ -358,11 +377,11 @@ async function migrateAndSeed(): Promise<void> {
   const upsertPersona = db.prepare(`
     INSERT INTO personas (
       id, name, mbti, mbti_group, cognitive_axis, tagline, material_hint,
-      speech_style, visual_trait, recommended_materials, prompt, opening_line, featured
+      speech_style, visual_trait, recommended_materials, prompt, opening_line, image_url, featured
     )
     VALUES (
       @id, @name, @mbti, @mbtiGroup, @cognitiveAxis, @tagline, @materialHint,
-      @speechStyle, @visualTrait, @recommendedMaterialsJson, @prompt, @openingLine, @featured
+      @speechStyle, @visualTrait, @recommendedMaterialsJson, @prompt, @openingLine, @imageUrl, @featured
     )
     ON CONFLICT(id) DO UPDATE SET
       name = excluded.name,
@@ -376,6 +395,7 @@ async function migrateAndSeed(): Promise<void> {
       recommended_materials = excluded.recommended_materials,
       prompt = excluded.prompt,
       opening_line = excluded.opening_line,
+      image_url = excluded.image_url,
       featured = excluded.featured
   `);
 

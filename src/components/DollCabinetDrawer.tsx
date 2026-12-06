@@ -20,6 +20,11 @@ import type { CardSummary, DollSummary } from '../lib/types';
 import { SafeImage } from './SafeImage';
 import { SoundwaveGlyph } from './DollVoiceButton';
 import { DollGrowthCurve } from './DollGrowthCurve';
+import {
+  GROUP_BADGE_STYLE,
+  getMbtiGroup,
+  ScrapbookPaperStack,
+} from './ScrapbookPrimitives';
 import { haptic } from '../lib/haptics';
 import { speakDollLine, stopDollVoice } from '../lib/dollVoice';
 
@@ -419,7 +424,7 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
           aria-modal="true"
           aria-label="娃娃收藏柜"
         >
-          {/* Warm Frosted Backdrop */}
+          {/* Deep Indigo Frosted Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -429,26 +434,26 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
               haptic('selection');
               onClose();
             }}
-            className="absolute inset-0 bg-[#382A22]/24 backdrop-blur-[3px]"
+            className="absolute inset-0 bg-[#0F1B29]/62 backdrop-blur-[3px]"
           />
 
-          {/* Slide-Over Stationery Cabinet Drawer */}
+          {/* Slide-Over Deep Indigo Denim Stitched Cabinet Drawer */}
           <motion.aside
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 360, damping: 34, mass: 0.9 }}
-            className="relative z-10 w-[92vw] max-w-[430px] h-dvh bg-[#FAF7F2] border-l border-[#E6DDD0] shadow-[-16px_0_42px_-12px_rgba(56,42,34,0.22)] flex flex-col rounded-l-[28px] overflow-hidden"
+            className="relative z-10 w-[92vw] max-w-[430px] h-dvh journal-paper text-[#F5EFE4] border-l-2 border-dashed border-[#DFD7C8]/38 shadow-[-18px_0_46px_-10px_rgba(8,15,24,0.65)] flex flex-col rounded-l-[12px] overflow-hidden"
           >
-            {/* Subtle Watercolor Wash Top Header */}
-            <div className="px-5 pt-5 pb-3.5 border-b border-[#EAE2D6]/90 bg-[#FFFDF9]/92 backdrop-blur-md space-y-3.5 shrink-0">
+            {/* Stitched Indigo Denim Top Header */}
+            <div className="px-5 pt-5 pb-3.5 border-b border-dashed border-[#DFD7C8]/32 bg-[#20354B]/94 backdrop-blur-md space-y-3.5 shrink-0">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#4A8276]">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#DDA959]">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>手作声纹手帐</span>
                   </div>
-                  <h2 className="font-editorial text-[19px] font-semibold text-[#382A22] mt-0.5 tracking-tight">
+                  <h2 className="font-editorial text-[19px] font-semibold text-[#F8F4EC] mt-0.5 tracking-tight">
                     娃娃收藏柜
                   </h2>
                 </div>
@@ -459,13 +464,13 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                     onClose();
                   }}
                   aria-label="关闭娃娃收藏柜"
-                  className="w-8 h-8 inline-flex items-center justify-center btn-orb-glass shrink-0"
+                  className="w-8 h-8 inline-flex items-center justify-center rounded-[7px] bg-white/10 border border-[#DFD7C8]/30 text-[#EFE9DC] hover:bg-white/18 hover:text-white transition-colors shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Apple Segmented Scope Switcher */}
+              {/* Cotton-Paper Segmented Scope Switcher */}
               <div className="ios-segmented grid grid-cols-2 gap-1">
                 {(
                   [
@@ -482,8 +487,8 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                         haptic('selection');
                         setScope(tab.key);
                       }}
-                      className={`relative py-1.5 text-xs font-medium rounded-[10px] transition-colors ${
-                        active ? 'text-[#2C5A50]' : 'text-[#7C6A5D] hover:text-[#382A22]'
+                      className={`relative py-1.5 text-xs font-medium rounded-[5px] transition-colors ${
+                        active ? 'text-[#2D241C] font-semibold' : 'text-[#6B5A4C] hover:text-[#2D241C]'
                       }`}
                     >
                       {active && (
@@ -499,7 +504,7 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                 })}
               </div>
 
-              {/* Sort & Filter Bar (Acquisition Time & Exclusive Voice Tag) */}
+              {/* Sort & Filter Bar on Indigo Denim Surface */}
               {scopedItems.length > 0 && (
                 <div className="space-y-2.5 pt-0.5">
                   <div className="flex items-center justify-between gap-2">
@@ -528,16 +533,16 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                             type="button"
                             onClick={() => handleSortPress(opt.key)}
                             aria-pressed={active}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-medium transition-all duration-200 whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11.5px] font-medium transition-all duration-200 whitespace-nowrap border ${
                               active
-                                ? 'bg-[#ECF5F2] text-[#28584D] border border-[#4A8276]/35 shadow-[0_1px_4px_rgba(74,130,118,0.12)]'
-                                : 'text-[#7A685B] hover:text-[#382A22] border border-transparent hover:bg-[#F4EFE7]/75'
+                                ? 'bg-[#4B6B58] text-[#FAF6EE] border-[#DFD7C8]/35 shadow-sm'
+                                : 'bg-white/8 text-[#D4DEE9] border-[#DFD7C8]/25 hover:bg-white/14 hover:text-white'
                             }`}
                           >
                             <Icon className="w-3 h-3 shrink-0" />
                             <span>{opt.label}</span>
                             {active && (
-                              <span className="inline-flex items-center gap-0.5 text-[10px] text-[#4A8276] ml-0.5">
+                              <span className="inline-flex items-center gap-0.5 text-[10px] text-[#E5B869] ml-0.5">
                                 <motion.span
                                   animate={{ rotate: sortDir === 'asc' ? 180 : 0 }}
                                   transition={{ type: 'spring', stiffness: 460, damping: 28 }}
@@ -557,7 +562,7 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                       <button
                         type="button"
                         onClick={handleResetFilters}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium btn-icon-ghost text-[#4A8276] shrink-0"
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[#E5B869] hover:text-[#F8DFAA] transition-colors shrink-0"
                       >
                         <RotateCcw className="w-3 h-3" />
                         <span>重置</span>
@@ -565,7 +570,7 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                     )}
                   </div>
 
-                  {/* Contextual Single-Row Stationery Filter Chips */}
+                  {/* Contextual Single-Row Filter Chips */}
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                     {sortBy === 'time' ? (
                       <>
@@ -581,16 +586,16 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                                 setTimeFilter(opt.key);
                               }}
                               aria-pressed={active}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] transition-all whitespace-nowrap shrink-0 border ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] transition-all whitespace-nowrap shrink-0 border ${
                                 active
-                                  ? 'bg-[#382A22] text-[#FAF7F2] border-[#382A22] font-medium'
-                                  : 'bg-[#FAF7F2]/90 text-[#726053] border-[#E7DEC8]/90 hover:border-[#C9BAA5]'
+                                  ? 'bg-[#F6F0E3] text-[#2F251D] border-[#F6F0E3] font-semibold shadow-xs'
+                                  : 'bg-white/8 text-[#D4DEE9] border-[#DFD7C8]/25 hover:bg-white/14 hover:text-white'
                               }`}
                             >
                               <span>{opt.label}</span>
                               <span
                                 className={`text-[10px] tabular-nums ${
-                                  active ? 'text-[#D6E8E2]' : 'text-[#9A887B]'
+                                  active ? 'text-[#6B5A4C]' : 'text-[#9FB0C4]'
                                 }`}
                               >
                                 {count}
@@ -605,7 +610,7 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                               haptic('selection');
                               setVoiceTagFilter('all');
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] bg-[#ECF5F2] text-[#2C5A50] border border-[#4A8276]/35 whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] bg-[#4B6B58] text-[#FAF6EE] border border-[#DFD7C8]/35 whitespace-nowrap shrink-0"
                           >
                             <span>声纹：{voiceTagFilter}</span>
                             <X className="w-3 h-3" />
@@ -621,16 +626,16 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                             setVoiceTagFilter('all');
                           }}
                           aria-pressed={voiceTagFilter === 'all'}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] transition-all whitespace-nowrap shrink-0 border ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] transition-all whitespace-nowrap shrink-0 border ${
                             voiceTagFilter === 'all'
-                              ? 'bg-[#382A22] text-[#FAF7F2] border-[#382A22] font-medium'
-                              : 'bg-[#FAF7F2]/90 text-[#726053] border-[#E7DEC8]/90 hover:border-[#C9BAA5]'
+                              ? 'bg-[#F6F0E3] text-[#2F251D] border-[#F6F0E3] font-semibold shadow-xs'
+                              : 'bg-white/8 text-[#D4DEE9] border-[#DFD7C8]/25 hover:bg-white/14 hover:text-white'
                           }`}
                         >
                           <span>全部声纹</span>
                           <span
                             className={`text-[10px] tabular-nums ${
-                              voiceTagFilter === 'all' ? 'text-[#D6E8E2]' : 'text-[#9A887B]'
+                              voiceTagFilter === 'all' ? 'text-[#6B5A4C]' : 'text-[#9FB0C4]'
                             }`}
                           >
                             {scopedItems.length}
@@ -647,16 +652,16 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                                 setVoiceTagFilter(active ? 'all' : tag);
                               }}
                               aria-pressed={active}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] transition-all whitespace-nowrap shrink-0 border ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] transition-all whitespace-nowrap shrink-0 border ${
                                 active
-                                  ? 'bg-[#ECF5F2] text-[#28584D] border-[#4A8276]/50 font-medium shadow-[0_1px_4px_rgba(74,130,118,0.14)]'
-                                  : 'bg-[#FAF7F2]/90 text-[#726053] border-[#E7DEC8]/90 hover:border-[#C9BAA5]'
+                                  ? 'bg-[#4B6B58] text-[#FAF6EE] border-[#DFD7C8]/35 font-medium shadow-xs'
+                                  : 'bg-white/8 text-[#D4DEE9] border-[#DFD7C8]/25 hover:bg-white/14 hover:text-white'
                               }`}
                             >
                               <span>{tag}</span>
                               <span
                                 className={`text-[10px] tabular-nums ${
-                                  active ? 'text-[#4A8276]' : 'text-[#9A887B]'
+                                  active ? 'text-[#E5B869]' : 'text-[#9FB0C4]'
                                 }`}
                               >
                                 {count}
@@ -671,7 +676,7 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                               haptic('selection');
                               setTimeFilter('all');
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] bg-[#F4EFE7] text-[#5B4B40] border border-[#D8CCBA] whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] bg-[#F6F0E3] text-[#2F251D] border border-[#F6F0E3] whitespace-nowrap shrink-0"
                           >
                             <span>
                               时间：{TIME_FILTER_OPTIONS.find((t) => t.key === timeFilter)?.label}
@@ -686,16 +691,16 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
               )}
             </div>
 
-            {/* Scrollable Cabinet Shelf Area (Scrollbar hidden globally) */}
-            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3.5">
+            {/* Scrollable Cabinet Shelf Area */}
+            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
               {loading ? (
                 <div className="space-y-3">
                   {[0, 1, 2].map((i) => (
                     <div
                       key={i}
-                      className="rounded-[22px] p-3.5 border border-[#EAE1D4] bg-[#FFFDF9] flex items-center gap-3.5"
+                      className="studio-card rounded-[10px] p-3.5 flex items-center gap-3.5"
                     >
-                      <div className="w-[72px] h-[72px] rounded-2xl wc-wash shrink-0" />
+                      <div className="w-[72px] h-[72px] rounded-[4px] wc-wash shrink-0" />
                       <div className="flex-1 space-y-2.5">
                         <div className="h-4 w-28 wc-line" />
                         <div className="h-3 w-40 wc-line" />
@@ -705,7 +710,7 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                   ))}
                 </div>
               ) : error ? (
-                <div className="rounded-2xl p-5 bg-[#FFFDF9] border border-[#E5C5BC] text-center space-y-2.5">
+                <div className="studio-card rounded-[10px] p-5 text-center space-y-2.5">
                   <p className="text-xs text-[#9E3D2E]">{error}</p>
                   <button
                     type="button"
@@ -716,15 +721,15 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                   </button>
                 </div>
               ) : scopedItems.length === 0 ? (
-                <div className="wc-cabinet-card wc-cabinet-wash-0 rounded-[24px] p-6 text-center space-y-3.5">
-                  <div className="w-12 h-12 mx-auto rounded-full bg-[#ECF5F2] border border-[#CBE0D9] text-[#4A8276] flex items-center justify-center">
+                <div className="studio-card rounded-[10px] p-6 text-center space-y-3.5">
+                  <div className="w-12 h-12 mx-auto rounded-full bg-[#E4ECE5] border border-[#B6CDBE] text-[#3B5847] flex items-center justify-center">
                     <Volume2 className="w-5 h-5" />
                   </div>
                   <div className="space-y-1">
                     <h3 className="font-editorial text-base font-semibold text-[#382A22]">
                       收藏柜里还在等你第一只小娃娃
                     </h3>
-                    <p className="text-xs text-[#7D6C5E] leading-relaxed">
+                    <p className="text-xs text-[#6B5A4C] leading-relaxed">
                       完成定制后，你的娃娃会自动收进这里，并可为她记录独一无二的专属语音标签。
                     </p>
                   </div>
@@ -756,12 +761,12 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                   key="filtered-empty"
                   initial={{ opacity: 0, scale: 0.97 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="wc-cabinet-card wc-cabinet-wash-1 rounded-[24px] p-6 text-center space-y-3"
+                  className="studio-card rounded-[10px] p-6 text-center space-y-3"
                 >
                   <p className="font-editorial text-[15px] font-semibold text-[#382A22]">
                     当前筛选条件下暂无娃娃
                   </p>
-                  <p className="text-xs text-[#7D6C5E]">
+                  <p className="text-xs text-[#6B5A4C]">
                     可以切换时间范围或声纹标签，查看收藏柜中的其他作品。
                   </p>
                   <button
@@ -775,15 +780,16 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                 </motion.div>
               ) : (
                 <LayoutGroup id="doll-cabinet-cards">
-                  <div className="flex flex-col gap-3.5">
+                  <div className="flex flex-col gap-4">
                     <AnimatePresence mode="popLayout" initial={false}>
-                      {visibleItems.map((item) => {
+                      {visibleItems.map((item, itemIdx) => {
                         const meta = getVoiceMeta(item);
                         const savedVoiceRecord = voiceTags[item.key];
                         const isSpeaking = speakingKey === item.key;
                         const isEditing = editingKey === item.key;
                         const isGrowthOpen = growthKey === item.key;
-                        const washClass = `wc-cabinet-wash-${item.washVariant}`;
+                        const groupKey = getMbtiGroup(item.mbti);
+                        const badgeClass = GROUP_BADGE_STYLE[groupKey] || GROUP_BADGE_STYLE.NF;
 
                         return (
                           <motion.article
@@ -797,257 +803,267 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
                               opacity: { duration: 0.2 },
                               scale: { duration: 0.22 },
                             }}
-                            className={`wc-cabinet-card ${washClass} rounded-[22px] p-3.5 space-y-3 transition-shadow duration-300 ${
-                              isSpeaking
-                                ? 'ring-1 ring-[#4A8276]/45 shadow-[0_10px_26px_-10px_rgba(74,130,118,0.28)]'
-                                : ''
+                            className={`scrapbook-card-messy p-3.5 transition-shadow duration-300 ${
+                              isSpeaking ? 'ring-2 ring-[#DDA959]/60 rounded-[8px]' : ''
                             }`}
                           >
-                        {/* Top Row: Watercolor Portrait + Identity + Quick Chat */}
-                        <div className="flex items-start gap-3">
-                          <button
-                            type="button"
-                            onClick={() => handleNavigate(item.detailTo)}
-                            className="relative w-[74px] h-[74px] rounded-[18px] bg-white/85 border border-[#EAE1D3] p-1.5 shrink-0 overflow-hidden shadow-[0_2px_8px_rgba(56,42,34,0.05)] group"
-                          >
-                            <SafeImage
-                              src={item.avatarUrl}
-                              alt={item.name}
-                              className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
-                            />
-                            <span
-                              className={`absolute top-1 left-1 px-1.5 py-[1px] rounded-full text-[9px] font-medium ${
-                                item.origin === 'demo'
-                                  ? 'bg-[#F5EFE6]/90 text-[#867465]'
-                                  : 'bg-[#ECF5F2]/95 text-[#2E6156]'
-                              }`}
-                            >
-                              {item.origin === 'demo'
-                                ? '馆藏'
-                                : item.origin === 'card'
-                                  ? '待绑定'
-                                  : '定制'}
-                            </span>
-                          </button>
+                            <ScrapbookPaperStack variant={itemIdx} group={groupKey} compact />
 
-                          <div className="flex-1 min-w-0 pt-0.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 min-w-0">
+                            <div className="relative z-10 space-y-3">
+                              {/* Top Row: Polaroid Thumbnail + Identity + Quick Chat */}
+                              <div className="flex items-start gap-3">
                                 <button
                                   type="button"
                                   onClick={() => handleNavigate(item.detailTo)}
-                                  className="font-editorial text-[15px] font-semibold text-[#382A22] hover:text-[#356B5F] transition-colors truncate"
+                                  className="relative w-[76px] h-[76px] bg-[#FFFDF9] border border-[#D8CCB7] rounded-[2px] p-1 shrink-0 shadow-[0_2px_6px_rgba(56,42,34,0.12)] group"
                                 >
-                                  {item.name}
-                                </button>
-                                <span className="text-[10.5px] font-mono text-[#4A8276] shrink-0">
-                                  {item.mbti}
-                                </span>
-                              </div>
-
-                              {item.chatTo ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleNavigate(item.chatTo!)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium btn-ink-tinted shrink-0"
-                                >
-                                  <MessageCircle className="w-3 h-3" />
-                                  <span>对话</span>
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleNavigate(item.detailTo)}
-                                  className="px-2.5 py-1 text-[11px] font-medium btn-paper-soft shrink-0"
-                                >
-                                  去绑定
-                                </button>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-1.5 text-[11px] text-[#8E7B6D] mt-0.5">
-                              <span className="truncate">{item.personaName}</span>
-                              {item.createdAt && (
-                                <>
-                                  <span aria-hidden="true">·</span>
                                   <span
-                                    className={`shrink-0 transition-colors ${
-                                      sortBy === 'time' ? 'text-[#4A8276] font-medium' : ''
+                                    aria-hidden="true"
+                                    className="scrapbook-washi-tape scrapbook-washi-sage !w-[34px] !h-[10px] -top-1 -left-2 -rotate-[24deg]"
+                                  />
+                                  <div className="w-full h-full overflow-hidden bg-white">
+                                    <SafeImage
+                                      src={item.avatarUrl}
+                                      alt={item.name}
+                                      className="w-full h-full object-contain p-0.5 transition-transform duration-300 group-hover:scale-105"
+                                    />
+                                  </div>
+                                  <span
+                                    className={`absolute bottom-1.5 right-1.5 px-1 py-[0.5px] rounded-[2px] text-[8.5px] font-medium border ${
+                                      item.origin === 'demo'
+                                        ? 'bg-[#F6F0E3]/95 text-[#6B5A4C] border-[#D6CBB8]'
+                                        : 'bg-[#E4ECE5]/95 text-[#2A4B3A] border-[#B6CDBE]'
                                     }`}
                                   >
-                                    {formatShortDate(item.createdAt)}
+                                    {item.origin === 'demo'
+                                      ? '馆藏'
+                                      : item.origin === 'card'
+                                        ? '待绑定'
+                                        : '定制'}
                                   </span>
-                                </>
-                              )}
-                            </div>
+                                </button>
 
-                            <p className="text-[12px] text-[#5B4B40] leading-relaxed mt-1.5 line-clamp-2">
-                              “{meta.sampleLine}”
-                            </p>
-                          </div>
-                        </div>
+                                <div className="flex-1 min-w-0 pt-0.5">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleNavigate(item.detailTo)}
+                                        className="font-editorial text-[15.5px] font-semibold text-[#382A22] hover:text-[#3B5847] transition-colors truncate"
+                                      >
+                                        {item.name}
+                                      </button>
+                                      <span
+                                        className={`inline-flex items-center px-1.5 py-[1px] rounded-[4px] border text-[10px] font-mono font-semibold shrink-0 ${badgeClass}`}
+                                      >
+                                        {item.mbti}
+                                      </span>
+                                    </div>
 
-                        {/* Exclusive Voice Tag & Growth Curve Ribbon */}
-                        <div className="pt-2.5 border-t border-[#E8DFD1]/75">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <button
-                                type="button"
-                                onClick={() => handleToggleVoice(item)}
-                                aria-pressed={isSpeaking}
-                                title="点击试听专属语音标签"
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium transition-all min-w-0 ${
-                                  isSpeaking
-                                    ? 'btn-voice-playing text-[#28584D]'
-                                    : sortBy === 'voice_tag'
-                                      ? 'btn-voice-idle text-[#2B5C51] ring-1 ring-[#4A8276]/28'
-                                      : 'btn-voice-idle text-[#3D5C54]'
-                                }`}
-                              >
-                                <SoundwaveGlyph compact playing={isSpeaking} />
-                                <span className="truncate">{meta.tag}</span>
-                              </button>
-                            </div>
+                                    {item.chatTo ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleNavigate(item.chatTo!)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium btn-ink-tinted shrink-0"
+                                      >
+                                        <MessageCircle className="w-3 h-3" />
+                                        <span>对话</span>
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleNavigate(item.detailTo)}
+                                        className="px-2.5 py-1 text-[11px] font-medium btn-paper-soft shrink-0"
+                                      >
+                                        去绑定
+                                      </button>
+                                    )}
+                                  </div>
 
-                            <div className="flex items-center gap-2.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  haptic('selection');
-                                  if (!isGrowthOpen) setEditingKey(null);
-                                  setGrowthKey(isGrowthOpen ? null : item.key);
-                                }}
-                                aria-expanded={isGrowthOpen}
-                                aria-label={`查看 ${item.name} 的成长曲线`}
-                                className={`inline-flex items-center gap-1 text-[11px] font-medium btn-icon-ghost shrink-0 py-1 ${
-                                  isGrowthOpen ? 'text-[#2D6256]' : ''
-                                }`}
-                              >
-                                <TrendingUp className="w-3.5 h-3.5" />
-                                <span>{isGrowthOpen ? '收起曲线' : '成长曲线'}</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (isEditing) {
-                                    setEditingKey(null);
-                                  } else {
-                                    setGrowthKey(null);
-                                    handleStartEdit(item);
-                                  }
-                                }}
-                                aria-label={`编辑 ${item.name} 的专属语音标签`}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium btn-icon-ghost shrink-0 py-1"
-                              >
-                                <Edit3 className="w-3 h-3" />
-                                <span>{isEditing ? '收起' : meta.isCustom ? '改标签' : '记声纹'}</span>
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Inline Stationery Voice Tag Editor */}
-                          <AnimatePresence initial={false}>
-                            {isEditing && (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: 'auto', opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                                className="overflow-hidden"
-                              >
-                                <div className="mt-2.5 p-2.5 rounded-2xl bg-white/85 border border-[#E5DBCC] space-y-2.5">
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {PRESET_VOICE_TAGS.map((preset) => {
-                                      const picked = draftTag.trim() === preset;
-                                      return (
-                                        <button
-                                          key={preset}
-                                          type="button"
-                                          onClick={() => {
-                                            haptic('selection');
-                                            setDraftTag(preset);
-                                          }}
-                                          className={`px-2 py-0.5 rounded-full text-[10.5px] border transition-colors ${
-                                            picked
-                                              ? 'bg-[#ECF5F2] border-[#4A8276]/50 text-[#2B5C51] font-medium'
-                                              : 'bg-[#FAF7F2] border-[#E6DDD0] text-[#7D6C5E] hover:border-[#C7B8A5]'
+                                  <div className="flex items-center gap-1.5 text-[11px] text-[#7D6C5F] mt-0.5">
+                                    <span className="truncate">{item.personaName}</span>
+                                    {item.createdAt && (
+                                      <>
+                                        <span aria-hidden="true">·</span>
+                                        <span
+                                          className={`shrink-0 transition-colors ${
+                                            sortBy === 'time' ? 'text-[#3B5847] font-medium' : ''
                                           }`}
                                         >
-                                          {preset}
-                                        </button>
-                                      );
-                                    })}
+                                          {formatShortDate(item.createdAt)}
+                                        </span>
+                                      </>
+                                    )}
                                   </div>
 
-                                  <div className="space-y-1.5">
-                                    <input
-                                      type="text"
-                                      value={draftTag}
-                                      onChange={(e) => setDraftTag(e.target.value)}
-                                      maxLength={16}
-                                      placeholder="自定义专属语音标签（如：桂花轻语）"
-                                      className="w-full px-3 py-1.5 text-[13px] sm:text-xs bg-[#FAF7F2] border border-[#E4DACB] rounded-xl focus:outline-none focus:bg-white focus:border-[#4A8276]"
-                                    />
-                                    <textarea
-                                      rows={2}
-                                      value={draftLine}
-                                      onChange={(e) => setDraftLine(e.target.value)}
-                                      maxLength={80}
-                                      placeholder="写一句给她的专属语音试听台词…"
-                                      className="w-full resize-none px-3 py-1.5 text-[13px] sm:text-xs bg-[#FAF7F2] border border-[#E4DACB] rounded-xl focus:outline-none focus:bg-white focus:border-[#4A8276]"
-                                    />
-                                  </div>
+                                  <p className="text-[12px] text-[#5B4B40] leading-relaxed mt-1.5 line-clamp-2">
+                                    “{meta.sampleLine}”
+                                  </p>
+                                </div>
+                              </div>
 
-                                  <div className="flex items-center justify-end gap-2">
+                              {/* Exclusive Voice Tag & Growth Curve Ribbon */}
+                              <div className="pt-2.5 border-t border-dashed border-[#D8CCB7]">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-1.5 min-w-0">
                                     <button
                                       type="button"
-                                      onClick={() => setEditingKey(null)}
-                                      className="px-2.5 py-1 text-[11px] font-medium btn-icon-ghost"
+                                      onClick={() => handleToggleVoice(item)}
+                                      aria-pressed={isSpeaking}
+                                      title="点击试听专属语音标签"
+                                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] text-[11.5px] font-medium transition-all min-w-0 ${
+                                        isSpeaking
+                                          ? 'btn-voice-playing text-[#254434]'
+                                          : sortBy === 'voice_tag'
+                                            ? 'btn-voice-idle text-[#2A4B3A] ring-1 ring-[#4B6B58]/35'
+                                            : 'btn-voice-idle text-[#3D3127]'
+                                      }`}
                                     >
-                                      取消
+                                      <SoundwaveGlyph compact playing={isSpeaking} />
+                                      <span className="truncate">{meta.tag}</span>
                                     </button>
+                                  </div>
+
+                                  <div className="flex items-center gap-2.5 shrink-0">
                                     <button
                                       type="button"
-                                      onClick={() => handleSaveVoiceTag(item)}
-                                      className="inline-flex items-center gap-1 px-3 py-1 text-[11px] font-medium btn-capsule-primary"
+                                      onClick={() => {
+                                        haptic('selection');
+                                        if (!isGrowthOpen) setEditingKey(null);
+                                        setGrowthKey(isGrowthOpen ? null : item.key);
+                                      }}
+                                      aria-expanded={isGrowthOpen}
+                                      aria-label={`查看 ${item.name} 的成长曲线`}
+                                      className={`inline-flex items-center gap-1 text-[11px] font-medium btn-icon-ghost shrink-0 py-1 ${
+                                        isGrowthOpen ? 'text-[#3B5847]' : ''
+                                      }`}
                                     >
-                                      <Check className="w-3 h-3" />
-                                      <span>保存声纹标签</span>
+                                      <TrendingUp className="w-3.5 h-3.5" />
+                                      <span>{isGrowthOpen ? '收起曲线' : '成长曲线'}</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (isEditing) {
+                                          setEditingKey(null);
+                                        } else {
+                                          setGrowthKey(null);
+                                          handleStartEdit(item);
+                                        }
+                                      }}
+                                      aria-label={`编辑 ${item.name} 的专属语音标签`}
+                                      className="inline-flex items-center gap-1 text-[11px] font-medium btn-icon-ghost shrink-0 py-1"
+                                    >
+                                      <Edit3 className="w-3 h-3" />
+                                      <span>{isEditing ? '收起' : meta.isCustom ? '改标签' : '记声纹'}</span>
                                     </button>
                                   </div>
                                 </div>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
 
-                          {/* Expandable Growth Curve Data Visualization */}
-                          <AnimatePresence initial={false}>
-                            {isGrowthOpen && (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: 'auto', opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                                className="overflow-hidden"
-                              >
-                                <DollGrowthCurve
-                                  dollId={item.key}
-                                  dollName={item.name}
-                                  mbti={item.mbti}
-                                  createdAt={item.createdAt}
-                                  canFetchRemote={item.origin !== 'card'}
-                                  voiceTagUpdatedAt={savedVoiceRecord?.updatedAt}
-                                  onStartChat={
-                                    item.chatTo
-                                      ? () => handleNavigate(item.chatTo!)
-                                      : () => handleNavigate(item.detailTo)
-                                  }
-                                />
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
+                                {/* Inline Stationery Voice Tag Editor */}
+                                <AnimatePresence initial={false}>
+                                  {isEditing && (
+                                    <motion.div
+                                      initial={{ height: 0, opacity: 0 }}
+                                      animate={{ height: 'auto', opacity: 1 }}
+                                      exit={{ height: 0, opacity: 0 }}
+                                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                                      className="overflow-hidden"
+                                    >
+                                      <div className="mt-2.5 p-2.5 rounded-[8px] bg-[#FAF6EC] border border-[#DDD2C0] space-y-2.5">
+                                        <div className="flex flex-wrap gap-1.5">
+                                          {PRESET_VOICE_TAGS.map((preset) => {
+                                            const picked = draftTag.trim() === preset;
+                                            return (
+                                              <button
+                                                key={preset}
+                                                type="button"
+                                                onClick={() => {
+                                                  haptic('selection');
+                                                  setDraftTag(preset);
+                                                }}
+                                                className={`px-2 py-0.5 rounded-[5px] text-[10.5px] border transition-colors ${
+                                                  picked
+                                                    ? 'bg-[#E4ECE5] border-[#6B8D7A] text-[#2A4B3A] font-medium'
+                                                    : 'bg-[#FFFDF9] border-[#DDD2C0] text-[#6B5A4C] hover:border-[#B6A792]'
+                                                }`}
+                                              >
+                                                {preset}
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                          <input
+                                            type="text"
+                                            value={draftTag}
+                                            onChange={(e) => setDraftTag(e.target.value)}
+                                            maxLength={16}
+                                            placeholder="自定义专属语音标签（如：桂花轻语）"
+                                            className="w-full px-3 py-1.5 text-[13px] sm:text-xs bg-[#FFFDF9] border border-[#D8CCB7] rounded-[7px] focus:outline-none focus:bg-white focus:border-[#4B6B58]"
+                                          />
+                                          <textarea
+                                            rows={2}
+                                            value={draftLine}
+                                            onChange={(e) => setDraftLine(e.target.value)}
+                                            maxLength={80}
+                                            placeholder="写一句给她的专属语音试听台词…"
+                                            className="w-full resize-none px-3 py-1.5 text-[13px] sm:text-xs bg-[#FFFDF9] border border-[#D8CCB7] rounded-[7px] focus:outline-none focus:bg-white focus:border-[#4B6B58]"
+                                          />
+                                        </div>
+
+                                        <div className="flex items-center justify-end gap-2">
+                                          <button
+                                            type="button"
+                                            onClick={() => setEditingKey(null)}
+                                            className="px-2.5 py-1 text-[11px] font-medium btn-icon-ghost"
+                                          >
+                                            取消
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleSaveVoiceTag(item)}
+                                            className="inline-flex items-center gap-1 px-3 py-1 text-[11px] font-medium btn-capsule-primary"
+                                          >
+                                            <Check className="w-3 h-3" />
+                                            <span>保存声纹标签</span>
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+
+                                {/* Expandable Growth Curve Data Visualization */}
+                                <AnimatePresence initial={false}>
+                                  {isGrowthOpen && (
+                                    <motion.div
+                                      initial={{ height: 0, opacity: 0 }}
+                                      animate={{ height: 'auto', opacity: 1 }}
+                                      exit={{ height: 0, opacity: 0 }}
+                                      transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                                      className="overflow-hidden"
+                                    >
+                                      <DollGrowthCurve
+                                        dollId={item.key}
+                                        dollName={item.name}
+                                        mbti={item.mbti}
+                                        createdAt={item.createdAt}
+                                        canFetchRemote={item.origin !== 'card'}
+                                        voiceTagUpdatedAt={savedVoiceRecord?.updatedAt}
+                                        onStartChat={
+                                          item.chatTo
+                                            ? () => handleNavigate(item.chatTo!)
+                                            : () => handleNavigate(item.detailTo)
+                                        }
+                                      />
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
+                            </div>
                           </motion.article>
                         );
                       })}
@@ -1057,15 +1073,15 @@ export function DollCabinetDrawer({ open, onClose }: DollCabinetDrawerProps) {
               )}
             </div>
 
-            {/* Footer Quick Action */}
-            <div className="px-4 py-3 border-t border-[#EAE2D6]/90 bg-[#FFFDF9]/92 backdrop-blur-md flex items-center justify-between gap-3 shrink-0 safe-pb">
-              <span className="text-[11px] text-[#8E7B6D]">
+            {/* Stitched Indigo Denim Footer Quick Action */}
+            <div className="px-4 py-3 border-t border-dashed border-[#DFD7C8]/32 bg-[#1F3449]/94 backdrop-blur-md flex items-center justify-between gap-3 shrink-0 safe-pb">
+              <span className="text-[11px] text-[#B8C7D7]">
                 点击声纹标签即可轻听娃娃音色
               </span>
               <button
                 type="button"
                 onClick={() => handleNavigate('/create')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium btn-capsule-primary whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium btn-denim-sage whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>新定制娃娃</span>
