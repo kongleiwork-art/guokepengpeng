@@ -523,7 +523,7 @@ export function CardDetailPage() {
                       className="group inline-flex items-center gap-2 px-4 py-2 text-xs font-medium btn-capsule-primary whitespace-nowrap"
                     >
                       <MessageSquare className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-rotate-6" />
-                      <span>立刻和 {card.boundDoll.name} 开聊</span>
+                      <span>戳我，和 {card.boundDoll.name} 聊两句～</span>
                     </Link>
                   ) : (
                     canBindSelected && (
@@ -536,8 +536,8 @@ export function CardDetailPage() {
                         <MessageSquare className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-rotate-6" />
                         <span>
                           {actionBusy === 'bind'
-                            ? '正在进入聊天…'
-                            : `立刻和 ${dollName.trim() || card.userNickname || card.persona.name} 开聊`}
+                            ? '正在带你去见它…'
+                            : `戳我，和 ${dollName.trim() || card.userNickname || card.persona.name} 聊两句～`}
                         </span>
                       </button>
                     )

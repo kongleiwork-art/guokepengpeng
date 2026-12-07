@@ -41,6 +41,7 @@ export interface PickupOrderCardProps {
   persona?: { id?: string; mbti?: string; name?: string } | null;
   fabricChoice?: { id: string; variant: string } | null;
   onOrderChange?: (order: PickupOrder | null) => void;
+  hideCardLink?: boolean;
   className?: string;
 }
 
@@ -121,6 +122,7 @@ export function PickupOrderCard({
   persona,
   fabricChoice,
   onOrderChange,
+  hideCardLink = false,
   className = '',
 }: PickupOrderCardProps) {
   const cleanCardId = cardId?.trim() || null;
@@ -483,14 +485,14 @@ export function PickupOrderCard({
           </span>
           <span className="truncate font-medium">
             {isBannerReady
-              ? '已备好 · 可随时前往取料台领取材料盘！'
+              ? `叮咚！${order.ticketCode} 号材料盘备好啦，随时来取料台抱走哦～`
               : isBannerFallback
-                ? `已保留原号转为工坊人工备料（无需等待，可继续聊天）`
-                : `机械臂后台取料中「${order.robotShellLabel}」（无需等待，可直接聊天）`}
+                ? `已保住原号 ${order.ticketCode}，工坊小伙伴正在手工帮你配齐，放心继续聊～`
+                : `机械臂小帮手正在后台偷偷帮你挑果壳（${order.robotShellLabel}），不用等它，先和娃玩吧～`}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {cleanCardId && (
+          {cleanCardId && !hideCardLink && (
             <Link
               to={`/card/${encodeURIComponent(cleanCardId)}`}
               className={`inline-flex items-center gap-1 text-[11px] font-medium underline underline-offset-2 whitespace-nowrap ${
@@ -607,7 +609,7 @@ export function PickupOrderCard({
             )}
           </button>
           <p className="text-[11.5px] leading-relaxed text-[#6E5C50]">
-            点下方「开始生成」时会自动异步派单给机械臂；也可先点此提前拿号。无需等待机械臂，定制完直接开聊。
+            点下方「生成专属娃娃」也会自动悄悄派单给机械臂小帮手哦；无需等它，画完就能先见娃再开聊～
           </p>
         </div>
       </section>
@@ -725,15 +727,14 @@ export function PickupOrderCard({
       {/* Status-Specific Banner */}
       {order.status === 'pending' && (
         <div className="rounded-xl border border-[#E7D4AE] bg-[#FFFBF2] px-3 py-2.5 text-xs leading-relaxed text-[#6E471E]">
-          已提交到取料台 · 等待工作人员接单（请核对电脑屏幕上的{' '}
-          <strong className="font-mono font-bold text-[#382A22]">{order.ticketCode}</strong>）。无需等待，可继续定制或直接聊天。
+          取料号 <strong className="font-mono font-bold text-[#382A22]">{order.ticketCode}</strong> 已飞去取料台啦，机械臂小帮手马上开工，不用等它，画完就能先见娃再聊天～
         </div>
       )}
 
       {order.status === 'accepted' && (
         <div className="rounded-xl border border-[#BBD8CB] bg-[#EFF8F4] px-3 py-2.5 text-xs leading-relaxed text-[#214D40]">
-          取料台已接单 · 机械臂正在后台夹取「
-          <strong className="font-semibold">{order.robotShellLabel}</strong>」，无需等待，可随时和娃娃聊天。
+          机械臂小帮手接单啦，正在后台帮你夹「
+          <strong className="font-semibold">{order.robotShellLabel}</strong>」，不用等它，先去和娃聊两句吧～
         </div>
       )}
 
@@ -756,10 +757,10 @@ export function PickupOrderCard({
         <div className="rounded-xl border border-[#2A8A5C] bg-[#1D7A52] px-3.5 py-3 text-white space-y-1 shadow-xs">
           <div className="flex items-center gap-1.5 text-sm font-bold tracking-wide">
             <PackageCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>已备好 · 可领取！</span>
+            <span>叮咚！备好可领啦～</span>
           </div>
           <p className="text-xs leading-relaxed text-[#E7F8EF]">
-            请凭取料号 <strong className="font-mono font-bold text-white underline underline-offset-2">{order.ticketCode}</strong> 到取料台领取你的果壳材料盘
+            请凭取料号 <strong className="font-mono font-bold text-white underline underline-offset-2">{order.ticketCode}</strong> 来取料台抱走你的果壳材料盘！
           </p>
         </div>
       )}

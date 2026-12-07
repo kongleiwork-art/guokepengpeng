@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { ArrowRight, PenTool, RefreshCw, XCircle } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowRight, ClipboardList, MessageCircle, PenTool, RefreshCw, Sparkles, XCircle } from 'lucide-react';
 import { MaterialPlanList } from '../components/MaterialPlanList';
 import { PickupOrderCard } from '../components/PickupOrderCard';
+import { SafeImage } from '../components/SafeImage';
 import { api, ApiError, generateIdempotencyKey } from '../lib/api';
+import { haptic } from '../lib/haptics';
+import { getPersonaHairColor } from '../lib/personaHairColors';
 import { clearPendingNfcAlias, getPendingNfcAlias } from '../lib/pendingNfc';
 import { startTaskPolling } from '../lib/taskPolling';
 import type { CardDetail } from '../lib/types';
 
 const STATUS_LABELS: Record<string, string> = {
-  queued: '正在排队等待生成队列',
-  running: '正在绘制专属果壳娃娃形象',
-  succeeded: '绘制完成，正在为你开启聊天',
-  failed: '生成未能完成',
+  queued: '小针线排好队啦，马上开始缝～',
+  running: '正在敲开你的专属果壳…',
+  succeeded: '咚咚！你的果壳小娃诞生啦',
+  failed: '小果壳这次没画顺手',
   cancelled: '已取消排队任务',
 };
 
@@ -32,7 +35,9 @@ export function ProcessingPage() {
   const [pollCycle, setPollCycle] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [enteringChat, setEnteringChat] = useState(false);
-  const autoBindStartedRef = useRef(false);
+  const [chatEnterError, setChatEnterError] = useState<string | null>(null);
+  const [redrawingAnother, setRedrawingAnother] = useState(false);
+  const celebratedVersionRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!cardId) {
@@ -40,8 +45,8 @@ export function ProcessingPage() {
       return;
     }
 
-    autoBindStartedRef.current = false;
     setEnteringChat(false);
+    setChatEnterError(null);
     setError(null);
     setReconnecting(false);
     let cancelled = false;
@@ -51,59 +56,9 @@ export function ProcessingPage() {
       setCard(detail);
       setReconnecting(false);
       const activeVer = detail.versions.find(v => v.id === detail.activeVersionId) ?? detail.versions.at(-1);
-      if (activeVer?.status === 'succeeded' && !autoBindStartedRef.current) {
-        autoBindStartedRef.current = true;
-        setEnteringChat(true);
-        void (async () => {
-          try {
-            if (detail.boundDoll?.id) {
-              if (!cancelled) {
-                navigate(`/d/${detail.boundDoll.id}/chat`, { replace: true });
-              }
-              return;
-            }
-            const dollName = (
-              detail.userNickname?.trim() ||
-              activeVer.suggestedName?.trim() ||
-              detail.persona.name
-            ).slice(0, 32);
-            const pendingNfc = getPendingNfcAlias() || undefined;
-            let bound: { dollId: string; nfcAlias?: string | null };
-            try {
-              bound = await api.bindCard(
-                cardId,
-                activeVer.id,
-                dollName,
-                `autobind_${cardId}`,
-                pendingNfc,
-              );
-            } catch (bindErr) {
-              if (pendingNfc && bindErr instanceof ApiError && bindErr.status === 409) {
-                bound = await api.bindCard(
-                  cardId,
-                  activeVer.id,
-                  dollName,
-                  `autobind_nonfc_${cardId}`,
-                );
-              } else {
-                throw bindErr;
-              }
-            }
-            if (bound.nfcAlias) {
-              clearPendingNfcAlias();
-            }
-            if (!cancelled) {
-              const query = bound.nfcAlias
-                ? `?entry=nfc&alias=${encodeURIComponent(bound.nfcAlias)}`
-                : '';
-              navigate(`/d/${bound.dollId}/chat${query}`, { replace: true });
-            }
-          } catch {
-            if (!cancelled) {
-              navigate(`/card/${cardId}`, { replace: true });
-            }
-          }
-        })();
+      if (activeVer?.status === 'succeeded' && celebratedVersionRef.current !== activeVer.id) {
+        celebratedVersionRef.current = activeVer.id;
+        haptic('success');
       }
       return activeVer?.status === 'queued' || activeVer?.status === 'running';
     }, (err, retrying) => {
@@ -120,7 +75,7 @@ export function ProcessingPage() {
       stopPolling();
       clearInterval(clock);
     };
-  }, [cardId, navigate, pollCycle]);
+  }, [cardId, pollCycle]);
 
   const activeVersion =
     card?.versions.find((v) => v.id === card.activeVersionId) ||
@@ -128,6 +83,85 @@ export function ProcessingPage() {
   const materialMismatch = activeVersion?.status === 'failed' && activeVersion.errorCode === 'MATERIAL_MISMATCH';
   const canRedrawMaterials = Boolean(materialMismatch && card?.id === cardId && card.photoAvailable &&
     !card.boundDollId && card.remainingAttempts > 0);
+  const isRevealed = Boolean(card && activeVersion?.status === 'succeeded' && activeVersion.resultUrl);
+  const effectiveDollName = (
+    card?.boundDoll?.name ||
+    card?.userNickname?.trim() ||
+    activeVersion?.suggestedName?.trim() ||
+    card?.persona.name ||
+    '小果壳'
+  ).slice(0, 32);
+
+  const handleEnterChat = async () => {
+    if (!card || !activeVersion || enteringChat) return;
+    if (card.boundDoll?.id) {
+      haptic('light');
+      const query = card.boundDoll.nfcAlias
+        ? `?entry=nfc&alias=${encodeURIComponent(card.boundDoll.nfcAlias)}`
+        : '';
+      navigate(`/d/${card.boundDoll.id}/chat${query}`);
+      return;
+    }
+
+    haptic('medium');
+    setEnteringChat(true);
+    setChatEnterError(null);
+    try {
+      const pendingNfc = getPendingNfcAlias() || undefined;
+      let bound: { dollId: string; nfcAlias?: string | null };
+      try {
+        bound = await api.bindCard(
+          cardId,
+          activeVersion.id,
+          effectiveDollName,
+          `autobind_${cardId}_${activeVersion.id}`,
+          pendingNfc,
+        );
+      } catch (bindErr) {
+        if (pendingNfc && bindErr instanceof ApiError && bindErr.status === 409) {
+          bound = await api.bindCard(
+            cardId,
+            activeVersion.id,
+            effectiveDollName,
+            `autobind_nonfc_${cardId}_${activeVersion.id}`,
+          );
+        } else {
+          throw bindErr;
+        }
+      }
+      if (bound.nfcAlias) {
+        clearPendingNfcAlias();
+      }
+      haptic('success');
+      const query = bound.nfcAlias ? `?entry=nfc&alias=${encodeURIComponent(bound.nfcAlias)}` : '';
+      navigate(`/d/${bound.dollId}/chat${query}`);
+    } catch (err) {
+      setChatEnterError(
+        err instanceof ApiError ? err.message : '小果壳还没准备好进屋，请再戳一次或先看看作品卡。',
+      );
+      setEnteringChat(false);
+    }
+  };
+
+  const handleRedrawAnother = async () => {
+    if (!card || !card.photoAvailable || card.boundDollId || card.remainingAttempts <= 0 || redrawingAnother) {
+      return;
+    }
+    haptic('light');
+    setRedrawingAnother(true);
+    setChatEnterError(null);
+    setElapsedSec(0);
+    try {
+      await api.redrawCard(cardId, generateIdempotencyKey('redraw'));
+      celebratedVersionRef.current = null;
+      setCard(null);
+      setPollCycle((c) => c + 1);
+    } catch (err) {
+      setChatEnterError(err instanceof ApiError ? err.message : '暂时没能重画这一版，请稍后再试。');
+    } finally {
+      setRedrawingAnother(false);
+    }
+  };
 
   const handleRedrawMaterials = async () => {
     if (!canRedrawMaterials || !activeVersion || retryingImage) return;
@@ -217,20 +251,16 @@ export function ProcessingPage() {
             )}
           </div>
           <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#382A22]">
-            {enteringChat
-              ? '绘制完成，正在为你打开聊天室…'
-              : materialMismatch
-                ? '材料核对未通过'
-                : activeVersion
-                  ? STATUS_LABELS[activeVersion.status] || activeVersion.status
-                  : '正在同步任务状态…'}
+            {materialMismatch
+              ? '小果壳想换套料试试'
+              : activeVersion
+                ? STATUS_LABELS[activeVersion.status] || activeVersion.status
+                : '小果壳正在赶来路上…'}
           </h1>
           <p className="text-xs sm:text-sm text-[#6E5C50]">
-            {enteringChat
-              ? '无需等待机械臂取料，备料进度会在聊天室上方同步提醒。'
-              : materialMismatch
-                ? '这次的备料清单已保留。'
-                : '机械臂已在后台同步备料，画完立即就能和你的娃娃聊天。'}
+            {materialMismatch
+              ? '这次的备料清单帮你留好啦，可以直接按原清单重画。'
+              : '机械臂小帮手已在后台偷偷忙活，画好先给你看娃长啥样，喜欢再戳它聊天～'}
           </p>
           {reconnecting && <p role="status" className="text-xs text-[#875220]">连接暂时中断，正在重新查询原任务。</p>}
         </div>
@@ -357,6 +387,138 @@ export function ProcessingPage() {
           </div>
         </div>
       </motion.div>
+
+      <AnimatePresence>
+        {isRevealed && card && activeVersion && (
+          <motion.div
+            key={`reveal-${activeVersion.id}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="doll-reveal-title"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#22352C]/60 p-4 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+              className="my-auto w-full max-w-[420px] rounded-[24px] border-2 border-[#E4D9C5] bg-[#FCF9F2] p-5 sm:p-6 shadow-[0_24px_60px_-14px_rgba(20,34,27,0.45)] space-y-4"
+            >
+              <div className="text-center space-y-1">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5DD] bg-[#EFF6F1] px-3 py-1 text-xs font-medium text-[#2F5B4F]">
+                  <Sparkles className="w-3.5 h-3.5 text-[#4A8276]" aria-hidden="true" />
+                  <span>咚咚！你的果壳小娃诞生啦</span>
+                </div>
+                <h2
+                  id="doll-reveal-title"
+                  className="font-editorial text-xl sm:text-2xl font-semibold text-[#382A22] pt-1"
+                >
+                  {effectiveDollName}
+                </h2>
+                <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#6E5C50]">
+                  <span className="rounded-md bg-[#F2ECE0] px-2 py-0.5 font-mono font-semibold text-[#4A3B31]">
+                    {card.persona.mbti} · {card.persona.name}
+                  </span>
+                  {(() => {
+                    const hair = getPersonaHairColor(card.persona.mbti);
+                    return (
+                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[#E6DAC5] bg-white px-2 py-0.5 text-[11px] text-[#5C3D24]">
+                        <img
+                          src={hair.swatchImageUrl}
+                          alt={hair.colorName}
+                          className="h-3 w-5 rounded-[2px] object-cover border border-[#D4C3A3]"
+                        />
+                        <span>发色 {hair.colorName}</span>
+                      </span>
+                    );
+                  })()}
+                </div>
+              </div>
+
+              <motion.div
+                initial={{ scale: 0.94, rotate: -1.5 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 280, damping: 20, delay: 0.06 }}
+                className="mx-auto aspect-square w-full max-w-[260px] sm:max-w-[290px] rounded-2xl border-2 border-[#EAE0CF] bg-white p-3 shadow-[0_8px_22px_-8px_rgba(56,42,34,0.18)] flex items-center justify-center overflow-hidden"
+              >
+                <SafeImage
+                  src={activeVersion.resultUrl}
+                  alt={effectiveDollName}
+                  className="w-full h-full object-contain"
+                  fallbackTitle={effectiveDollName}
+                />
+              </motion.div>
+
+              <div className="rounded-2xl border border-[#DCE5DD] bg-white/90 px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed text-[#46372E] text-center">
+                「嗨～我刚从果壳里钻出来
+                {card.persona.tagline ? `，听说我${card.persona.tagline}` : ''}
+                ，快戳我聊两句嘛！」
+              </div>
+
+              <PickupOrderCard
+                mode="chat-banner"
+                cardId={cardId}
+                materials={card.materialPlan ?? []}
+                hideCardLink
+              />
+
+              {chatEnterError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-[#E5B8B0] bg-[#FDF2F0] px-3 py-2 text-xs text-[#9E3D2E]"
+                >
+                  {chatEnterError}
+                </p>
+              )}
+
+              <div className="space-y-2.5 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => void handleEnterChat()}
+                  disabled={enteringChat || redrawingAnother}
+                  className="btn-capsule-primary inline-flex min-h-12 w-full items-center justify-center gap-2 px-5 text-[15px] font-semibold shadow-sm disabled:opacity-60"
+                >
+                  <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                  <span>
+                    {enteringChat
+                      ? '正在带你去见它…'
+                      : `戳我，和 ${effectiveDollName} 聊两句～`}
+                  </span>
+                </button>
+
+                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-[#6E5C50]">
+                  {!card.boundDoll && card.remainingAttempts > 0 && card.photoAvailable && (
+                    <button
+                      type="button"
+                      onClick={() => void handleRedrawAnother()}
+                      disabled={enteringChat || redrawingAnother}
+                      className="inline-flex items-center gap-1 py-1 hover:text-[#2F5B4F] transition-colors disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${redrawingAnother ? 'animate-spin' : ''}`} aria-hidden="true" />
+                      <span>
+                        {redrawingAnother
+                          ? '正在准备重画…'
+                          : `再画一版试试（剩 ${card.remainingAttempts} 次）`}
+                      </span>
+                    </button>
+                  )}
+                  <Link
+                    to={`/card/${cardId}`}
+                    className="inline-flex items-center gap-1 py-1 hover:text-[#2F5B4F] underline underline-offset-2 transition-colors"
+                  >
+                    <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>查看备料与作品卡</span>
+                  </Link>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
