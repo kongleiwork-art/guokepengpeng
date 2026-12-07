@@ -1,12 +1,9 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { ApiError, GoogleGenAI, Modality } from '@google/genai';
 import {
   config,
-  IMAGE_MODELS,
-  isImageCloudConfigured,
+  isOpenAIConfigured,
   type ImageModelTier,
-  type ImageVendor,
 } from '../config.ts';
 import { FALLBACK_TEMPLATES, getAccessoryLabels } from '../data/seed.ts';
 import type { MaterialRecord } from '../db.ts';
@@ -169,7 +166,7 @@ async function loadPersonaStyleReference(input: Pick<ImageGenerateInput, 'person
   };
 }
 
-async function loadMaterialReferenceImages(input: ImageGenerateInput, legacyLimit = 8) {
+async function loadMaterialReferenceImages(input: ImageGenerateInput) {
   const files = input.selectedMaterials.flatMap(({ id, label, referenceImageUrl }) => {
     const file = referenceImageUrl ? resolveLocalAssetFile(referenceImageUrl) : null;
     return file ? [{ id, label, ...file }] : [];
@@ -177,7 +174,7 @@ async function loadMaterialReferenceImages(input: ImageGenerateInput, legacyLimi
   if (input.useExactMaterialReferences && (files.length === 0 || files.length !== input.selectedMaterials.length)) {
     throw Object.assign(new Error('所选材料的参考图不齐，请重新选材'), { code: 'MATERIAL_REFERENCES_REQUIRED' });
   }
-  const selected = input.useExactMaterialReferences ? files : files.slice(0, legacyLimit);
+  const selected = input.useExactMaterialReferences ? files : files.slice(0, 8);
   return Promise.all(selected.map(async ({ id, label, mime, absPath }) => ({
     id, label, mime, data: await readMaterialArtwork(id, absPath, input.dollDesign),
   })));
@@ -195,89 +192,6 @@ function getDisplayLabels(input: ImageGenerateInput): string[] {
     return input.selectedMaterials.map((m) => m.label);
   }
   return getAccessoryLabels(input.accessoryIds);
-}
-
-class GeminiImageProvider implements ImageProvider {
-  readonly mode = 'cloud' as const;
-
-  async generate(input: ImageGenerateInput, signal: AbortSignal): Promise<ImageGenerateResult> {
-    if (!isImageCloudConfigured('gemini')) {
-      throw Object.assign(
-        new Error('Nano Banana 生图尚未配置 GEMINI_API_KEY'),
-        { code: 'PROVIDER_NOT_CONFIGURED' }
-      );
-    }
-
-    const targetModel = input.imageModel || IMAGE_MODELS.gemini[input.imageModelTier];
-    const [styleRef, references] = await Promise.all([
-      input.useExactMaterialReferences ? loadPersonaStyleReference(input) : Promise.resolve(null),
-      loadMaterialReferenceImages(input, targetModel.startsWith('gemini-2.5-flash-image') ? 2 : 8),
-    ]);
-    const prompt = buildDollImagePrompt(input, references.map(({ label }) => label), Boolean(styleRef));
-
-    const ai = new GoogleGenAI({
-      apiKey: config.geminiApiKey,
-      vertexai: false,
-      httpOptions: { baseUrl: config.geminiImageBaseUrl, apiVersion: 'v1beta', timeout: config.imageTimeoutMs, retryOptions: { attempts: 1 } },
-    });
-    let response;
-    try {
-      response = await ai.models.generateContent({
-        model: targetModel,
-        contents: [{
-          role: 'user',
-          parts: [
-            ...(input.useExactMaterialReferences
-              ? (styleRef ? [{ inlineData: { data: styleRef.data.toString('base64'), mimeType: styleRef.mime } }] : [])
-              : [{ inlineData: { data: input.photoBuffer.toString('base64'), mimeType: input.photoMime } }]),
-            ...references.map(({ data, mime }) => ({
-              inlineData: { data: data.toString('base64'), mimeType: mime },
-            })),
-            { text: prompt },
-          ],
-        }],
-        config: {
-          abortSignal: signal,
-          responseModalities: [Modality.TEXT, Modality.IMAGE],
-          imageConfig: {
-            aspectRatio: '3:4',
-            ...(input.imageModelTier === 'hd' ? { imageSize: '1K' } : {}),
-          },
-        },
-      });
-    } catch (err: unknown) {
-      if (signal.aborted || !(err instanceof ApiError) || err.status >= 500) {
-        throw unknownImageStatus('Nano Banana');
-      }
-      if (err instanceof ApiError && (err.status === 403 || err.status === 429)) {
-        throw Object.assign(
-          new Error(`Gemini 生图请求失败（HTTP ${err.status}），请检查模型权限、配额和计费设置`),
-          { code: 'PROVIDER_QUOTA_OR_BILLING' }
-        );
-      }
-      throw Object.assign(new Error('Gemini 生图调用失败，请稍后重试'), { code: 'PROVIDER_ERROR' });
-    }
-    signal.throwIfAborted();
-
-    for (const part of response.candidates?.[0]?.content?.parts ?? []) {
-      const inline = part.inlineData;
-      if (part.thought || !inline?.data) continue;
-      const bytes = Buffer.from(inline.data, 'base64');
-      const image = inspectImageBuffer(bytes);
-      if (!image || image.mimeType !== inline.mimeType) continue;
-
-      return {
-        resultKind: 'generated',
-        image: { bytes, ext: image.ext, mimeType: image.mimeType },
-        provider: 'cloud',
-        providerRequestId: response.sdkHttpResponse?.headers?.['x-request-id'] || response.responseId || null,
-        suggestedName: `${input.personaName.slice(0, 2)}小果`,
-        keywords: [input.personaMbti, ...getDisplayLabels(input).slice(0, 2)],
-      };
-    }
-
-    throw Object.assign(new Error(`Gemini（${targetModel}）未返回可保存的成品图`), { code: 'PROVIDER_ERROR' });
-  }
 }
 
 function escapeXml(str: string): string {
@@ -396,8 +310,8 @@ class MockImageProvider implements ImageProvider {
   }
 }
 
-function unknownImageStatus(vendor: string): Error {
-  return Object.assign(new Error(`${vendor} 任务状态未能确认，请先在服务商控制台核对结果与费用`), {
+function unknownImageStatus(): Error {
+  return Object.assign(new Error('OpenAI 任务状态未能确认，请先在服务商控制台核对结果与费用'), {
     code: 'GENERATION_STATUS_UNKNOWN',
   });
 }
@@ -406,7 +320,7 @@ class OpenAIImageProvider implements ImageProvider {
   readonly mode = 'cloud' as const;
 
   async generate(input: ImageGenerateInput, signal: AbortSignal): Promise<ImageGenerateResult> {
-    if (!isImageCloudConfigured('openai')) {
+    if (!isOpenAIConfigured()) {
       throw Object.assign(new Error('GPT 生图尚未配置 OPENAI_API_KEY'), { code: 'PROVIDER_NOT_CONFIGURED' });
     }
 
@@ -420,8 +334,6 @@ class OpenAIImageProvider implements ImageProvider {
     form.set('size', '1024x1536');
     form.set('quality', input.imageModelTier === 'hd' ? 'high' : 'low');
     form.set('output_format', 'webp');
-    const hairColor = getPersonaHairColor(input.personaMbti);
-  const hairRule = `LOCKED HAIR YARN COLOR (${input.personaMbti} · ${hairColor.colorName}): Render the doll's fluffy curly yarn hair strictly in ${hairColor.promptColor} (${hairColor.colorName}), matching this personality's designated yarn color.`;
   if (input.useExactMaterialReferences) {
       if (styleRef) {
         form.append('image[]', new Blob([Uint8Array.from(styleRef.data)], { type: styleRef.mime }), styleRef.filename);
@@ -439,13 +351,13 @@ class OpenAIImageProvider implements ImageProvider {
       response = await fetch(config.openaiApiBase + '/images/edits', {
         method: 'POST',
         body: form,
-        headers: { Authorization: 'Bearer ' + config.openaiImageKey },
+        headers: { Authorization: 'Bearer ' + config.openaiApiKey },
         signal,
       });
     } catch {
-      throw unknownImageStatus('OpenAI');
+      throw unknownImageStatus();
     }
-    if (response.status >= 500 || response.status === 408) throw unknownImageStatus('OpenAI');
+    if (response.status >= 500 || response.status === 408) throw unknownImageStatus();
     if (!response.ok) {
       const quota = [401, 402, 403, 429].includes(response.status);
       throw Object.assign(new Error(`GPT 生图请求失败（HTTP ${response.status}）`), {
@@ -453,7 +365,7 @@ class OpenAIImageProvider implements ImageProvider {
       });
     }
 
-    const payload = await response.json().catch(() => { throw unknownImageStatus('OpenAI'); });
+    const payload = await response.json().catch(() => { throw unknownImageStatus(); });
     const data = payload?.data?.[0]?.b64_json;
     const bytes = Buffer.from(typeof data === 'string' ? data : '', 'base64');
     const image = inspectImageBuffer(bytes);
@@ -471,11 +383,9 @@ class OpenAIImageProvider implements ImageProvider {
   }
 }
 
-const geminiImageProvider = new GeminiImageProvider();
 const openAIImageProvider = new OpenAIImageProvider();
 const mockImageProvider = new MockImageProvider();
 
-export function getImageProvider(mode: 'mock' | 'cloud', vendor: ImageVendor): ImageProvider {
-  if (mode === 'mock') return mockImageProvider;
-  return vendor === 'gemini' ? geminiImageProvider : openAIImageProvider;
+export function getImageProvider(mode: 'mock' | 'cloud'): ImageProvider {
+  return mode === 'mock' ? mockImageProvider : openAIImageProvider;
 }

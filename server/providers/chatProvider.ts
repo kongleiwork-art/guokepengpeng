@@ -1,5 +1,5 @@
-import { config, isChatCloudConfigured } from '../config.ts';
-import { requestStepFun, stepFunError } from './stepfun.ts';
+import { config, isOpenAIConfigured } from '../config.ts';
+import { openAICompletionError, requestOpenAICompletion } from './openai.ts';
 
 export interface ChatPersonaContext {
   id: string;
@@ -140,11 +140,11 @@ class CloudChatProvider implements ChatProvider {
   readonly mode = 'cloud' as const;
 
   async *streamChat(input: ChatStreamInput): AsyncGenerator<ChatStreamEvent, void, unknown> {
-    if (!isChatCloudConfigured()) {
+    if (!isOpenAIConfigured()) {
       yield {
         type: 'error',
         code: 'PROVIDER_NOT_CONFIGURED',
-        message: '阶跃星辰对话尚未配置 STEPFUN_API_KEY',
+        message: 'OpenAI 对话尚未配置 OPENAI_API_KEY',
       };
       return;
     }
@@ -152,10 +152,10 @@ class CloudChatProvider implements ChatProvider {
     const systemInstruction = buildSystemPrompt(input);
     const trimmedHistory = trimHistory(input.history, config.chatContextMaxMessages);
 
-    yield* this.streamStepFun(systemInstruction, trimmedHistory, input);
+    yield* this.streamOpenAI(systemInstruction, trimmedHistory, input);
   }
 
-  private async *streamStepFun(
+  private async *streamOpenAI(
     systemInstruction: string,
     history: ChatHistoryMessage[],
     input: ChatStreamInput
@@ -176,20 +176,25 @@ class CloudChatProvider implements ChatProvider {
     input.signal?.addEventListener('abort', onExternalAbort, { once: true });
 
     try {
-      const response = await requestStepFun({
+      const response = await requestOpenAICompletion({
+        model: config.chatModel,
         stream: true,
-        max_tokens: 600,
+        max_completion_tokens: 1200,
         messages: [
-          { role: 'system', content: systemInstruction },
+          { role: 'developer', content: systemInstruction },
           ...history,
           { role: 'user', content: input.userText },
         ],
       }, AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]));
 
-      if (!response.ok || !response.body) throw stepFunError(response.status);
+      if (!response.ok || !response.body) {
+        void response.body?.cancel().catch(() => {});
+        throw openAICompletionError(response.status, 'OpenAI 对话');
+      }
 
       let providerReqId = response.headers.get('x-request-id') || undefined;
       let completed = false;
+      let incomplete = false;
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
@@ -213,7 +218,10 @@ class CloudChatProvider implements ChatProvider {
             const parsed = JSON.parse(payload);
             providerReqId ||= typeof parsed?.id === 'string' ? parsed.id : undefined;
             const choice = parsed?.choices?.[0];
-            if (choice?.finish_reason === 'stop') completed = true;
+            if (choice?.finish_reason) {
+              completed = true;
+              incomplete = choice.finish_reason !== 'stop';
+            }
             const delta = choice?.delta?.content;
             if (typeof delta === 'string' && delta.length > 0) {
               if (!firstTokenReceived) {
@@ -232,8 +240,8 @@ class CloudChatProvider implements ChatProvider {
         }
       }
 
-      if (!completed || !firstTokenReceived) {
-        yield { type: 'error', code: 'PROVIDER_INCOMPLETE', message: '阶跃星辰对话回复未完整返回，请重试' };
+      if (!completed || incomplete || !firstTokenReceived) {
+        yield { type: 'error', code: 'PROVIDER_INCOMPLETE', message: 'OpenAI 对话回复未完整返回，请重试' };
         return;
       }
       yield { type: 'done', providerRequestId: providerReqId };
@@ -251,7 +259,7 @@ class CloudChatProvider implements ChatProvider {
       yield {
         type: 'error',
         code: e.code || 'PROVIDER_ERROR',
-        message: e.code && e.message ? e.message : '阶跃星辰对话连接中断，请重试',
+        message: e.code && e.message ? e.message : 'OpenAI 对话连接中断，请重试',
       };
     } finally {
       clearTimeout(timer);

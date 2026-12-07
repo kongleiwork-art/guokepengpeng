@@ -1,5 +1,5 @@
-import { isDedicatedVisionConfigured, isPhotoMbtiEnabled } from '../config.ts';
-import { requestVisionJson } from './stepfun.ts';
+import { config, isOpenAIConfigured } from '../config.ts';
+import { requestOpenAIJson } from './openai.ts';
 import { PALETTE_FABRICS } from '../data/materialPack.ts';
 import { PERSONA_SEEDS } from '../data/seed.ts';
 import type { MaterialRecord } from '../db.ts';
@@ -31,7 +31,6 @@ export async function recommendMbti(input: {
   photoMime?: string;
   quizAnswers?: MbtiQuizAnswers;
   personaId?: string;
-  providerMode: 'mock' | 'cloud';
   inStockMaterials: MaterialRecord[];
 }): Promise<MbtiRecommendation> {
   const { photoBuffer, photoMime, quizAnswers, personaId, inStockMaterials } = input;
@@ -50,8 +49,7 @@ export async function recommendMbti(input: {
       source: 'quiz_rule',
     };
   }
-  const dedicatedVision = isDedicatedVisionConfigured();
-  if (!isPhotoMbtiEnabled() || (!dedicatedVision && input.providerMode !== 'cloud')) {
+  if (!isOpenAIConfigured()) {
     throw Object.assign(new Error('照片推荐暂未开放，请使用情景测验或快测'), { status: 409, code: 'PHOTO_MBTI_UNAVAILABLE' });
   }
   const selected = personaId === undefined ? fromQuiz : PERSONA_SEEDS.find(persona => persona.id === personaId);
@@ -61,31 +59,29 @@ export async function recommendMbti(input: {
   }
 
   let analysisImageUrl = `data:${photoMime};base64,${photoBuffer.toString('base64')}`;
-  if (dedicatedVision) {
-    try {
-      const { default: sharp } = await import('sharp');
-      const normalized = await sharp(photoBuffer, { limitInputPixels: 16_777_216 })
-        .rotate()
-        .resize({ width: 512, height: 512, fit: 'inside', withoutEnlargement: true })
-        .flatten({ background: '#ffffff' })
-        .jpeg({ quality: 82 })
-        .toBuffer();
-      analysisImageUrl = `data:image/jpeg;base64,${normalized.toString('base64')}`;
-    } catch {
-      // Keep original image data URL if sharp cannot decode an edge format.
-    }
+  try {
+    const { default: sharp } = await import('sharp');
+    const normalized = await sharp(photoBuffer, { limitInputPixels: 16_777_216 })
+      .rotate()
+      .resize({ width: 512, height: 512, fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: '#ffffff' })
+      .jpeg({ quality: 82 })
+      .toBuffer();
+    analysisImageUrl = `data:image/jpeg;base64,${normalized.toString('base64')}`;
+  } catch {
+    // Keep original image data URL if sharp cannot decode an edge format.
   }
 
   const roleInstruction = selected ? '' : ' 再返回 dollRole，从' +
     PERSONA_SEEDS.map(persona => persona.name).join('、') + '中任选一个作为虚构娃娃的创作角色。';
-  const observation = await requestVisionJson<{ style?: unknown; photoStyle?: unknown; palette?: unknown; dollRole?: unknown; motifs?: unknown }>(
+  const observation = await requestOpenAIJson<{ style?: unknown; photoStyle?: unknown; palette?: unknown; dollRole?: unknown; motifs?: unknown }>(
     '输入图片可以是真人照片，也可以是卡通、Q版、二次元插画、萌宠或玩偶头像。无论写实或卡通风格，都只观察画面主角可见的发型、帽饰轮廓、服饰配色与随身小元素，用于虚构手作娃娃创作。忽略背景文字与水印，勿推断真人的身份、年龄或健康。只返回 JSON。',
     [
       { type: 'text', text: '返回 style（natural 自然、soft 柔和、playful 俏皮、simple 利落、elegant 精致，选最接近的一项）、palette（服饰最接近 green、cream、dark、blue、warm（红橙）、ivory（米白）、floral（蓝黄印花）、pastel（粉彩渐变）、patterned（碎花拼布）、organza（轻透薄纱）哪一种，均不接近或看不清填 other）、motifs（数组，从 ' + PHOTO_MOTIF_TOKENS.join('、') + ' 中挑 0–2 个画面最明显的造型元素：戴眼镜选 glasses，万圣或南瓜选 pumpkin，戴帽选 hat，系蝴蝶结选 bow，花朵或木纹贴饰选 floral，绿叶苔藓植物选 botanical，柑橘柠檬选 citrus，海风贝壳海星选 ocean，小动物萌感选 animal，复古纽扣选 vintage，自然木质选 wood，搞怪逗趣眼神选 googly；没有则填 []）和 photoStyle（用 30 字以内中文描述主角可见的发型、帽饰或服饰配色，看不清的部分省略）。' + roleInstruction },
       { type: 'image_url', image_url: { url: analysisImageUrl, detail: 'low' } },
     ],
     // 两次请求和短暂退避需给 Vercel 的 60 秒 API 留出其他操作的时间。
-    { maxTokens: 1280, attemptTimeoutsMs: [22_000, 32_000] },
+    { model: config.visionModel, label: '照片分析', maxTokens: 1280, attemptTimeoutsMs: [22_000, 32_000] },
   );
 
   const styleKey = typeof observation.style === 'string' ? observation.style.trim().toLowerCase() : '';

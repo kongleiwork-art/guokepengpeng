@@ -1,7 +1,6 @@
 import {
   config,
   IMAGE_MODELS,
-  type ImageVendor,
   type ImageModelTier,
   type ProviderMode,
 } from './config.ts';
@@ -35,7 +34,7 @@ export interface MaterialRecord {
 
 export interface RuntimeSettings {
   nfcPublicBaseUrl: string;
-  imageVendor: ImageVendor;
+  imageVendor: 'openai';
   imageModelTier: ImageModelTier;
   imageModel: string;
   chatProviderMode: ProviderMode;
@@ -613,8 +612,6 @@ export async function getRuntimeSettings(): Promise<RuntimeSettings> {
   const chatProviderMode: ProviderMode =
     chatModeRaw === 'cloud' || chatModeRaw === 'mock' ? chatModeRaw : config.chatProvider;
 
-  const vendorRaw = map.get('image_vendor');
-  const imageVendor = vendorRaw === 'gemini' || vendorRaw === 'openai' ? vendorRaw : config.imageVendor;
   const imageModeRaw = map.get('image_provider_mode');
   const imageProviderMode: ProviderMode =
     imageModeRaw === 'cloud' || imageModeRaw === 'mock' ? imageModeRaw : config.imageProvider;
@@ -624,9 +621,9 @@ export async function getRuntimeSettings(): Promise<RuntimeSettings> {
 
   return {
     nfcPublicBaseUrl: map.get('nfc_public_base_url') ?? '',
-    imageVendor,
+    imageVendor: 'openai',
     imageModelTier,
-    imageModel: IMAGE_MODELS[imageVendor][imageModelTier],
+    imageModel: IMAGE_MODELS[imageModelTier],
     chatProviderMode,
     imageProviderMode,
     strictMaterialConstraint,

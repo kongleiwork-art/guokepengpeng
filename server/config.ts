@@ -5,7 +5,6 @@ if (!process.env.VERCEL) dotenv.config({ quiet: true });
 
 export type ProviderMode = 'mock' | 'cloud';
 export type ImageModelTier = 'fast' | 'hd';
-export type ImageVendor = 'openai' | 'gemini';
 export type NfcWriteScope = 'production' | 'test' | 'unavailable';
 
 const port = Number(process.env.PORT || 3000);
@@ -15,11 +14,7 @@ const key = (name: string) => {
   const value = process.env[name]?.trim();
   return value && value !== 'MY_' + name ? value : '';
 };
-const chatApiKey = key('STEPFUN_API_KEY');
-const visionApiKey = key('VISION_API_KEY');
-const openaiImageKey = key('OPENAI_API_KEY');
-const geminiApiKey = key('GEMINI_API_KEY') || key('IMAGE_API_KEY');
-const imageVendor: ImageVendor = process.env.IMAGE_VENDOR === 'gemini' ? 'gemini' : 'openai';
+const openaiApiKey = key('OPENAI_API_KEY');
 const configuredOrigin = validatePublicBaseUrl(process.env.PUBLIC_APP_URL || '');
 const previewOrigin = validatePublicBaseUrl(
   process.env.PREVIEW_APP_URL || (process.env.VERCEL_BRANCH_URL ? 'https://' + process.env.VERCEL_BRANCH_URL : '')
@@ -37,11 +32,11 @@ function positiveInteger(value: string | undefined, fallback: number): number {
 
 const imageProvider = resolveProviderMode(
   process.env.IMAGE_PROVIDER,
-  isVercel || Boolean(imageVendor === 'openai' ? openaiImageKey : geminiApiKey),
+  isVercel || Boolean(openaiApiKey),
 );
 const imageGenerationEnabled = isVercel
   ? process.env.IMAGE_GENERATION_ENABLED === 'true' &&
-    (imageProvider === 'mock' || Boolean(openaiImageKey || geminiApiKey))
+    (imageProvider === 'mock' || Boolean(openaiApiKey))
   : process.env.IMAGE_GENERATION_ENABLED !== 'false';
 
 export const IMAGE_TIER_LABELS: Record<ImageModelTier, string> = {
@@ -49,15 +44,9 @@ export const IMAGE_TIER_LABELS: Record<ImageModelTier, string> = {
   hd: '高清',
 };
 
-export const IMAGE_MODELS: Record<ImageVendor, Record<ImageModelTier, string>> = {
-  openai: {
-    fast: process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.6-flare',
-    hd: process.env.OPENAI_IMAGE_HD_MODEL?.trim() || process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.6-sunburst',
-  },
-  gemini: {
-    fast: process.env.GEMINI_IMAGE_MODEL?.trim() || process.env.IMAGE_MODEL?.trim() || 'gemini-2.5-flash-image',
-    hd: process.env.GEMINI_IMAGE_HD_MODEL?.trim() || 'gemini-3-pro-image-preview',
-  },
+export const IMAGE_MODELS: Record<ImageModelTier, string> = {
+  fast: process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.6-flare',
+  hd: process.env.OPENAI_IMAGE_HD_MODEL?.trim() || process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.6-sunburst',
 };
 
 export const config = {
@@ -72,23 +61,15 @@ export const config = {
   sessionSecret: process.env.SESSION_SECRET?.trim() || '',
   sessionCookieName: 'nutshell_sid',
   sessionTtlDays: Math.max(1, Number(process.env.SESSION_TTL_DAYS || 30)),
-  chatProvider: resolveProviderMode(process.env.CHAT_PROVIDER, Boolean(chatApiKey)),
-  chatApiBase: (process.env.STEPFUN_API_BASE || 'https://api.stepfun.com/v1').replace(/\/+$/, ''),
-  chatApiKey,
-  chatModel: process.env.STEPFUN_CHAT_MODEL?.trim() || 'step-3.5-flash',
-  stepfunVisionModel: process.env.STEPFUN_VISION_MODEL?.trim() || '',
-  visionApiBase: (process.env.VISION_API_BASE || '').trim().replace(/\/+$/, ''),
-  visionApiKey,
-  visionModel: process.env.VISION_MODEL?.trim() || '',
+  openaiApiKey,
+  openaiApiBase: (process.env.OPENAI_IMAGE_API_BASE?.trim() || 'https://api.openai.com/v1').replace(/\/+$/, ''),
+  chatProvider: resolveProviderMode(process.env.CHAT_PROVIDER, Boolean(openaiApiKey) || (isVercel && !isPreview)),
+  chatModel: process.env.OPENAI_CHAT_MODEL?.trim() || 'gpt-6.2-sol',
+  visionModel: process.env.OPENAI_VISION_MODEL?.trim() || 'gpt-6.2-sol',
   chatFirstTokenTimeoutMs: Math.max(1000, Number(process.env.CHAT_FIRST_TOKEN_TIMEOUT_MS || 15000)),
   chatContextMaxMessages: Math.max(4, Number(process.env.CHAT_CONTEXT_MAX_MESSAGES || 20)),
   imageGenerationEnabled,
-  imageVendor,
   imageProvider,
-  geminiApiKey,
-  geminiImageBaseUrl: process.env.GEMINI_IMAGE_BASE_URL?.trim() || 'https://generativelanguage.googleapis.com',
-  openaiImageKey,
-  openaiApiBase: (process.env.OPENAI_IMAGE_API_BASE || 'https://api.openai.com/v1').replace(/\/+$/, ''),
   imageTimeoutMs: Math.max(5000, Math.min(115000, Number(process.env.IMAGE_TIMEOUT_MS || 90000))),
   maxRegenerations: Math.max(0, Number(process.env.MAX_REGENERATIONS || 2)),
   imageDailyLimit: positiveInteger(process.env.IMAGE_DAILY_LIMIT, 60),
@@ -100,24 +81,8 @@ export const config = {
   photoTtlHours: 24,
 };
 
-export function isChatCloudConfigured(): boolean {
-  return Boolean(config.chatApiKey);
-}
-
-export function isDedicatedVisionConfigured(): boolean {
-  return Boolean(config.visionApiKey && config.visionApiBase && config.visionModel);
-}
-
-export function getActiveVisionModel(): string {
-  return isDedicatedVisionConfigured() ? config.visionModel : config.stepfunVisionModel;
-}
-
-export function isPhotoMbtiEnabled(): boolean {
-  return isDedicatedVisionConfigured() || (Boolean(config.stepfunVisionModel) && isChatCloudConfigured());
-}
-
-export function isImageCloudConfigured(vendor: ImageVendor): boolean {
-  return Boolean(vendor === 'openai' ? config.openaiImageKey : config.geminiApiKey);
+export function isOpenAIConfigured(): boolean {
+  return Boolean(config.openaiApiKey);
 }
 
 export function validatePublicBaseUrl(raw: string): string | null {

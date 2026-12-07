@@ -12,6 +12,7 @@ test('个人娃娃在回访时续用可更正、可删除的长期记忆', { tim
   t.mock.timers.enable({ apis: ['Date'], now: firstDay });
 
   const calls = { chat: [], extraction: [] };
+  const auth = new Set();
   let failExtraction = false;
   const agreement = '我准备在6月28日做一只藏蓝纸灯塔娃娃';
   const preference = '我喜欢墨绿的丝带';
@@ -19,6 +20,7 @@ test('个人娃娃在回访时续用可更正、可删除的长期记忆', { tim
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const body = JSON.parse(Buffer.concat(chunks).toString());
+    auth.add(req.headers.authorization);
     if (body.stream) {
       calls.chat.push(body.messages);
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
@@ -60,9 +62,10 @@ test('个人娃娃在回访时续用可更正、可删除的长期记忆', { tim
     VERCEL: '', VERCEL_ENV: '', TURSO_DATABASE_URL: '', TURSO_DB_URL: '', BLOB_READ_WRITE_TOKEN: '',
     DATABASE_URL: path.join(dir, 'test.sqlite'), STORAGE_PATH: path.join(dir, 'storage'),
     SESSION_SECRET: 'companion-memory-test-signing-key', SESSION_TTL_DAYS: '30',
-    CHAT_PROVIDER: 'cloud', CHAT_CONTEXT_MAX_MESSAGES: '20', STEPFUN_API_KEY: 'fixture',
-    STEPFUN_API_BASE: 'http://127.0.0.1:' + fixture.address().port + '/v1', IMAGE_PROVIDER: 'mock',
+    CHAT_PROVIDER: 'cloud', CHAT_CONTEXT_MAX_MESSAGES: '20', OPENAI_API_KEY: 'fixture',
+    OPENAI_IMAGE_API_BASE: 'http://127.0.0.1:' + fixture.address().port + '/v1', IMAGE_PROVIDER: 'mock',
   });
+  t.after(() => assert.deepEqual([...auth], ['Bearer fixture']));
   const { createApiApp } = await import('../server/app.ts');
   const { db } = await import('../server/db.ts');
   const { processTask } = await import('../server/workers/taskWorker.ts');

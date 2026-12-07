@@ -9,8 +9,7 @@ import {
   config,
   IMAGE_MODELS,
   IMAGE_TIER_LABELS,
-  isChatCloudConfigured,
-  isImageCloudConfigured,
+  isOpenAIConfigured,
   nfcWriteScope,
   validatePublicBaseUrl,
   type ImageModelTier,
@@ -429,7 +428,6 @@ router.post('/mbti/recommend', ensureSession, uploadPhoto, async (req, res) => {
       photoMime,
       personaId: req.body?.personaId,
       quizAnswers,
-      providerMode: settings.chatProviderMode,
       inStockMaterials,
     });
     const materialPlan = photoBuffer ? result.suggestedMaterialIds.flatMap(id => {
@@ -844,8 +842,8 @@ router.post('/dolls/:id/chat', ensureSession, async (req, res) => {
     ).get(sessionId, dollId, clientMessageId) as { id: string; content: string; provider: string } | undefined;
     if (completed) return { completed };
 
-    if (providerMode === 'cloud' && !isChatCloudConfigured()) {
-      throw Object.assign(new Error('阶跃星辰对话尚未配置 STEPFUN_API_KEY'), { status: 503, code: 'PROVIDER_NOT_CONFIGURED' });
+    if (providerMode === 'cloud' && !isOpenAIConfigured()) {
+      throw Object.assign(new Error('OpenAI 对话尚未配置 OPENAI_API_KEY'), { status: 503, code: 'PROVIDER_NOT_CONFIGURED' });
     }
 
     // A serverless timeout can leave a stream open in the database. A new user retry may reclaim it.
@@ -1385,7 +1383,7 @@ router.post('/cards', ensureSession, uploadPhoto, async (req, res) => {
     return;
   }
   const provider = settings.imageProviderMode;
-  if (provider === 'cloud' && !isImageCloudConfigured(settings.imageVendor)) {
+  if (provider === 'cloud' && !isOpenAIConfigured()) {
     sendError(req, res, 503, 'PROVIDER_NOT_CONFIGURED', '当前生图服务尚未配置密钥');
     return;
   }
@@ -1614,7 +1612,7 @@ router.post('/cards/:id/redraw', ensureSession, async (req, res) => {
   const providerMode = runtimeSettings.imageProviderMode;
   const maxAttempts = 1 + config.maxRegenerations;
   const payload = await persistTask(sessionId, `redraw:${cardId}`, idempotencyKey, requestHash, async () => {
-    if (providerMode === 'cloud' && !isImageCloudConfigured(runtimeSettings.imageVendor)) {
+    if (providerMode === 'cloud' && !isOpenAIConfigured()) {
       throw Object.assign(new Error('当前生图服务尚未配置密钥'), { status: 503, code: 'PROVIDER_NOT_CONFIGURED' });
     }
     const card = await db
@@ -2366,7 +2364,7 @@ router.get('/demo/status', requireAdmin, async (req, res) => {
       ...settings,
       effectiveBaseUrl: liveBaseUrl,
       imageModelTierLabel: IMAGE_TIER_LABELS[settings.imageModelTier],
-      availableImageModels: IMAGE_MODELS[settings.imageVendor],
+      availableImageModels: IMAGE_MODELS,
       nfcWriteScope: nfcWriteScope(settings.nfcPublicBaseUrl),
       nfcBaseUrlEditable: !config.isVercel && !config.publicAppUrl,
       imageGenerationEnabled: config.imageGenerationEnabled,
@@ -2375,9 +2373,9 @@ router.get('/demo/status', requireAdmin, async (req, res) => {
       chat: {
         mode: settings.chatProviderMode,
         model: config.chatModel,
-        configured: settings.chatProviderMode === 'mock' ? true : isChatCloudConfigured(),
-        cloudKeyAvailable: isChatCloudConfigured(),
-        viaOpenAICompatible: Boolean(config.chatApiBase),
+        configured: settings.chatProviderMode === 'mock' || isOpenAIConfigured(),
+        cloudKeyAvailable: isOpenAIConfigured(),
+        viaOpenAICompatible: true,
         firstTokenTimeoutMs: config.chatFirstTokenTimeoutMs,
         firstTokenTargetMs: 3000,
         contextMaxMessages: config.chatContextMaxMessages,
@@ -2387,9 +2385,9 @@ router.get('/demo/status', requireAdmin, async (req, res) => {
         model: settings.imageModel,
         tier: settings.imageModelTier,
         tierLabel: IMAGE_TIER_LABELS[settings.imageModelTier],
-        configured: settings.imageProviderMode === 'mock' || isImageCloudConfigured(settings.imageVendor),
-        cloudKeyAvailable: isImageCloudConfigured(settings.imageVendor),
-        viaOpenAICompatible: settings.imageVendor === 'openai',
+        configured: settings.imageProviderMode === 'mock' || isOpenAIConfigured(),
+        cloudKeyAvailable: isOpenAIConfigured(),
+        viaOpenAICompatible: true,
         timeoutMs: config.imageTimeoutMs,
         performanceTargetMs: 40000,
         maxRegenerations: config.maxRegenerations,
@@ -2443,6 +2441,11 @@ router.get('/demo/status', requireAdmin, async (req, res) => {
 router.patch('/demo/settings', requireAdmin, async (req, res) => {
   const body = req.body ?? {};
 
+  if (body.imageVendor !== undefined && body.imageVendor !== 'openai') {
+    sendError(req, res, 400, 'INVALID_INPUT', '生图服务使用 OpenAI');
+    return;
+  }
+
   if (typeof body.nfcPublicBaseUrl === 'string') {
     const validated = validatePublicBaseUrl(body.nfcPublicBaseUrl);
     if (validated === null) {
@@ -2468,14 +2471,6 @@ router.patch('/demo/settings', requireAdmin, async (req, res) => {
       return;
     }
     await setRuntimeSetting('chat_provider_mode', mode);
-  }
-
-  if (body.imageVendor !== undefined) {
-    if (body.imageVendor !== 'openai' && body.imageVendor !== 'gemini') {
-      sendError(req, res, 400, 'INVALID_INPUT', 'imageVendor 仅支持 openai 或 gemini');
-      return;
-    }
-    await setRuntimeSetting('image_vendor', body.imageVendor);
   }
 
   if (body.imageProviderMode !== undefined) {

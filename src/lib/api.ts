@@ -11,7 +11,6 @@ import type {
   WorkshopChatInput,
   FallbackTemplate,
   ImageModelTier,
-  ImageVendor,
   NfcWriteScope,
   MaterialCategory,
   MaterialRecord,
@@ -368,7 +367,6 @@ export const api = {
     patch: Partial<{
       nfcPublicBaseUrl: string;
       imageModelTier: ImageModelTier;
-      imageVendor: ImageVendor;
       chatProviderMode: ProviderMode;
       imageProviderMode: ProviderMode;
       strictMaterialConstraint: boolean;

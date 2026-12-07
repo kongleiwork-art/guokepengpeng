@@ -1,6 +1,6 @@
 import express, { type ErrorRequestHandler, type RequestHandler } from 'express';
 import cookieParser from 'cookie-parser';
-import { config, isPhotoMbtiEnabled } from './config.ts';
+import { config, isOpenAIConfigured } from './config.ts';
 import { initDatabase } from './db.ts';
 import { hasRemoteDatabase } from './databaseClient.ts';
 import { findNfcTarget, findSeedNfcTarget, nfcActivatePath, nfcChatPath, normalizeNfcAlias } from './nfc.ts';
@@ -13,7 +13,7 @@ const requireCreationOpen: RequestHandler = (req, res, next) => {
 };
 
 const requirePhotoMbtiForMultipart: RequestHandler = (req, res, next) => {
-  if (!req.is('multipart/form-data') || isPhotoMbtiEnabled()) return next();
+  if (!req.is('multipart/form-data') || isOpenAIConfigured()) return next();
   sendError(req, res, 409, 'PHOTO_MBTI_UNAVAILABLE', '照片推荐暂未开放，请使用 4 题快测');
 };
 
@@ -73,7 +73,7 @@ export function createApiApp() {
     res.set('Cache-Control', 'no-store');
     sendSuccess(res, {
       imageGenerationEnabled: config.imageGenerationEnabled,
-      photoMbtiEnabled: isPhotoMbtiEnabled(),
+      photoMbtiEnabled: isOpenAIConfigured(),
     });
   });
 

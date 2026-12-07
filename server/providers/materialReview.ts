@@ -1,10 +1,11 @@
 import { dollMaterialPart } from '../../src/lib/materialCategories.ts';
+import { config } from '../config.ts';
 import { MATERIAL_PACK_BY_ID, materialConstructionHint } from '../data/materialPack.ts';
 import { readMaterialArtwork, resolveLocalAssetFile } from '../utils/assetFiles.ts';
 import type { MaterialRecord } from '../db.ts';
-import { requestVisionJson } from './stepfun.ts';
+import { requestOpenAIJson } from './openai.ts';
 
-export function materialReviewUnavailable() {
+function materialReviewUnavailable() {
   return Object.assign(new Error('暂时无法完成材料核对，请稍后重试'), { code: 'MATERIAL_REVIEW_UNAVAILABLE' });
 }
 
@@ -36,7 +37,7 @@ export async function verifyGeneratedMaterials(
     }));
     const reference = await sharp({ create: { width: columns * tile, height: Math.ceil(materials.length / columns) * tile,
       channels: 3, background: '#ffffff' } }).composite(thumbnails).jpeg({ quality: 75 }).toBuffer();
-    review = await requestVisionJson(
+    review = await requestOpenAIJson(
       '你负责日系 Zakka 水彩彩铅风格果壳娃娃的成品材料验收（仅核对核心材质与主风格）。第一幅图是手绘成品娃娃，第二幅是清单实材参考图册（按清单顺序从左至右逐行排列）。' +
         '只核对核心大问题（仅以下情况才判 matches=false）：' +
         '1) 核心大壳/发丝/布料完全缺失（例如既未出现半碗木橘大壳帽冠或底座轮廓，也完全没有核心配饰，或完全未见选定的发丝/布料）；' +
@@ -55,7 +56,7 @@ export async function verifyGeneratedMaterials(
         { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${reference.toString('base64')}`, detail: 'low' } },
       ],
       // Comparing the swatches and the finished piece also uses reasoning tokens before the short verdict.
-      { maxTokens: 3000, attemptTimeoutsMs: [28_000, 39_000] },
+      { model: config.visionModel, label: '材料核对', maxTokens: 3000, attemptTimeoutsMs: [28_000, 39_000] },
     );
   } catch (error: unknown) {
     console.warn('[image] material review failed', (error as { code?: string })?.code);

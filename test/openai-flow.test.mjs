@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createClient } from '@libsql/client';
-import { createHmac } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -26,9 +25,8 @@ async function startApp(t, dir, settings) {
     env: {
       ...process.env, NODE_ENV: 'production', HOST: '127.0.0.1', PORT: '0',
       DATABASE_URL: path.join(dir, 'test.sqlite'), STORAGE_PATH: path.join(dir, 'files'),
-      SESSION_SECRET: '', DEMO_ADMIN_TOKEN: '', IMAGE_API_KEY: '', CHAT_PROVIDER: 'mock',
-      STEPFUN_API_KEY: '', STEPFUN_VISION_MODEL: '',
-      VISION_API_BASE: '', VISION_API_KEY: '', VISION_MODEL: '', ...settings,
+      SESSION_SECRET: '', DEMO_ADMIN_TOKEN: '', CHAT_PROVIDER: 'mock',
+      OPENAI_API_KEY: '', OPENAI_IMAGE_API_BASE: '', OPENAI_CHAT_MODEL: '', OPENAI_VISION_MODEL: '', ...settings,
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
@@ -48,31 +46,39 @@ async function json(response, expected = 200) {
   return body.data;
 }
 
-test('Gemini 参考图创作、绑定与首次初始化后重启', { timeout: 30000 }, async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'nutshell-gemini-'));
+test('GPT Image 参考图创作、绑定与首次初始化后重启', { timeout: 30000 }, async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'nutshell-image-'));
   const calls = [];
-  const gemini = createServer(async (req, res) => {
+  const provider = createServer(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
-    calls.push({ path: req.url, key: req.headers['x-goog-api-key'], ...JSON.parse(Buffer.concat(chunks)) });
-    const parts = calls.length === 2 ? [{ text: '没有图像' }] : [
-      { thought: true, inlineData: { mimeType: 'image/jpeg', data: photo.toString('base64') } },
-      { inlineData: { mimeType: 'image/jpeg', data: output.toString('base64') } },
-    ];
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ responseId: 'fixture-' + calls.length, candidates: [{ content: { parts } }] }));
+    if (req.url === '/v1/chat/completions') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ message: { content: '{"matches":true,"unmatchedParts":[]}' } }] }));
+      return;
+    }
+    const form = await new Response(Buffer.concat(chunks), { headers: { 'Content-Type': req.headers['content-type'] } }).formData();
+    calls.push({ path: req.url, auth: req.headers.authorization, form });
+    const data = calls.length === 2 ? [] : [{ b64_json: output.toString('base64') }];
+    res.writeHead(200, { 'Content-Type': 'application/json', 'x-request-id': 'fixture-' + calls.length });
+    res.end(JSON.stringify({ data }));
   });
-  gemini.listen(0, '127.0.0.1');
-  await once(gemini, 'listening');
-  t.after(() => new Promise((resolve) => gemini.close(resolve)));
-  const settings = { IMAGE_PROVIDER: '', IMAGE_VENDOR: 'gemini', GEMINI_API_KEY: 'fixture', GEMINI_IMAGE_MODEL: 'gemini-2.5-flash-image',
-    GEMINI_IMAGE_BASE_URL: 'http://127.0.0.1:' + gemini.address().port };
+  provider.listen(0, '127.0.0.1');
+  await once(provider, 'listening');
+  t.after(() => new Promise((resolve) => provider.close(resolve)));
+  const settings = {
+    IMAGE_PROVIDER: '', IMAGE_VENDOR: 'gemini', OPENAI_API_KEY: 'fixture',
+    OPENAI_IMAGE_API_BASE: 'http://127.0.0.1:' + provider.address().port + '/v1',
+  };
   const app = await startApp(t, dir, settings);
   let base = app.base;
   const session = await fetch(base + '/api/session', { method: 'POST' });
   const cookie = session.headers.getSetCookie()[0].split(';')[0];
   const owner = (url, opts = {}) => fetch(base + url, { ...opts, headers: { ...opts.headers, Cookie: cookie } });
   const post = (url, body) => owner(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const oldSettings = createClient({ url: 'file:' + path.join(dir, 'test.sqlite') });
+  await oldSettings.execute("INSERT INTO system_settings (key, value, updated_at) VALUES ('image_vendor', 'gemini', datetime('now'))");
+  oldSettings.close();
 
   const personas = await json(await owner('/api/personas'));
   assert.equal(personas.length, 16);
@@ -116,16 +122,16 @@ test('Gemini 参考图创作、绑定与首次初始化后重启', { timeout: 30
   assert.equal(first.resultKind, 'generated');
   assert.equal(first.providerRequestId, 'fixture-1');
   const call = calls[0];
-  assert.equal(call.path, '/v1beta/models/gemini-2.5-flash-image:generateContent');
-  assert.equal(call.key, 'fixture');
-  assert.deepEqual(call.contents[0].parts[0].inlineData, { mimeType: 'image/jpeg', data: enfpStyleArtwork.toString('base64') });
-  assert.deepEqual(call.contents[0].parts[1].inlineData, { mimeType: 'image/webp', data: acornArtwork.toString('base64') });
-  assert.deepEqual(call.contents[0].parts[2].inlineData, { mimeType: 'image/webp', data: pearShellArtwork.toString('base64') });
-  assert.deepEqual(call.contents[0].parts[3].inlineData, { mimeType: 'image/webp', data: cottonArtwork.toString('base64') });
-  assert.match(call.contents[0].parts[4].text, /Input image 1 is the workshop's 16-MBTI Zakka Doll Codex style/);
-  assert.match(call.contents[0].parts[4].text, /Input image 3: 洋梨果壳.*Part: 主体（身体）/);
-  assert.ok(call.generationConfig.responseModalities.includes('IMAGE'));
-  assert.equal(call.generationConfig.imageConfig.aspectRatio, '3:4');
+  assert.equal(call.path, '/v1/images/edits');
+  assert.equal(call.auth, 'Bearer fixture');
+  const references = call.form.getAll('image[]');
+  assert.deepEqual(references.map(image => image.type), ['image/jpeg', 'image/webp', 'image/webp', 'image/webp']);
+  assert.deepEqual(await Promise.all(references.map(async image => Buffer.from(await image.arrayBuffer()))),
+    [enfpStyleArtwork, acornArtwork, pearShellArtwork, cottonArtwork]);
+  assert.match(call.form.get('prompt'), /Input image 1 is the workshop's 16-MBTI Zakka Doll Codex style/);
+  assert.match(call.form.get('prompt'), /Input image 3: 洋梨果壳.*Part: 主体（身体）/);
+  assert.equal(call.form.get('model'), 'gpt-image-2.6-flare');
+  assert.equal(call.form.get('size'), '1024x1536');
   assert.deepEqual(Buffer.from(await (await owner(first.resultUrl)).arrayBuffer()), output);
   assert.equal((await fetch(base + first.resultUrl)).status, 404);
 
@@ -152,7 +158,7 @@ test('Gemini 参考图创作、绑定与首次初始化后重启', { timeout: 30
     "UPDATE materials SET in_stock = 0 WHERE id = 'kit_green_gauze'",
   ], 'write');
   legacy.close();
-  const restarted = await startApp(t, dir, { GEMINI_API_KEY: '', IMAGE_PROVIDER: 'cloud' });
+  const restarted = await startApp(t, dir, { IMAGE_PROVIDER: 'cloud' });
   base = restarted.base;
   assert.equal((await json(await owner(cardUrl))).boundDollId, bound.dollId);
   assert.equal((await json(await owner('/api/dolls'))).length, 5);
@@ -205,7 +211,7 @@ test('Gemini 参考图创作、绑定与首次初始化后重启', { timeout: 30
 });
 test('公开预览在接收照片前关闭创作，NFC 入口直达聊天', { timeout: 20000 }, async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'nutshell-preview-'));
-  const { base } = await startApp(t, dir, { IMAGE_GENERATION_ENABLED: 'false', STEPFUN_VISION_MODEL: '' });
+  const { base } = await startApp(t, dir, { IMAGE_GENERATION_ENABLED: 'false' });
   t.after(() => rm(dir, { recursive: true, force: true }));
 
   assert.deepEqual(await json(await fetch(base + '/api/capabilities')), {
@@ -262,9 +268,8 @@ test('预览支持单张照片分析和娃娃方案，同时保留生图限制',
   const { base } = await startApp(t, dir, {
     IMAGE_GENERATION_ENABLED: 'false',
     CHAT_PROVIDER: 'cloud',
-    STEPFUN_API_KEY: 'fixture',
-    STEPFUN_API_BASE: 'http://127.0.0.1:' + provider.address().port + '/v1',
-    STEPFUN_VISION_MODEL: 'step-5-preview',
+    OPENAI_API_KEY: 'fixture',
+    OPENAI_IMAGE_API_BASE: 'http://127.0.0.1:' + provider.address().port + '/v1',
   });
   t.after(() => rm(dir, { recursive: true, force: true }));
 
@@ -281,14 +286,14 @@ test('预览支持单张照片分析和娃娃方案，同时保留生图限制',
   assert.match(brief.dollDesign, /半碗木橘壳（进口）做娃娃主体/);
   assert.deepEqual(brief.suggestedMaterialIds, ['kit_half_bowl', 'kit_cloud_cotton', 'kit_teddy_wool', 'kit_hemp_twine', 'kit_toy_eyes_nose']);
   assert.deepEqual(brief.materialPlan.map(item => item.id), brief.suggestedMaterialIds);
-  assert.equal(requests[0].model, 'step-5-preview');
+  assert.equal(requests[0].model, 'gpt-6.2-sol');
   assert.equal(requests[0].reasoning_effort, 'low');
-  assert.equal(requests[0].max_tokens, 1280);
+  assert.equal(requests[0].max_completion_tokens, 1280);
   const prompt = requests[0].messages[1].content.find(part => part.type === 'text').text;
   assert.match(prompt, /photoStyle/);
   assert.doesNotMatch(prompt, /kit_|MBTI|dollDesign/);
   const submittedImage = requests[0].messages[1].content.find(part => part.type === 'image_url');
-  assert.equal(submittedImage.image_url.url, 'data:image/jpeg;base64,' + photo.toString('base64'));
+  assert.match(submittedImage.image_url.url, /^data:image\/jpeg;base64,/);
 
   const closed = await fetch(base + '/api/cards', { method: 'POST', body: form });
   assert.equal(closed.status, 403);
@@ -340,8 +345,8 @@ test('工坊草稿和图鉴试聊使用各自的角色设定并承接前文', { 
   await once(provider, 'listening');
   t.after(() => new Promise(resolve => provider.close(resolve)));
   const { base } = await startApp(t, dir, {
-    CHAT_PROVIDER: 'cloud', STEPFUN_API_KEY: 'fixture',
-    STEPFUN_API_BASE: 'http://127.0.0.1:' + provider.address().port + '/v1',
+    CHAT_PROVIDER: 'cloud', OPENAI_API_KEY: 'fixture',
+    OPENAI_IMAGE_API_BASE: 'http://127.0.0.1:' + provider.address().port + '/v1',
   });
   t.after(() => rm(dir, { recursive: true, force: true }));
 
@@ -387,11 +392,7 @@ test('工坊草稿和图鉴试聊使用各自的角色设定并承接前文', { 
 });
 
 test('照片识别超时或结果截断后重试，连续超时后结束', async (t) => {
-  const { config } = await import('../server/config.ts');
-  const { requestStepFunJson } = await import('../server/providers/stepfun.ts');
-  const isVercel = config.isVercel;
-  config.isVercel = false;
-  t.after(() => { config.isVercel = isVercel; });
+  const { requestOpenAIJson } = await import('../server/providers/openai.ts');
   const attempts = [];
   const observation = { style: 'natural', photoStyle: '苔绿与浅棕的搭配。' };
   t.mock.method(globalThis, 'fetch', async (_url, { body, signal }) => {
@@ -404,9 +405,9 @@ test('照片识别超时或结果截断后重试，连续超时后结束', async
     return Response.json({ choices: [{ message: { content: JSON.stringify(observation) } }] });
   });
 
-  const analyze = () => requestStepFunJson('返回 JSON', [
+  const analyze = () => requestOpenAIJson('返回 JSON', [
     { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + photo.toString('base64'), detail: 'low' } },
-  ], 'step-5-preview', { maxTokens: 640, attemptTimeoutsMs: [25, 35] });
+  ], { model: 'gpt-6.2-sol', label: '照片分析', maxTokens: 640, attemptTimeoutsMs: [25, 35] });
   assert.deepEqual(await analyze(), observation);
   assert.equal(attempts.length, 2);
   assert.equal(attempts[0].signal.aborted, true);
@@ -422,33 +423,7 @@ test('照片识别超时或结果截断后重试，连续超时后结束', async
   assert.equal(attempts[4].body, attempts[5].body);
 });
 
-test('Step Plan 跨机房入口拒绝未签名、过期或被改动的请求', async (t) => {
-  const { config } = await import('../server/config.ts');
-  const { POST } = await import('../api/step-plan-relay.ts');
-  const { readRelaySignature, verifyRelaySignature } = await import('../server/providers/stepPlanTransport.ts');
-  const { isVercel, chatApiBase, chatApiKey, sessionSecret } = config;
-  t.after(() => Object.assign(config, { isVercel, chatApiBase, chatApiKey, sessionSecret }));
-  Object.assign(config, {
-    isVercel: true, chatApiBase: 'https://api.stepfun.com/step_plan/v1',
-    chatApiKey: 'fixture', sessionSecret: 'fixture-signing-secret',
-  });
-  const body = '{"model":"step-5-preview"}';
-  const sign = (timestamp) => ({
-    'x-step-plan-timestamp': timestamp,
-    'x-step-plan-signature': createHmac('sha256', config.sessionSecret)
-      .update('step-plan-relay\n' + timestamp + '\n').update(body).digest('base64url'),
-  });
-  const request = (headers, payload = body) => new Request('https://example.test/internal/step-plan', {
-    method: 'POST', headers, body: payload,
-  });
-  const valid = sign(String(Date.now()));
-  assert.ok(verifyRelaySignature(Buffer.from(body), readRelaySignature(request(valid))));
-  assert.equal((await POST(request())).status, 401);
-  assert.equal((await POST(request(sign(String(Date.now() - 61_000))))).status, 401);
-  assert.equal((await POST(request(valid, body + ' '))).status, 401);
-});
-
-test('StepFun SSE、GPT 生图的材料验收、会话隔离和任务幂等', { timeout: 30000 }, async (t) => {
+test('OpenAI SSE、GPT 生图的材料验收、会话隔离和任务幂等', { timeout: 30000 }, async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'nutshell-providers-'));
   const calls = { chat: [], image: [], review: [] };
   let portraitAttempts = 0;
@@ -493,7 +468,7 @@ test('StepFun SSE、GPT 生图的材料验收、会话隔离和任务幂等', { 
         return;
       }
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
-      res.write('data: {"id":"stepfun-fixture","choices":[{"delta":{"content":"你');
+      res.write('data: {"id":"openai-fixture","choices":[{"delta":{"content":"你');
       await delay(70);
       res.write('好呀"}}]}\n\n');
       res.end('data: [DONE]\n\n');
@@ -516,10 +491,9 @@ test('StepFun SSE、GPT 生图的材料验收、会话隔离和任务幂等', { 
   t.after(() => new Promise((done) => fixture.close(done)));
   const endpoint = 'http://127.0.0.1:' + fixture.address().port + '/v1';
   const settings = {
-    IMAGE_GENERATION_ENABLED: 'true', IMAGE_VENDOR: 'openai', IMAGE_PROVIDER: 'cloud',
+    IMAGE_GENERATION_ENABLED: 'true', IMAGE_PROVIDER: 'cloud',
     OPENAI_API_KEY: 'fixture', OPENAI_IMAGE_API_BASE: endpoint,
-    CHAT_PROVIDER: 'cloud', STEPFUN_API_KEY: 'fixture', STEPFUN_API_BASE: endpoint,
-    STEPFUN_VISION_MODEL: 'step-5-preview',
+    CHAT_PROVIDER: 'cloud',
   };
   const { base } = await startApp(t, dir, settings);
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -535,7 +509,7 @@ test('StepFun SSE、GPT 生图的材料验收、会话隔离和任务幂等', { 
   });
 
   const chatUrl = '/api/dolls/demo-acorn/chat';
-  const chatData = { clientMessageId: 'stepfun-fixture', text: '你好，薄荷橡果' };
+  const chatData = { clientMessageId: 'openai-fixture', text: '你好，薄荷橡果' };
   const chat = await post(chatUrl, chatData);
   assert.match(chat.headers.get('content-type'), /text\/event-stream/);
   const sse = await chat.text();
@@ -543,7 +517,9 @@ test('StepFun SSE、GPT 生图的材料验收、会话隔离和任务幂等', { 
   assert.match(sse, /event: done/);
   assert.match(await (await post(chatUrl, chatData)).text(), /"replayed":true/);
   assert.equal(calls.chat.length, 1);
-  assert.equal(calls.chat[0].model, 'step-3.5-flash');
+  assert.equal(calls.chat[0].model, 'gpt-6.2-sol');
+  assert.equal(calls.chat[0].max_completion_tokens, 1200);
+  assert.equal(calls.chat[0].max_tokens, undefined);
   assert.equal((await post(chatUrl, { ...chatData, text: '改写前一条' })).status, 409);
   assert.match(await (await post(chatUrl, { clientMessageId: 'quota-test', text: '试试额度错误' })).text(), /PROVIDER_QUOTA/);
 
@@ -623,9 +599,9 @@ test('StepFun SSE、GPT 生图的材料验收、会话隔离和任务幂等', { 
   assert.ok(calls.image[0].body.includes(cottonArtwork));
   assert.equal(calls.image[0].body.toString().match(/name="image\[\]"/g).length, brief.materialPlan.length + 1);
   assert.equal(calls.review.length, 1);
-  assert.equal(calls.review[0].model, 'step-5-preview');
+  assert.equal(calls.review[0].model, 'gpt-6.2-sol');
   assert.equal(calls.review[0].reasoning_effort, 'low');
-  assert.equal(calls.review[0].max_tokens, 3000);
+  assert.equal(calls.review[0].max_completion_tokens, 3000);
   const [checklist, candidate, materialReferences] = calls.review[0].messages[1].content;
   assert.match(checklist.text, /半碗木橘壳（进口）.*娃娃主体/);
   assert.match(checklist.text, /云朵棉面料.*围巾或衣片/);
@@ -737,8 +713,7 @@ test('旧卡重生成受严格材料核对和并发、日额度限制', { timeou
   t.after(() => new Promise(done => provider.close(done)));
   const endpoint = 'http://127.0.0.1:' + provider.address().port + '/v1';
   const { base } = await startApp(t, dir, {
-    IMAGE_PROVIDER: 'cloud', IMAGE_VENDOR: 'openai', OPENAI_API_KEY: 'fixture', OPENAI_IMAGE_API_BASE: endpoint,
-    STEPFUN_API_KEY: 'fixture', STEPFUN_VISION_MODEL: 'step-5-preview', STEPFUN_API_BASE: endpoint,
+    IMAGE_PROVIDER: 'cloud', OPENAI_API_KEY: 'fixture', OPENAI_IMAGE_API_BASE: endpoint,
     IMAGE_DAILY_LIMIT: '2', IMAGE_QUEUE_LIMIT: '1', DEMO_ADMIN_TOKEN: 'fixture-admin',
   });
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -796,17 +771,34 @@ test('旧卡重生成受严格材料核对和并发、日额度限制', { timeou
   assert.equal(imageBodies.length, 2);
 });
 
-test('独立视觉分析配置将照片分析与成品验收路由到 OpenAI 兼容端点且保留阶跃对话', { timeout: 25000 }, async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'nutshell-vision-route-'));
+test('照片分析、成品验收、生图和对话共用生图的 OpenAI 密钥和地址', { timeout: 25000 }, async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'nutshell-openai-route-'));
   const visionCalls = [];
-  const stepfunCalls = [];
-  let imageCalls = 0;
+  const chatCalls = [];
+  const imageCalls = [];
+  const requests = [];
 
-  const visionProvider = createServer(async (req, res) => {
+  const provider = createServer(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
+    requests.push({ path: req.url, auth: req.headers.authorization });
+    if (req.url === '/v1/images/edits') {
+      imageCalls.push(Buffer.concat(chunks));
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ data: [{ b64_json: output.toString('base64') }] }));
+      return;
+    }
+    if (req.url !== '/v1/chat/completions') {
+      res.writeHead(404).end();
+      return;
+    }
     const body = JSON.parse(Buffer.concat(chunks));
-    visionCalls.push({ url: req.url, auth: req.headers.authorization, body });
+    if (body.stream) {
+      chatCalls.push(body);
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.end('data: ' + JSON.stringify({ choices: [{ delta: { content: '我还在工坊里等着呢。' } }] }) + '\n\ndata: [DONE]\n\n');
+      return;
+    }
+    visionCalls.push(body);
     const isReview = Array.isArray(body.messages?.[1]?.content) &&
       body.messages[1].content.filter(part => part.type === 'image_url').length === 2;
     res.setHeader('Content-Type', 'application/json');
@@ -822,49 +814,24 @@ test('独立视觉分析配置将照片分析与成品验收路由到 OpenAI 兼
       }],
     }));
   });
-
-  const stepfunProvider = createServer(async (req, res) => {
-    const chunks = [];
-    for await (const chunk of req) chunks.push(chunk);
-    const body = JSON.parse(Buffer.concat(chunks));
-    stepfunCalls.push({ url: req.url, auth: req.headers.authorization, body });
-    if (body.stream) {
-      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
-      res.end('data: ' + JSON.stringify({ choices: [{ delta: { content: '我还在工坊里等着呢。' } }] }) + '\n\ndata: [DONE]\n\n');
-      return;
-    }
-    res.writeHead(500).end('should not receive vision calls');
-  });
-
-  const imageProvider = createServer(async (req, res) => {
-    for await (const _chunk of req) { /* drain */ }
-    imageCalls++;
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ data: [{ b64_json: output.toString('base64') }] }));
-  });
-
-  for (const srv of [visionProvider, stepfunProvider, imageProvider]) {
-    srv.listen(0, '127.0.0.1');
-    await once(srv, 'listening');
-    t.after(() => new Promise(resolve => srv.close(resolve)));
-  }
-
-  const visionBase = 'http://127.0.0.1:' + visionProvider.address().port + '/v1';
-  const stepfunBase = 'http://127.0.0.1:' + stepfunProvider.address().port + '/v1';
-  const imageBase = 'http://127.0.0.1:' + imageProvider.address().port + '/v1';
+  provider.listen(0, '127.0.0.1');
+  await once(provider, 'listening');
+  t.after(() => new Promise(resolve => provider.close(resolve)));
+  const endpoint = 'http://127.0.0.1:' + provider.address().port + '/v1';
 
   const { base } = await startApp(t, dir, {
     IMAGE_GENERATION_ENABLED: 'true',
-    IMAGE_VENDOR: 'openai',
     IMAGE_PROVIDER: 'cloud',
     OPENAI_API_KEY: 'fixture-image-key',
-    OPENAI_IMAGE_API_BASE: imageBase,
-    VISION_API_BASE: visionBase,
+    OPENAI_IMAGE_API_BASE: endpoint,
+    OPENAI_CHAT_MODEL: 'gpt-4.1-mini',
+    OPENAI_VISION_MODEL: 'gpt-6.2-sol',
+    VISION_API_BASE: endpoint + '/legacy-vision',
     VISION_API_KEY: 'fixture-vision-key',
-    VISION_MODEL: 'gpt-6.2-sol',
+    VISION_MODEL: 'legacy-vision-model',
     CHAT_PROVIDER: 'cloud',
     STEPFUN_API_KEY: 'fixture-stepfun-key',
-    STEPFUN_API_BASE: stepfunBase,
+    STEPFUN_API_BASE: endpoint + '/legacy-chat',
     STEPFUN_VISION_MODEL: 'step-5-preview',
     DEMO_ADMIN_TOKEN: 'fixture-admin',
   });
@@ -886,18 +853,17 @@ test('独立视觉分析配置将照片分析与成品验收路由到 OpenAI 兼
   assert.equal(rec.source, 'cloud_vision');
   assert.equal(rec.primaryMbti, 'ENFP');
   assert.equal(visionCalls.length, 1);
-  assert.equal(visionCalls[0].url, '/v1/chat/completions');
-  assert.equal(visionCalls[0].auth, 'Bearer fixture-vision-key');
-  assert.equal(visionCalls[0].body.model, 'gpt-6.2-sol');
-  assert.equal(visionCalls[0].body.reasoning_effort, 'low');
-  assert.deepEqual(visionCalls[0].body.response_format, { type: 'json_object' });
-  assert.match(visionCalls[0].body.messages[0].content, /卡通|Q版|二次元/);
-  const sentImageUrl = visionCalls[0].body.messages[1].content.find(part => part.type === 'image_url').image_url.url;
+  assert.equal(visionCalls[0].model, 'gpt-6.2-sol');
+  assert.equal(visionCalls[0].reasoning_effort, 'low');
+  assert.equal(visionCalls[0].max_completion_tokens, 1280);
+  assert.deepEqual(visionCalls[0].response_format, { type: 'json_object' });
+  assert.match(visionCalls[0].messages[0].content, /卡通|Q版|二次元/);
+  const sentImageUrl = visionCalls[0].messages[1].content.find(part => part.type === 'image_url').image_url.url;
   assert.match(sentImageUrl, /^data:image\/jpeg;base64,/);
   const { default: sharp } = await import('sharp');
   const sentMeta = await sharp(Buffer.from(sentImageUrl.split(',')[1], 'base64')).metadata();
   assert.ok(Math.max(sentMeta.width, sentMeta.height) <= 512);
-  assert.equal(stepfunCalls.length, 0);
+  assert.equal(chatCalls.length, 0);
 
   const createForm = new FormData();
   createForm.set('photo', new Blob([photo], { type: 'image/jpeg' }), 'sample.jpg');
@@ -920,22 +886,26 @@ test('独立视觉分析配置将照片分析与成品验收路由到 OpenAI 兼
     }
     await delay(80);
   }
-  assert.equal(imageCalls, 1);
+  assert.equal(imageCalls.length, 1);
   assert.equal(visionCalls.length, 2);
-  assert.equal(visionCalls[1].body.model, 'gpt-6.2-sol');
-  assert.equal(visionCalls[1].body.reasoning_effort, 'low');
-  assert.equal(stepfunCalls.length, 0);
+  assert.equal(visionCalls[1].model, 'gpt-6.2-sol');
+  assert.equal(visionCalls[1].reasoning_effort, 'low');
+  assert.equal(chatCalls.length, 0);
 
   const chatRes = await fetch(base + '/api/dolls/demo-acorn/chat', {
     method: 'POST',
     headers: { 'X-Visitor-Key': visitor, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ clientMessageId: 'stepfun-kept-for-chat', text: '今天天气不错' }),
+    body: JSON.stringify({ clientMessageId: 'openai-kept-for-chat', text: '今天天气不错' }),
   });
   assert.equal(chatRes.status, 200);
   assert.match(await chatRes.text(), /我还在工坊里等着呢/);
-  assert.equal(stepfunCalls.length, 1);
-  assert.equal(stepfunCalls[0].auth, 'Bearer fixture-stepfun-key');
+  assert.equal(chatCalls.length, 1);
+  assert.equal(chatCalls[0].model, 'gpt-4.1-mini');
   assert.equal(visionCalls.length, 2);
+  assert.deepEqual(requests.map(item => item.path), [
+    '/v1/chat/completions', '/v1/images/edits', '/v1/chat/completions', '/v1/chat/completions',
+  ]);
+  assert.ok(requests.every(item => item.auth === 'Bearer fixture-image-key'));
 });
 
 test('空 NFC 卡先跳转唤醒定制欢迎页，定制绑定后同一卡直接一碰开聊且不可被覆写', { timeout: 20000 }, async (t) => {

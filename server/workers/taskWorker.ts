@@ -1,18 +1,18 @@
 import crypto from 'node:crypto';
-import { config, isPhotoMbtiEnabled } from '../config.ts';
+import { config, IMAGE_MODELS } from '../config.ts';
 import {
   db, getMaterialsByIds, getRuntimeSettings, listCreationMaterials, recordRunLog, selectMaterialPlan,
   type MaterialRecord, type RuntimeSettings,
 } from '../db.ts';
 import { getImageProvider, saveGeneratedAsset, type DollBrief } from '../providers/imageProvider.ts';
-import { materialReviewUnavailable, verifyGeneratedMaterials } from '../providers/materialReview.ts';
+import { verifyGeneratedMaterials } from '../providers/materialReview.ts';
 import { getOutputProvider } from '../providers/outputProvider.ts';
 import { deleteMedia, readMedia } from '../mediaStore.ts';
 import { processCompanionMemory } from './companionMemoryWorker.ts';
 import { publishTask, TASK_VISIBILITY_TIMEOUT_SECONDS, type Task } from './taskQueue.ts';
 
-export type ImageSettings = Pick<RuntimeSettings, 'imageVendor' | 'imageModel' | 'imageModelTier' | 'strictMaterialConstraint'> &
-  DollBrief & { materialPlan?: MaterialRecord[]; previousMaterialMismatch?: string };
+export type ImageSettings = Pick<RuntimeSettings, 'imageModel' | 'imageModelTier' | 'strictMaterialConstraint'> &
+  DollBrief & { imageVendor?: string; materialPlan?: MaterialRecord[]; previousMaterialMismatch?: string };
 
 interface QueuedVersionRow {
   id: string;
@@ -45,10 +45,10 @@ interface QueuedOutputJobRow {
 }
 
 export function snapshotImageSettings({
-  imageVendor, imageModel, imageModelTier, strictMaterialConstraint, photoStyle, dollDesign, materialPlan, previousMaterialMismatch,
+  imageModel, imageModelTier, strictMaterialConstraint, photoStyle, dollDesign, materialPlan, previousMaterialMismatch,
 }: ImageSettings): string {
   return JSON.stringify({
-    imageVendor, imageModel, imageModelTier, strictMaterialConstraint, photoStyle, dollDesign, materialPlan, previousMaterialMismatch,
+    imageVendor: 'openai', imageModel, imageModelTier, strictMaterialConstraint, photoStyle, dollDesign, materialPlan, previousMaterialMismatch,
   });
 }
 
@@ -172,10 +172,13 @@ async function processImageVersion(versionId: string): Promise<void> {
       await finalizeVersionFailure(versionId, row.provider, 'MATERIAL_SELECTION_REQUIRED', '请重新定制并选择有参考图的材料');
       return;
     }
-    const canReviewMaterials = isPhotoMbtiEnabled();
-    const shouldReviewMaterials = useExactMaterialReferences && row.provider === 'cloud' && (config.isVercel || canReviewMaterials);
-    if (shouldReviewMaterials && !canReviewMaterials) throw materialReviewUnavailable();
-    const provider = getImageProvider(row.provider, runtimeSettings.imageVendor);
+    const shouldReviewMaterials = useExactMaterialReferences && row.provider === 'cloud';
+    const provider = getImageProvider(row.provider);
+    const imageModelTier = runtimeSettings.imageModelTier === 'hd' ? 'hd' : 'fast';
+    // Queued versions may still carry a model from the previous image provider.
+    const imageModel = runtimeSettings.imageVendor === 'openai' && runtimeSettings.imageModel
+      ? runtimeSettings.imageModel
+      : IMAGE_MODELS[imageModelTier];
     const shouldFail = row.simulate_fail === 1;
     controller.signal.throwIfAborted();
 
@@ -200,8 +203,8 @@ async function processImageVersion(versionId: string): Promise<void> {
         previousMaterialMismatch: runtimeSettings.previousMaterialMismatch,
         useExactMaterialReferences,
         strictMaterialConstraint: runtimeSettings.strictMaterialConstraint,
-        imageModelTier: runtimeSettings.imageModelTier,
-        imageModel: runtimeSettings.imageModel,
+        imageModelTier,
+        imageModel,
         simulateFail: shouldFail,
       },
       controller.signal

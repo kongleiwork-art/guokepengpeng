@@ -142,7 +142,6 @@ export interface FallbackTemplate {
 }
 
 export type NfcWriteScope = 'production' | 'test' | 'unavailable';
-export type ImageVendor = 'openai' | 'gemini';
 
 export interface DollSummary {
   id: string;
@@ -293,7 +292,7 @@ export interface RuntimeSettings {
   nfcWriteScope: NfcWriteScope;
   nfcBaseUrlEditable: boolean;
   imageGenerationEnabled: boolean;
-  imageVendor: ImageVendor;
+  imageVendor: 'openai';
   effectiveBaseUrl: string;
   imageModelTier: ImageModelTier;
   imageModelTierLabel: string;

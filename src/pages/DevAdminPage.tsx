@@ -27,7 +27,6 @@ import {
 import type {
   DemoStatusPayload,
   ImageModelTier,
-  ImageVendor,
   MaterialCategory,
   MaterialRecord,
   ProviderMode,
@@ -159,7 +158,6 @@ export function DevAdminPage() {
     patch: Partial<{
       nfcPublicBaseUrl: string;
       imageModelTier: ImageModelTier;
-      imageVendor: ImageVendor;
       chatProviderMode: ProviderMode;
       imageProviderMode: ProviderMode;
       strictMaterialConstraint: boolean;
@@ -549,23 +547,12 @@ export function DevAdminPage() {
                         </span>
                       </div>
                       {!status.settings.imageGenerationEnabled && <p className="text-xs text-[#875220]">公开预览生图待开放</p>}
-                      <label className="flex items-center gap-2 text-xs text-[#6E5C50]">
-                        生图服务
-                        <select
-                          value={status.settings.imageVendor}
-                          disabled={savingSettings}
-                          onChange={(event) => void handleUpdateSettings({ imageVendor: event.target.value as ImageVendor }, '已更新生图服务')}
-                          className="rounded-lg border border-[#E4DBCE] bg-[#FAF7F2] px-2 py-1"
-                        >
-                          <option value="openai">OpenAI GPT Image</option>
-                          <option value="gemini">Google Nano Banana</option>
-                        </select>
-                      </label>
+                      <p className="text-xs text-[#6E5C50]">生图服务 · OpenAI GPT Image</p>
                       <div className="grid grid-cols-2 gap-2">
                         {(
                           [
                             { tier: 'fast' as const, title: '快速', desc: '适合预览形象' },
-                            { tier: 'hd' as const, title: 'Nano 2.1 高清精绘', desc: '1K 细节 · 精选出图' },
+                            { tier: 'hd' as const, title: '高清', desc: '适合细节展示' },
                           ] as const
                         ).map((opt) => {
                           const active = status.settings.imageModelTier === opt.tier;
@@ -577,7 +564,7 @@ export function DevAdminPage() {
                               onClick={() =>
                                 void handleUpdateSettings(
                                   { imageModelTier: opt.tier },
-                                  `已切换 Google Nano 模型为「${opt.title}」`
+                                  `已切换生图档位为「${opt.title}」`
                                 )
                               }
                               className={`text-left p-2.5 rounded-xl border transition-all ${
@@ -623,7 +610,7 @@ export function DevAdminPage() {
                                     : 'text-[#6E5C50]'
                                 }`}
                               >
-                                {m === 'cloud' ? '阶跃星辰 StepFun' : '本地演示'}
+                                {m === 'cloud' ? 'OpenAI' : '本地演示'}
                               </button>
                             ))}
                           </div>
@@ -692,7 +679,7 @@ export function DevAdminPage() {
                       </span>
                     </div>
                     <div className="font-editorial text-base font-semibold text-[#382A22]">
-                      {status.providers.chat.mode === 'cloud' ? '阶跃星辰 StepFun (cloud)' : '本地演示 (mock)'}
+                      {status.providers.chat.mode === 'cloud' ? 'OpenAI (cloud)' : '本地演示 (mock)'}
                     </div>
                     <div className="text-[11px] font-mono text-[#6E5C50] flex items-center justify-between pt-2 border-t border-[#F0E9DF]">
                       <span className="truncate">{status.providers.chat.model}</span>
