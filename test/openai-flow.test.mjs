@@ -174,7 +174,7 @@ test('GPT Image 参考图创作、绑定与首次初始化后重启', { timeout:
   const intjDbRow = (await dbCheck.execute("SELECT prompt FROM personas WHERE id = 'persona_intj'")).rows[0];
   const retiredRows = (await dbCheck.execute("SELECT id, in_stock FROM materials WHERE id IN ('kit_walnut', 'kit_double_pod', 'kit_moss_sprite')")).rows;
   dbCheck.close();
-  assert.equal(String(schemaRow.value), '14');
+  assert.equal(String(schemaRow.value), '15');
   assert.ok(String(intjDbRow.prompt).includes('【标志性动作】'));
   assert.ok(String(intjDbRow.prompt).includes('【OOC 防线】'));
   assert.ok(retiredRows.every(r => Number(r.in_stock) === 0));

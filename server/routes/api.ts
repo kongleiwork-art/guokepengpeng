@@ -20,7 +20,13 @@ import {
   PERSONA_SEEDS,
   type MaterialCategory,
 } from '../data/seed.ts';
-import { MATERIAL_CATEGORY_LABELS } from '../../src/lib/materialCategories.ts';
+import {
+  dollMaterialPart,
+  isDollBodyMaterial,
+  MATERIAL_CATEGORY_LABELS,
+} from '../../src/lib/materialCategories.ts';
+import { formatMaterialAmount } from '../../src/lib/materialAmounts.ts';
+import { getPersonaHairColor } from '../../src/lib/personaHairColors.ts';
 import { getMaterialAmounts } from '../data/materialAmounts.ts';
 import { selectedFabricSwatch } from '../data/materialPack.ts';
 import {
@@ -47,7 +53,13 @@ import {
   sendSuccess,
   setSessionCookie,
 } from '../middleware/session.ts';
-import type { WorkshopChatTurn } from '../../src/lib/types.ts';
+import type {
+  PickupManualItem,
+  PickupOrder,
+  PickupOrderCounts,
+  PickupOrderStatus,
+  WorkshopChatTurn,
+} from '../../src/lib/types.ts';
 import { getChatProvider } from '../providers/chatProvider.ts';
 import {
   findCompanionContinuation, formatDollMemory, getDollMemory, isCalendarDay, listDollMemories,
@@ -2837,6 +2849,7 @@ router.post('/demo/reset', requireAdmin, async (req, res) => {
     await db.prepare(`DELETE FROM messages WHERE session_id = ?`).run(targetSessionId);
     await db.prepare(`DELETE FROM memories WHERE session_id = ?`).run(targetSessionId);
     await db.prepare(`DELETE FROM output_jobs WHERE owner_session_id = ?`).run(targetSessionId);
+    await db.prepare(`DELETE FROM pickup_orders WHERE owner_session_id = ?`).run(targetSessionId);
     await db.prepare(`DELETE FROM dolls WHERE kind = 'personal' AND owner_session_id = ?`).run(targetSessionId);
     await db.prepare(`DELETE FROM cards WHERE owner_session_id = ?`).run(targetSessionId);
     await db.prepare(`DELETE FROM idempotency_keys WHERE session_id = ?`).run(targetSessionId);
@@ -2861,6 +2874,461 @@ router.post('/demo/reset', requireAdmin, async (req, res) => {
     invalidated: true,
     preservedDemoDolls: true,
   });
+});
+
+// ============================================================
+// 11. Pickup Orders (Mobile -> PC Robotic-Arm Pickup Desk)
+// ============================================================
+const DEFAULT_PICKUP_FALLBACK_REASON = '机械臂抓空，已保留原号转为人工备料';
+const VALID_PICKUP_ACTIONS = new Set(['accept', 'fallback', 'ready', 'picked_up', 'reopen'] as const);
+type PickupAction = 'accept' | 'fallback' | 'ready' | 'picked_up' | 'reopen';
+
+function isUniqueConstraintError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = String((err as { code?: unknown }).code ?? '');
+  const message = String((err as { message?: unknown }).message ?? '');
+  return (
+    code.includes('SQLITE_CONSTRAINT') ||
+    message.includes('UNIQUE constraint failed') ||
+    message.includes('SQLITE_CONSTRAINT_UNIQUE')
+  );
+}
+
+function formatPickupOrder(row: Record<string, unknown>): PickupOrder {
+  let manualItems: PickupManualItem[] = [];
+  if (typeof row.manual_items_json === 'string' && row.manual_items_json) {
+    try {
+      const parsed = JSON.parse(row.manual_items_json);
+      if (Array.isArray(parsed)) manualItems = parsed as PickupManualItem[];
+    } catch {
+      manualItems = [];
+    }
+  }
+  return {
+    id: String(row.id),
+    ticketSeq: Number(row.ticket_seq),
+    ticketCode: String(row.ticket_code),
+    cardId: row.card_id ? String(row.card_id) : null,
+    customerName: String(row.customer_name ?? ''),
+    personaId: String(row.persona_id ?? ''),
+    personaMbti: String(row.persona_mbti ?? ''),
+    personaName: String(row.persona_name ?? ''),
+    hairColorLabel: String(row.hair_color_label ?? ''),
+    fabricChoiceLabel: String(row.fabric_choice_label ?? ''),
+    robotShellId: String(row.robot_shell_id),
+    robotShellLabel: String(row.robot_shell_label),
+    robotShellQty: String(row.robot_shell_qty),
+    manualItems,
+    status: String(row.status) as PickupOrderStatus,
+    fallbackReason: row.fallback_reason ? String(row.fallback_reason) : null,
+    createdAt: String(row.created_at),
+    acceptedAt: row.accepted_at ? String(row.accepted_at) : null,
+    fallbackAt: row.fallback_at ? String(row.fallback_at) : null,
+    readyAt: row.ready_at ? String(row.ready_at) : null,
+    pickedUpAt: row.picked_up_at ? String(row.picked_up_at) : null,
+    updatedAt: String(row.updated_at),
+  };
+}
+
+router.post('/pickup-orders', ensureSession, async (req, res) => {
+  const sessionId = req.session!.id;
+  const idempotencyKey =
+    typeof req.body?.idempotencyKey === 'string' && req.body.idempotencyKey.trim()
+      ? req.body.idempotencyKey.trim()
+      : extractIdempotencyKey(req) ?? '';
+
+  if (!idempotencyKey || idempotencyKey.length > 120) {
+    sendError(req, res, 400, 'INVALID_INPUT', '请提供 1–120 字以内的取料幂等键（idempotencyKey）');
+    return;
+  }
+
+  const rawMaterialIds: unknown[] = Array.isArray(req.body?.materialIds) ? req.body.materialIds : [];
+  const materialIds: string[] = Array.from(
+    new Set(
+      rawMaterialIds
+        .filter((id): id is string => typeof id === 'string')
+        .map((id) => id.trim())
+        .filter((id) => id.length > 0 && id.length <= 100)
+    )
+  );
+  if (materialIds.length === 0 || materialIds.length > 20) {
+    sendError(req, res, 400, 'INVALID_INPUT', '请提供非空的备料清单材料列表');
+    return;
+  }
+
+  const materials = await getMaterialsByIds(materialIds);
+  if (materials.length === 0) {
+    sendError(req, res, 400, 'INVALID_INPUT', '未找到有效的备料清单材料');
+    return;
+  }
+
+  const cardId =
+    typeof req.body?.cardId === 'string' && req.body.cardId.trim()
+      ? req.body.cardId.trim().slice(0, 80)
+      : null;
+  const customerName =
+    typeof req.body?.customerName === 'string' ? req.body.customerName.trim().slice(0, 40) : '';
+  const personaId =
+    typeof req.body?.personaId === 'string' ? req.body.personaId.trim().slice(0, 40) : '';
+  const personaSeed = personaId ? PERSONA_SEEDS.find((p) => p.id === personaId) : undefined;
+  const personaMbti = (
+    typeof req.body?.personaMbti === 'string' && req.body.personaMbti.trim()
+      ? req.body.personaMbti.trim().toUpperCase()
+      : personaSeed?.mbti ?? ''
+  ).slice(0, 16);
+  const personaName = (
+    typeof req.body?.personaName === 'string' && req.body.personaName.trim()
+      ? req.body.personaName.trim()
+      : personaSeed?.name ?? ''
+  ).slice(0, 40);
+
+  const rawFabric = req.body?.fabricChoice;
+  const fabricChoice =
+    rawFabric &&
+    typeof rawFabric === 'object' &&
+    typeof rawFabric.id === 'string' &&
+    rawFabric.id.trim() &&
+    typeof rawFabric.variant === 'string' &&
+    rawFabric.variant.trim()
+      ? { id: rawFabric.id.trim(), variant: rawFabric.variant.trim().slice(0, 40) }
+      : null;
+
+  const candidateHair = personaMbti ? getPersonaHairColor(personaMbti) : null;
+  const hair = candidateHair && candidateHair.mbti === personaMbti ? candidateHair : null;
+  const hairColorLabel = hair ? `#${hair.code} ${hair.colorName}` : '';
+
+  const matchedFabric = fabricChoice
+    ? materials.find((item) => item.id === fabricChoice.id)
+    : undefined;
+  const fabricChoiceLabel =
+    fabricChoice && matchedFabric
+      ? `${matchedFabric.label} · ${fabricChoice.variant}`
+      : fabricChoice
+        ? fabricChoice.variant
+        : '';
+
+  const robotShell = materials.find(isDollBodyMaterial) ?? materials[0];
+  const robotShellQty = getMaterialAmounts(robotShell.id).map(formatMaterialAmount).join('；');
+
+  const manualItems: PickupManualItem[] = materials
+    .filter((item) => item.id !== robotShell.id)
+    .map((item) => {
+      let badge: string | undefined;
+      if (item.category === 'yarn_hair' && hair) {
+        badge = `发色：#${hair.code} ${hair.colorName}`;
+      } else if (item.category === 'fabric_outfit' && fabricChoice && item.id === fabricChoice.id) {
+        badge = `色样：${fabricChoice.variant}`;
+      }
+      return {
+        id: item.id,
+        label: item.label,
+        part: dollMaterialPart(item, materials),
+        amountText: getMaterialAmounts(item.id).map(formatMaterialAmount).join('；'),
+        ...(badge ? { badge } : {}),
+      };
+    });
+
+  let result: { order: PickupOrder; reused: boolean } | undefined;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      result = await db.transaction(async () => {
+        const existingByKey = (await db
+          .prepare(`SELECT * FROM pickup_orders WHERE idempotency_key = ?`)
+          .get(idempotencyKey)) as Record<string, unknown> | undefined;
+        if (existingByKey) {
+          return { order: formatPickupOrder(existingByKey), reused: true };
+        }
+
+        if (cardId) {
+          const existingByCard = (await db
+            .prepare(
+              `SELECT * FROM pickup_orders
+               WHERE card_id = ? AND owner_session_id = ?
+               ORDER BY ticket_seq DESC
+               LIMIT 1`
+            )
+            .get(cardId, sessionId)) as Record<string, unknown> | undefined;
+          if (existingByCard) {
+            return { order: formatPickupOrder(existingByCard), reused: true };
+          }
+        }
+
+        const maxRow = (await db
+          .prepare(`SELECT COALESCE(MAX(ticket_seq), 0) AS max_seq FROM pickup_orders`)
+          .get()) as { max_seq: number | string | null } | undefined;
+        const nextSeq = Number(maxRow?.max_seq ?? 0) + 1;
+        const ticketCode = 'A' + String(nextSeq).padStart(2, '0');
+        const id = `pko_${crypto.randomBytes(8).toString('hex')}`;
+        const now = new Date().toISOString();
+
+        await db
+          .prepare(
+            `INSERT INTO pickup_orders (
+              id, ticket_seq, ticket_code, owner_session_id, card_id, idempotency_key,
+              customer_name, persona_id, persona_mbti, persona_name,
+              hair_color_label, fabric_choice_label,
+              robot_shell_id, robot_shell_label, robot_shell_qty,
+              manual_items_json, status, fallback_reason,
+              created_at, accepted_at, fallback_at, ready_at, picked_up_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', NULL, ?, NULL, NULL, NULL, NULL, ?)`
+          )
+          .run(
+            id,
+            nextSeq,
+            ticketCode,
+            sessionId,
+            cardId,
+            idempotencyKey,
+            customerName,
+            personaId,
+            personaMbti,
+            personaName,
+            hairColorLabel,
+            fabricChoiceLabel,
+            robotShell.id,
+            robotShell.label,
+            robotShellQty,
+            JSON.stringify(manualItems),
+            now,
+            now
+          );
+
+        const inserted = (await db
+          .prepare(`SELECT * FROM pickup_orders WHERE id = ?`)
+          .get(id)) as Record<string, unknown>;
+        return { order: formatPickupOrder(inserted), reused: false };
+      })();
+      break;
+    } catch (err) {
+      if (!isUniqueConstraintError(err)) throw err;
+      const existingByKey = (await db
+        .prepare(`SELECT * FROM pickup_orders WHERE idempotency_key = ?`)
+        .get(idempotencyKey)) as Record<string, unknown> | undefined;
+      if (existingByKey) {
+        result = { order: formatPickupOrder(existingByKey), reused: true };
+        break;
+      }
+      if (cardId) {
+        const existingByCard = (await db
+          .prepare(
+            `SELECT * FROM pickup_orders
+             WHERE card_id = ? AND owner_session_id = ?
+             ORDER BY ticket_seq DESC
+             LIMIT 1`
+          )
+          .get(cardId, sessionId)) as Record<string, unknown> | undefined;
+        if (existingByCard) {
+          result = { order: formatPickupOrder(existingByCard), reused: true };
+          break;
+        }
+      }
+      if (attempt === 2) throw err;
+    }
+  }
+
+  sendSuccess(res, result!, result!.reused ? 200 : 201);
+});
+
+router.get('/pickup-orders/mine', ensureSession, async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const sessionId = req.session!.id;
+  const orderId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
+  const cardId = typeof req.query.cardId === 'string' ? req.query.cardId.trim() : '';
+
+  const conditions = ['owner_session_id = ?'];
+  const params: unknown[] = [sessionId];
+  if (orderId) {
+    conditions.push('id = ?');
+    params.push(orderId);
+  }
+  if (cardId) {
+    conditions.push('card_id = ?');
+    params.push(cardId);
+  }
+
+  const rows = (await db
+    .prepare(
+      `SELECT *
+       FROM pickup_orders
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY ticket_seq DESC
+       LIMIT 10`
+    )
+    .all(...params)) as Array<Record<string, unknown>>;
+
+  sendSuccess(res, { orders: rows.map(formatPickupOrder) });
+});
+
+router.post('/pickup-orders/:id/link-card', ensureSession, async (req, res) => {
+  const orderId = String(req.params.id);
+  const sessionId = req.session!.id;
+  const cardId = typeof req.body?.cardId === 'string' ? req.body.cardId.trim() : '';
+
+  if (!cardId || cardId.length > 80) {
+    sendError(req, res, 400, 'INVALID_INPUT', '请提供有效的 cardId');
+    return;
+  }
+
+  const existing = (await db
+    .prepare(`SELECT * FROM pickup_orders WHERE id = ? AND owner_session_id = ?`)
+    .get(orderId, sessionId)) as Record<string, unknown> | undefined;
+
+  if (!existing) {
+    sendError(req, res, 404, 'NOT_FOUND', '未找到对应的取料单');
+    return;
+  }
+
+  const now = new Date().toISOString();
+  await db
+    .prepare(
+      `UPDATE pickup_orders
+       SET card_id = ?, updated_at = ?
+       WHERE id = ? AND owner_session_id = ? AND (card_id IS NULL OR card_id = '')`
+    )
+    .run(cardId, now, orderId, sessionId);
+
+  const updated = (await db
+    .prepare(`SELECT * FROM pickup_orders WHERE id = ? AND owner_session_id = ?`)
+    .get(orderId, sessionId)) as Record<string, unknown>;
+
+  sendSuccess(res, { order: formatPickupOrder(updated) });
+});
+
+router.get('/pickup-orders', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const [rows, countRow] = await Promise.all([
+    db
+      .prepare(
+        `SELECT *
+         FROM pickup_orders
+         ORDER BY
+           CASE status
+             WHEN 'pending' THEN 0
+             WHEN 'accepted' THEN 1
+             WHEN 'manual_fallback' THEN 2
+             WHEN 'ready' THEN 3
+             WHEN 'picked_up' THEN 4
+             ELSE 5
+           END ASC,
+           ticket_seq DESC
+         LIMIT 60`
+      )
+      .all() as Promise<Array<Record<string, unknown>>>,
+    db
+      .prepare(
+        `SELECT
+           COUNT(*) AS total,
+           COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
+           COALESCE(SUM(CASE WHEN status IN ('accepted', 'manual_fallback') THEN 1 ELSE 0 END), 0) AS in_progress,
+           COALESCE(SUM(CASE WHEN status = 'ready' THEN 1 ELSE 0 END), 0) AS ready,
+           COALESCE(SUM(CASE WHEN status = 'picked_up' THEN 1 ELSE 0 END), 0) AS picked_up
+         FROM pickup_orders`
+      )
+      .get() as Promise<
+      | {
+          total: number;
+          pending: number;
+          in_progress: number;
+          ready: number;
+          picked_up: number;
+        }
+      | undefined
+    >,
+  ]);
+
+  const counts: PickupOrderCounts = {
+    pending: Number(countRow?.pending ?? 0),
+    inProgress: Number(countRow?.in_progress ?? 0),
+    ready: Number(countRow?.ready ?? 0),
+    pickedUp: Number(countRow?.picked_up ?? 0),
+    total: Number(countRow?.total ?? 0),
+  };
+
+  sendSuccess(res, {
+    orders: rows.map(formatPickupOrder),
+    counts,
+  });
+});
+
+router.patch('/pickup-orders/:id/status', async (req, res) => {
+  const orderId = String(req.params.id);
+  const rawAction = typeof req.body?.action === 'string' ? req.body.action.trim() : '';
+  if (!VALID_PICKUP_ACTIONS.has(rawAction as PickupAction)) {
+    sendError(req, res, 400, 'INVALID_INPUT', '无效的取料单状态操作');
+    return;
+  }
+  const action = rawAction as PickupAction;
+  const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 160) : '';
+
+  const existing = (await db
+    .prepare(`SELECT * FROM pickup_orders WHERE id = ?`)
+    .get(orderId)) as Record<string, unknown> | undefined;
+
+  if (!existing) {
+    sendError(req, res, 404, 'NOT_FOUND', '未找到对应的取料单');
+    return;
+  }
+
+  const now = new Date().toISOString();
+  let nextStatus: PickupOrderStatus = String(existing.status) as PickupOrderStatus;
+  let acceptedAt: string | null = existing.accepted_at ? String(existing.accepted_at) : null;
+  let fallbackAt: string | null = existing.fallback_at ? String(existing.fallback_at) : null;
+  let fallbackReason: string | null = existing.fallback_reason
+    ? String(existing.fallback_reason)
+    : null;
+  let readyAt: string | null = existing.ready_at ? String(existing.ready_at) : null;
+  let pickedUpAt: string | null = existing.picked_up_at ? String(existing.picked_up_at) : null;
+
+  switch (action) {
+    case 'accept':
+      nextStatus = 'accepted';
+      acceptedAt = acceptedAt ?? now;
+      break;
+    case 'fallback':
+      nextStatus = 'manual_fallback';
+      acceptedAt = acceptedAt ?? now;
+      fallbackAt = now;
+      fallbackReason = note || DEFAULT_PICKUP_FALLBACK_REASON;
+      break;
+    case 'ready':
+      nextStatus = 'ready';
+      acceptedAt = acceptedAt ?? now;
+      readyAt = now;
+      break;
+    case 'picked_up':
+      nextStatus = 'picked_up';
+      acceptedAt = acceptedAt ?? now;
+      readyAt = readyAt ?? now;
+      pickedUpAt = now;
+      break;
+    case 'reopen':
+      nextStatus = fallbackAt ? 'manual_fallback' : 'accepted';
+      acceptedAt = acceptedAt ?? now;
+      readyAt = null;
+      pickedUpAt = null;
+      break;
+  }
+
+  // Strictly preserve ticket_seq and ticket_code — never include them in UPDATE.
+  await db
+    .prepare(
+      `UPDATE pickup_orders
+       SET status = ?,
+           accepted_at = ?,
+           fallback_at = ?,
+           fallback_reason = ?,
+           ready_at = ?,
+           picked_up_at = ?,
+           updated_at = ?
+       WHERE id = ?`
+    )
+    .run(nextStatus, acceptedAt, fallbackAt, fallbackReason, readyAt, pickedUpAt, now, orderId);
+
+  const updated = (await db
+    .prepare(`SELECT * FROM pickup_orders WHERE id = ?`)
+    .get(orderId)) as Record<string, unknown>;
+
+  sendSuccess(res, { order: formatPickupOrder(updated) });
 });
 
 export default router;

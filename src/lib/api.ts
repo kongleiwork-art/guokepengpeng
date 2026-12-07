@@ -21,6 +21,8 @@ import type {
   MemoryItem,
   OutputJob,
   PersonaPublic,
+  PickupOrder,
+  PickupOrderCounts,
   ProviderMode,
   RuntimeSettings,
   SessionInfo,
@@ -353,6 +355,75 @@ export const api = {
 
   getPlotJob(jobId: string): Promise<OutputJob> {
     return requestJson<OutputJob>(`/api/plot/jobs/${encodeURIComponent(jobId)}`);
+  },
+
+  // ---- Pickup Orders (Mobile -> PC Robotic-Arm Pickup Desk) ----
+  createPickupOrder(payload: {
+    idempotencyKey: string;
+    cardId?: string | null;
+    customerName?: string;
+    personaId?: string;
+    personaMbti?: string;
+    personaName?: string;
+    materialIds: string[];
+    fabricChoice?: { id: string; variant: string } | null;
+  }): Promise<{ order: PickupOrder; reused: boolean }> {
+    return requestJson<{ order: PickupOrder; reused: boolean }>('/api/pickup-orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': payload.idempotencyKey,
+      },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listMyPickupOrders(
+    params?: { id?: string; cardId?: string },
+    signal?: AbortSignal
+  ): Promise<{ orders: PickupOrder[] }> {
+    const query = new URLSearchParams();
+    if (params?.id) query.set('id', params.id);
+    if (params?.cardId) query.set('cardId', params.cardId);
+    const qs = query.toString();
+    return requestJson<{ orders: PickupOrder[] }>(
+      `/api/pickup-orders/mine${qs ? `?${qs}` : ''}`,
+      { signal }
+    );
+  },
+
+  linkPickupOrderCard(orderId: string, cardId: string): Promise<{ order: PickupOrder }> {
+    return requestJson<{ order: PickupOrder }>(
+      `/api/pickup-orders/${encodeURIComponent(orderId)}/link-card`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cardId }),
+      }
+    );
+  },
+
+  listAllPickupOrders(
+    signal?: AbortSignal
+  ): Promise<{ orders: PickupOrder[]; counts: PickupOrderCounts }> {
+    return requestJson<{ orders: PickupOrder[]; counts: PickupOrderCounts }>('/api/pickup-orders', {
+      signal,
+    });
+  },
+
+  updatePickupOrderStatus(
+    orderId: string,
+    action: 'accept' | 'fallback' | 'ready' | 'picked_up' | 'reopen',
+    note?: string
+  ): Promise<{ order: PickupOrder }> {
+    return requestJson<{ order: PickupOrder }>(
+      `/api/pickup-orders/${encodeURIComponent(orderId)}/status`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(note !== undefined ? { action, note } : { action }),
+      }
+    );
   },
 
   // ---- Admin APIs ----

@@ -46,6 +46,9 @@ function getRouteMeta(pathname: string, myDollBackPath?: string, fromCodex?: boo
   if (pathname === '/dev') {
     return { isRootTab: true, title: '控制台', backTo: '/', backLabel: '', hideBottomTab: false };
   }
+  if (pathname === '/pickup') {
+    return { isRootTab: true, title: '机械臂取料台', backTo: '/', backLabel: '', hideBottomTab: true };
+  }
   if (pathname.startsWith('/nfc/')) {
     return { isRootTab: false, title: 'NFC 唤醒', backTo: '/me', backLabel: '我的', hideBottomTab: false };
   }

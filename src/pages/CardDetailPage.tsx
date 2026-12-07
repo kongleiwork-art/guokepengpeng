@@ -19,6 +19,7 @@ import { startTaskPolling } from '../lib/taskPolling';
 import type { CardDetail, FallbackTemplate, OutputJob } from '../lib/types';
 import { SafeImage } from '../components/SafeImage';
 import { MaterialPlanList } from '../components/MaterialPlanList';
+import { PickupOrderCard } from '../components/PickupOrderCard';
 import { WatercolorCardDetailSkeleton } from '../components/WatercolorLoader';
 import { haptic } from '../lib/haptics';
 
@@ -483,15 +484,33 @@ export function CardDetailPage() {
               </div>
             )}
             {selectedVersion?.status === 'succeeded' && selectedVersion.resultKind === 'generated' &&
-              card.materialPlan && card.materialPlan.length > 0 && (
-                <div className="border-t border-[#EAE2D6] bg-[#F7F5EE] p-5">
+              card.materialPlan && card.materialPlan.length > 0 ? (
+                <div className="border-t border-[#EAE2D6] bg-[#F7F5EE] p-5 space-y-4">
                   <MaterialPlanList
                     materials={card.materialPlan}
                     personaMbti={card.persona.mbti}
                     fabricChoice={card.fabricChoice}
                     personaAccentIds={card.persona.recommendedMaterials}
                   />
+                  <PickupOrderCard
+                    mode="card"
+                    cardId={card.id}
+                    materials={card.materialPlan}
+                    customerName={card.userNickname}
+                    persona={card.persona}
+                    fabricChoice={card.fabricChoice}
+                  />
                 </div>
+              ) : (
+                <PickupOrderCard
+                  mode="processing"
+                  cardId={card.id}
+                  materials={card.materialPlan ?? []}
+                  customerName={card.userNickname}
+                  persona={card.persona}
+                  fabricChoice={card.fabricChoice}
+                  className="mx-5 my-4"
+                />
               )}
           </div>
 

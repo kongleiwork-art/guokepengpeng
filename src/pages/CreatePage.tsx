@@ -21,13 +21,20 @@ import type {
   MbtiRecommendation,
   MbtiQuizAnswers,
   PersonaPublic,
+  PickupOrder,
 } from '../lib/types';
 import { WatercolorPersonaGridSkeleton } from '../components/WatercolorLoader';
 import { MbtiScenarioPanel, useScenarioQuiz } from '../components/MbtiScenarioPanel';
 import { PortraitCapture } from '../components/PortraitCapture';
 import { MaterialPlanList } from '../components/MaterialPlanList';
+import { PickupOrderCard } from '../components/PickupOrderCard';
 import { PersonaChatDialog } from '../components/PersonaChatDialog';
 import { haptic } from '../lib/haptics';
+import {
+  clearDraftPickupRecord,
+  getSavedDraftPickupOrderId,
+  saveCardPickupOrderId,
+} from '../lib/pickupStorage';
 import {
   clearPendingNfcAlias,
   getPendingNfcAlias,
@@ -158,6 +165,7 @@ export function CreatePage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const idemKeyRef = useRef<string>(generateIdempotencyKey('card'));
+  const activePickupOrderRef = useRef<PickupOrder | null>(null);
   const usesSuggestedDesign = photoRecommendation?.primaryPersonaId === personaId &&
     photoRecommendation.suggestedMaterialIds.length === selectedAccessories.length &&
     photoRecommendation.suggestedMaterialIds.every(id => selectedAccessories.includes(id)) &&
@@ -472,6 +480,13 @@ export function CreatePage() {
       }
 
       const res = await api.createCard(formData, idemKeyRef.current);
+      const pickupOrderId = activePickupOrderRef.current?.id ?? getSavedDraftPickupOrderId();
+      if (pickupOrderId) {
+        await api.linkPickupOrderCard(pickupOrderId, res.cardId).catch(() => {});
+        saveCardPickupOrderId(res.cardId, pickupOrderId);
+        clearDraftPickupRecord();
+        activePickupOrderRef.current = null;
+      }
       navigate(`/create/processing?cardId=${encodeURIComponent(res.cardId)}`);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -917,17 +932,29 @@ export function CreatePage() {
         </div>
         {usesSuggestedDesign && <p className="text-xs leading-relaxed text-[#6E5C50]">{photoRecommendation.reason}</p>}
         {selectedMaterials.length > 0 && (
-          <MaterialPlanList
-            materials={selectedMaterials}
-            personaMbti={activePersona.mbti}
-            fabricChoice={selectedFabricChoice}
-            photoMatchedIds={[
-              ...(photoRecommendation?.photoAccentIds ?? []),
-              ...(photoRecommendation?.photoFaceId ? [photoRecommendation.photoFaceId] : []),
-            ]}
-            personaAccentIds={activePersona.recommendedMaterials}
-            onRemove={toggleAccessory}
-          />
+          <>
+            <MaterialPlanList
+              materials={selectedMaterials}
+              personaMbti={activePersona.mbti}
+              fabricChoice={selectedFabricChoice}
+              photoMatchedIds={[
+                ...(photoRecommendation?.photoAccentIds ?? []),
+                ...(photoRecommendation?.photoFaceId ? [photoRecommendation.photoFaceId] : []),
+              ]}
+              personaAccentIds={activePersona.recommendedMaterials}
+              onRemove={toggleAccessory}
+            />
+            <PickupOrderCard
+              mode="create"
+              materials={selectedMaterials}
+              customerName={userNickname.trim()}
+              persona={activePersona}
+              fabricChoice={selectedFabricChoice}
+              onOrderChange={(order) => {
+                activePickupOrderRef.current = order;
+              }}
+            />
+          </>
         )}
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -1302,17 +1329,29 @@ export function CreatePage() {
       {renderMaterialPicker()}
 
       {(!photoRecommendation || !isDesktop) && selectedMaterials.length > 0 && (
-        <MaterialPlanList
-          materials={selectedMaterials}
-          personaMbti={activePersona?.mbti}
-          fabricChoice={selectedFabricChoice}
-          photoMatchedIds={[
-            ...(photoRecommendation?.photoAccentIds ?? []),
-            ...(photoRecommendation?.photoFaceId ? [photoRecommendation.photoFaceId] : []),
-          ]}
-          personaAccentIds={activePersona?.recommendedMaterials}
-          onRemove={toggleAccessory}
-        />
+        <>
+          <MaterialPlanList
+            materials={selectedMaterials}
+            personaMbti={activePersona?.mbti}
+            fabricChoice={selectedFabricChoice}
+            photoMatchedIds={[
+              ...(photoRecommendation?.photoAccentIds ?? []),
+              ...(photoRecommendation?.photoFaceId ? [photoRecommendation.photoFaceId] : []),
+            ]}
+            personaAccentIds={activePersona?.recommendedMaterials}
+            onRemove={toggleAccessory}
+          />
+          <PickupOrderCard
+            mode="create"
+            materials={selectedMaterials}
+            customerName={userNickname.trim()}
+            persona={activePersona}
+            fabricChoice={selectedFabricChoice}
+            onOrderChange={(order) => {
+              activePickupOrderRef.current = order;
+            }}
+          />
+        </>
       )}
 
       {/* Compact Configuration Summary */}

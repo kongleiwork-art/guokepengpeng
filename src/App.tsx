@@ -12,6 +12,7 @@ import { ProcessingPage } from './pages/ProcessingPage';
 import { CardDetailPage } from './pages/CardDetailPage';
 import { MyPage } from './pages/MyPage';
 import { DevAdminPage } from './pages/DevAdminPage';
+import { PickupDeskPage } from './pages/PickupDeskPage';
 import { installMobileLongPressFeedback } from './lib/longPress';
 
 export default function App() {
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/works" element={<Navigate to="/me" replace />} />
           <Route path="/me" element={<MyPage />} />
           <Route path="/dev" element={<DevAdminPage />} />
+          <Route path="/pickup" element={<PickupDeskPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>

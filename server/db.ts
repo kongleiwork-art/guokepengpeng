@@ -50,7 +50,43 @@ async function ensureColumnExists(table: string, column: string, definition: str
 }
 
 let initialization: ReturnType<typeof initialize> | undefined;
-const SCHEMA_VERSION = 14;
+const SCHEMA_VERSION = 15;
+
+const PICKUP_ORDERS_SCHEMA_SQL = `
+  CREATE TABLE IF NOT EXISTS pickup_orders (
+    id TEXT PRIMARY KEY,
+    ticket_seq INTEGER NOT NULL UNIQUE,
+    ticket_code TEXT NOT NULL UNIQUE,
+    owner_session_id TEXT NOT NULL,
+    card_id TEXT,
+    idempotency_key TEXT NOT NULL UNIQUE,
+    customer_name TEXT NOT NULL DEFAULT '',
+    persona_id TEXT NOT NULL DEFAULT '',
+    persona_mbti TEXT NOT NULL DEFAULT '',
+    persona_name TEXT NOT NULL DEFAULT '',
+    hair_color_label TEXT NOT NULL DEFAULT '',
+    fabric_choice_label TEXT NOT NULL DEFAULT '',
+    robot_shell_id TEXT NOT NULL,
+    robot_shell_label TEXT NOT NULL,
+    robot_shell_qty TEXT NOT NULL,
+    manual_items_json TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL CHECK(status IN ('pending', 'accepted', 'manual_fallback', 'ready', 'picked_up')),
+    fallback_reason TEXT,
+    created_at TEXT NOT NULL,
+    accepted_at TEXT,
+    fallback_at TEXT,
+    ready_at TEXT,
+    picked_up_at TEXT,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_pickup_orders_status_seq
+    ON pickup_orders(status, ticket_seq DESC);
+  CREATE INDEX IF NOT EXISTS idx_pickup_orders_session
+    ON pickup_orders(owner_session_id, ticket_seq DESC);
+  CREATE INDEX IF NOT EXISTS idx_pickup_orders_card
+    ON pickup_orders(card_id)
+    WHERE card_id IS NOT NULL;
+`;
 
 export function initDatabase() {
   initialization ??= initialize().catch((error) => {
@@ -210,6 +246,9 @@ async function initialize(): Promise<{ recoveredRunningVersions: number; recover
         CREATE INDEX IF NOT EXISTS idx_companion_memory_jobs_scope
           ON companion_memory_jobs(session_id, doll_id, status, queued_at);
       `);
+    }
+    if (version < 15) {
+      await db.exec(PICKUP_ORDERS_SCHEMA_SQL);
     }
     await db.prepare(
       "INSERT INTO app_settings (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -451,6 +490,7 @@ async function migrateAndSeed(): Promise<void> {
       detail TEXT,
       created_at TEXT NOT NULL
     );
+    ${PICKUP_ORDERS_SCHEMA_SQL}
   `);
 
   // Safe idempotent schema migrations for pre-existing SQLite databases

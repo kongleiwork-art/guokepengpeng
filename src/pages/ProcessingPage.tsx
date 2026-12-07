@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight, PenTool, RefreshCw, XCircle } from 'lucide-react';
 import { MaterialPlanList } from '../components/MaterialPlanList';
+import { PickupOrderCard } from '../components/PickupOrderCard';
 import { api, ApiError, generateIdempotencyKey } from '../lib/api';
 import { startTaskPolling } from '../lib/taskPolling';
 import type { CardDetail } from '../lib/types';
@@ -234,6 +235,17 @@ export function ProcessingPage() {
             </div>
           )}
         </div>
+
+        {cardId && (
+          <PickupOrderCard
+            mode="processing"
+            cardId={cardId}
+            materials={card?.materialPlan ?? []}
+            customerName={card?.userNickname}
+            persona={card?.persona}
+            fabricChoice={card?.fabricChoice}
+          />
+        )}
 
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pt-4 border-t border-[#EAE2D6]">
           {isInFlight && activeVersion ? (

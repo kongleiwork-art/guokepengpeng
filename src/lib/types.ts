@@ -287,6 +287,49 @@ export interface OutputJob {
   finishedAt: string | null;
 }
 
+export type PickupOrderStatus = 'pending' | 'accepted' | 'manual_fallback' | 'ready' | 'picked_up';
+
+export interface PickupManualItem {
+  id: string;
+  label: string;
+  part: string;
+  amountText: string;
+  badge?: string;
+}
+
+export interface PickupOrder {
+  id: string;
+  ticketSeq: number;
+  ticketCode: string;
+  cardId: string | null;
+  customerName: string;
+  personaId: string;
+  personaMbti: string;
+  personaName: string;
+  hairColorLabel: string;
+  fabricChoiceLabel: string;
+  robotShellId: string;
+  robotShellLabel: string;
+  robotShellQty: string;
+  manualItems: PickupManualItem[];
+  status: PickupOrderStatus;
+  fallbackReason: string | null;
+  createdAt: string;
+  acceptedAt: string | null;
+  fallbackAt: string | null;
+  readyAt: string | null;
+  pickedUpAt: string | null;
+  updatedAt: string;
+}
+
+export interface PickupOrderCounts {
+  pending: number;
+  inProgress: number;
+  ready: number;
+  pickedUp: number;
+  total: number;
+}
+
 export interface RuntimeSettings {
   nfcPublicBaseUrl: string;
   nfcWriteScope: NfcWriteScope;
