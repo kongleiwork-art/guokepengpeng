@@ -20,6 +20,7 @@ import { WatercolorChatSkeleton } from '../components/WatercolorLoader';
 import { BreezeLeavesOverlay, DollVoiceButton, SoundwaveGlyph } from '../components/DollVoiceButton';
 import { ChatMemorySnapshot } from '../components/ChatMemorySnapshot';
 import { ChatMemoryBubblesLayer, useChatMemoryBubbles } from '../components/ChatMemoryBubbles';
+import { PickupOrderCard } from '../components/PickupOrderCard';
 import { haptic } from '../lib/haptics';
 import { speakDollLine, stopDollVoice } from '../lib/dollVoice';
 
@@ -546,6 +547,16 @@ export function DollChatPage() {
           <span>{copied ? '已复制固定链接' : '复制固定链接'}</span>
         </button>
       </div>
+
+      {/* Background Robot Pickup Live Strip (Non-Blocking) */}
+      {doll.isOwner && doll.cardId && (
+        <PickupOrderCard
+          mode="chat-banner"
+          cardId={doll.cardId}
+          materials={[]}
+          className="mb-2.5 mx-3 md:mx-0"
+        />
+      )}
 
       {/* Moss-Green Linen Stitched Workspace + Cotton Sticky-Note Messages */}
       <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-6 items-start">

@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   Bot,
   Check,
   CheckCircle2,
   Clock,
+  ExternalLink,
   Hand,
   Loader2,
   PackageCheck,
   RotateCcw,
   Ticket,
+  X,
 } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { haptic } from '../lib/haptics';
@@ -31,7 +34,7 @@ import {
 import type { AccessoryOption, PickupOrder, PickupOrderStatus } from '../lib/types';
 
 export interface PickupOrderCardProps {
-  mode: 'create' | 'card' | 'processing';
+  mode: 'create' | 'card' | 'processing' | 'chat-banner';
   cardId?: string | null;
   materials: AccessoryOption[];
   customerName?: string;
@@ -131,6 +134,7 @@ export function PickupOrderCard({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [pollReconnecting, setPollReconnecting] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
 
   const submittingRef = useRef(false);
   const prevStatusRef = useRef<PickupOrderStatus | null>(null);
@@ -434,9 +438,86 @@ export function PickupOrderCard({
     emitPickupOrderSync(syncScope, null);
   };
 
-  // Processing mode stays completely invisible when no pickup order exists.
-  if (mode === 'processing' && !order) {
+  // Processing and chat-banner modes stay completely invisible when no pickup order exists.
+  if ((mode === 'processing' || mode === 'chat-banner') && !order) {
     return null;
+  }
+
+  // Chat banner renders a slim non-blocking live strip above the chat workspace.
+  if (mode === 'chat-banner' && order) {
+    if (bannerDismissed || order.status === 'picked_up') {
+      return null;
+    }
+    const isBannerReady = order.status === 'ready';
+    const isBannerFallback = order.status === 'manual_fallback';
+    const bannerClass = isBannerReady
+      ? 'border-[#2A8A5C] bg-[#1D7A52] text-white shadow-sm'
+      : isBannerFallback
+        ? 'border-[#E5BE6E] bg-[#FEF4DC] text-[#7A440E]'
+        : 'border-[#C6DACB] bg-[#F5F9F6] text-[#23473C]';
+
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition-colors ${bannerClass} ${className}`}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
+              isBannerReady
+                ? 'bg-white/20 text-white'
+                : isBannerFallback
+                  ? 'bg-[#F8DFA8] text-[#6E3D0C]'
+                  : 'bg-[#E2EFE8] text-[#1E4739]'
+            }`}
+          >
+            {isBannerReady ? (
+              <PackageCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : isBannerFallback ? (
+              <Hand className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>取料号 {order.ticketCode}</span>
+          </span>
+          <span className="truncate font-medium">
+            {isBannerReady
+              ? '已备好 · 可随时前往取料台领取材料盘！'
+              : isBannerFallback
+                ? `已保留原号转为工坊人工备料（无需等待，可继续聊天）`
+                : `机械臂后台取料中「${order.robotShellLabel}」（无需等待，可直接聊天）`}
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {cleanCardId && (
+            <Link
+              to={`/card/${encodeURIComponent(cleanCardId)}`}
+              className={`inline-flex items-center gap-1 text-[11px] font-medium underline underline-offset-2 whitespace-nowrap ${
+                isBannerReady
+                  ? 'text-[#E7F8EF] hover:text-white'
+                  : isBannerFallback
+                    ? 'text-[#7A440E]'
+                    : 'text-[#3B6B5C]'
+              }`}
+            >
+              <span>作品与备料</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => setBannerDismissed(true)}
+            aria-label="收起取料提示"
+            className={`rounded-md p-1 transition-colors ${
+              isBannerReady ? 'hover:bg-white/15 text-white/90' : 'hover:bg-black/5 opacity-70'
+            }`}
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+    );
   }
 
   // Create / card mode renders nothing if there are no materials and no active order.
@@ -526,7 +607,7 @@ export function PickupOrderCard({
             )}
           </button>
           <p className="text-[11.5px] leading-relaxed text-[#6E5C50]">
-            提交后电脑取料台将立刻显示你的取料号，可与生图同时进行。
+            点下方「开始生成」时会自动异步派单给机械臂；也可先点此提前拿号。无需等待机械臂，定制完直接开聊。
           </p>
         </div>
       </section>
@@ -645,14 +726,14 @@ export function PickupOrderCard({
       {order.status === 'pending' && (
         <div className="rounded-xl border border-[#E7D4AE] bg-[#FFFBF2] px-3 py-2.5 text-xs leading-relaxed text-[#6E471E]">
           已提交到取料台 · 等待工作人员接单（请核对电脑屏幕上的{' '}
-          <strong className="font-mono font-bold text-[#382A22]">{order.ticketCode}</strong>）
+          <strong className="font-mono font-bold text-[#382A22]">{order.ticketCode}</strong>）。无需等待，可继续定制或直接聊天。
         </div>
       )}
 
       {order.status === 'accepted' && (
         <div className="rounded-xl border border-[#BBD8CB] bg-[#EFF8F4] px-3 py-2.5 text-xs leading-relaxed text-[#214D40]">
-          取料台已接单 · 机械臂正在夹取「
-          <strong className="font-semibold">{order.robotShellLabel}</strong>」
+          取料台已接单 · 机械臂正在后台夹取「
+          <strong className="font-semibold">{order.robotShellLabel}</strong>」，无需等待，可随时和娃娃聊天。
         </div>
       )}
 

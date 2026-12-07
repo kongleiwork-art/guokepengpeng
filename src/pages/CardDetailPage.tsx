@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -48,6 +48,7 @@ const EASE_STUDIO = [0.22, 1, 0.36, 1] as const;
 
 export function CardDetailPage() {
   const { cardId = '' } = useParams();
+  const navigate = useNavigate();
   const [card, setCard] = useState<CardDetail | null>(null);
   const [templates, setTemplates] = useState<FallbackTemplate[]>([]);
   const [jobs, setJobs] = useState<OutputJob[]>([]);
@@ -248,6 +249,62 @@ export function CardDetailPage() {
       });
     } catch (err) {
       const text = err instanceof ApiError ? `[${err.code}] ${err.message}` : '提交模拟出图失败';
+      setActionMsg({ kind: 'err', text });
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleInstantChat = async () => {
+    if (!card || actionBusy) return;
+    if (card.boundDoll) {
+      const query = card.boundDoll.nfcAlias
+        ? `?entry=nfc&alias=${encodeURIComponent(card.boundDoll.nfcAlias)}`
+        : '';
+      navigate(`/d/${card.boundDoll.id}/chat${query}`);
+      return;
+    }
+    if (!canBindSelected || !selectedVersionId) return;
+    const effectiveName = (
+      dollName.trim() ||
+      card.userNickname?.trim() ||
+      card.persona.name
+    ).slice(0, 32);
+    haptic('medium');
+    setActionBusy('bind');
+    setActionMsg(null);
+    try {
+      const targetNfcAlias = pendingNfcAlias || undefined;
+      let res: { dollId: string; nfcAlias?: string | null };
+      try {
+        res = await api.bindCard(
+          card.id,
+          selectedVersionId,
+          effectiveName,
+          `autobind_${card.id}_${selectedVersionId}`,
+          targetNfcAlias,
+        );
+      } catch (bindErr) {
+        if (targetNfcAlias && bindErr instanceof ApiError && bindErr.status === 409) {
+          res = await api.bindCard(
+            card.id,
+            selectedVersionId,
+            effectiveName,
+            `autobind_nonfc_${card.id}_${selectedVersionId}`,
+          );
+        } else {
+          throw bindErr;
+        }
+      }
+      if (res.nfcAlias) {
+        clearPendingNfcAlias();
+        setPendingNfcAliasState(null);
+      }
+      haptic('success');
+      const query = res.nfcAlias ? `?entry=nfc&alias=${encodeURIComponent(res.nfcAlias)}` : '';
+      navigate(`/d/${res.dollId}/chat${query}`);
+    } catch (err) {
+      const text = err instanceof ApiError ? `[${err.code}] ${err.message}` : '打开聊天失败';
       setActionMsg({ kind: 'err', text });
     } finally {
       setActionBusy(null);
@@ -459,7 +516,32 @@ export function CardDetailPage() {
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center gap-5 pt-1">
+                <div className="flex flex-wrap items-center gap-4 pt-1">
+                  {card.boundDoll ? (
+                    <Link
+                      to={`/d/${card.boundDoll.id}/chat${card.boundDoll.nfcAlias ? `?entry=nfc&alias=${encodeURIComponent(card.boundDoll.nfcAlias)}` : ''}`}
+                      className="group inline-flex items-center gap-2 px-4 py-2 text-xs font-medium btn-capsule-primary whitespace-nowrap"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-rotate-6" />
+                      <span>立刻和 {card.boundDoll.name} 开聊</span>
+                    </Link>
+                  ) : (
+                    canBindSelected && (
+                      <button
+                        type="button"
+                        onClick={() => void handleInstantChat()}
+                        disabled={actionBusy !== null}
+                        className="group inline-flex items-center gap-2 px-4 py-2 text-xs font-medium btn-capsule-primary whitespace-nowrap disabled:opacity-60"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-rotate-6" />
+                        <span>
+                          {actionBusy === 'bind'
+                            ? '正在进入聊天…'
+                            : `立刻和 ${dollName.trim() || card.userNickname || card.persona.name} 开聊`}
+                        </span>
+                      </button>
+                    )
+                  )}
                   {downloadHref && (
                     <a
                       href={downloadHref}

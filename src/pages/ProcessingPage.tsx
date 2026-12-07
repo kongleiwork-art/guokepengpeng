@@ -1,17 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight, PenTool, RefreshCw, XCircle } from 'lucide-react';
 import { MaterialPlanList } from '../components/MaterialPlanList';
 import { PickupOrderCard } from '../components/PickupOrderCard';
 import { api, ApiError, generateIdempotencyKey } from '../lib/api';
+import { clearPendingNfcAlias, getPendingNfcAlias } from '../lib/pendingNfc';
 import { startTaskPolling } from '../lib/taskPolling';
 import type { CardDetail } from '../lib/types';
 
 const STATUS_LABELS: Record<string, string> = {
   queued: '正在排队等待生成队列',
   running: '正在绘制专属果壳娃娃形象',
-  succeeded: '绘制完成，即将进入作品详情',
+  succeeded: '绘制完成，正在为你开启聊天',
   failed: '生成未能完成',
   cancelled: '已取消排队任务',
 };
@@ -30,6 +31,8 @@ export function ProcessingPage() {
   const [retryNotice, setRetryNotice] = useState<{ versionId: string; message: string } | null>(null);
   const [pollCycle, setPollCycle] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [enteringChat, setEnteringChat] = useState(false);
+  const autoBindStartedRef = useRef(false);
 
   useEffect(() => {
     if (!cardId) {
@@ -37,17 +40,70 @@ export function ProcessingPage() {
       return;
     }
 
+    autoBindStartedRef.current = false;
+    setEnteringChat(false);
     setError(null);
     setReconnecting(false);
-    let redirectTimer: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
     const stopPolling = startTaskPolling(async (signal) => {
       const detail = await api.getCard(cardId, signal);
-      if (signal.aborted) return false;
+      if (signal.aborted || cancelled) return false;
       setCard(detail);
       setReconnecting(false);
       const activeVer = detail.versions.find(v => v.id === detail.activeVersionId) ?? detail.versions.at(-1);
-      if (activeVer?.status === 'succeeded') {
-        redirectTimer = setTimeout(() => navigate(`/card/${cardId}`, { replace: true }), 500);
+      if (activeVer?.status === 'succeeded' && !autoBindStartedRef.current) {
+        autoBindStartedRef.current = true;
+        setEnteringChat(true);
+        void (async () => {
+          try {
+            if (detail.boundDoll?.id) {
+              if (!cancelled) {
+                navigate(`/d/${detail.boundDoll.id}/chat`, { replace: true });
+              }
+              return;
+            }
+            const dollName = (
+              detail.userNickname?.trim() ||
+              activeVer.suggestedName?.trim() ||
+              detail.persona.name
+            ).slice(0, 32);
+            const pendingNfc = getPendingNfcAlias() || undefined;
+            let bound: { dollId: string; nfcAlias?: string | null };
+            try {
+              bound = await api.bindCard(
+                cardId,
+                activeVer.id,
+                dollName,
+                `autobind_${cardId}`,
+                pendingNfc,
+              );
+            } catch (bindErr) {
+              if (pendingNfc && bindErr instanceof ApiError && bindErr.status === 409) {
+                bound = await api.bindCard(
+                  cardId,
+                  activeVer.id,
+                  dollName,
+                  `autobind_nonfc_${cardId}`,
+                );
+              } else {
+                throw bindErr;
+              }
+            }
+            if (bound.nfcAlias) {
+              clearPendingNfcAlias();
+            }
+            if (!cancelled) {
+              const query = bound.nfcAlias
+                ? `?entry=nfc&alias=${encodeURIComponent(bound.nfcAlias)}`
+                : '';
+              navigate(`/d/${bound.dollId}/chat${query}`, { replace: true });
+            }
+          } catch {
+            if (!cancelled) {
+              navigate(`/card/${cardId}`, { replace: true });
+            }
+          }
+        })();
       }
       return activeVer?.status === 'queued' || activeVer?.status === 'running';
     }, (err, retrying) => {
@@ -60,8 +116,8 @@ export function ProcessingPage() {
     }, 1000);
 
     return () => {
+      cancelled = true;
       stopPolling();
-      clearTimeout(redirectTimer);
       clearInterval(clock);
     };
   }, [cardId, navigate, pollCycle]);
@@ -161,12 +217,20 @@ export function ProcessingPage() {
             )}
           </div>
           <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#382A22]">
-            {materialMismatch ? '材料核对未通过' : activeVersion
-              ? STATUS_LABELS[activeVersion.status] || activeVersion.status
-              : '正在同步任务状态…'}
+            {enteringChat
+              ? '绘制完成，正在为你打开聊天室…'
+              : materialMismatch
+                ? '材料核对未通过'
+                : activeVersion
+                  ? STATUS_LABELS[activeVersion.status] || activeVersion.status
+                  : '正在同步任务状态…'}
           </h1>
           <p className="text-xs sm:text-sm text-[#6E5C50]">
-            {materialMismatch ? '这次的备料清单已保留。' : '刷新页面可以恢复当前任务的进度。'}
+            {enteringChat
+              ? '无需等待机械臂取料，备料进度会在聊天室上方同步提醒。'
+              : materialMismatch
+                ? '这次的备料清单已保留。'
+                : '机械臂已在后台同步备料，画完立即就能和你的娃娃聊天。'}
           </p>
           {reconnecting && <p role="status" className="text-xs text-[#875220]">连接暂时中断，正在重新查询原任务。</p>}
         </div>

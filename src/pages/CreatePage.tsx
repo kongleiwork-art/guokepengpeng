@@ -32,6 +32,8 @@ import { PersonaChatDialog } from '../components/PersonaChatDialog';
 import { haptic } from '../lib/haptics';
 import {
   clearDraftPickupRecord,
+  emitPickupOrderSync,
+  getOrCreateCardPickupKey,
   getSavedDraftPickupOrderId,
   saveCardPickupOrderId,
 } from '../lib/pickupStorage';
@@ -482,10 +484,34 @@ export function CreatePage() {
       const res = await api.createCard(formData, idemKeyRef.current);
       const pickupOrderId = activePickupOrderRef.current?.id ?? getSavedDraftPickupOrderId();
       if (pickupOrderId) {
-        await api.linkPickupOrderCard(pickupOrderId, res.cardId).catch(() => {});
         saveCardPickupOrderId(res.cardId, pickupOrderId);
         clearDraftPickupRecord();
         activePickupOrderRef.current = null;
+        void api
+          .linkPickupOrderCard(pickupOrderId, res.cardId)
+          .then(({ order }) => {
+            saveCardPickupOrderId(res.cardId, order.id);
+            emitPickupOrderSync(`card:${res.cardId}`, order);
+          })
+          .catch(() => {});
+      } else if (selectedMaterials.length > 0) {
+        const pickupKey = getOrCreateCardPickupKey(res.cardId);
+        void api
+          .createPickupOrder({
+            idempotencyKey: pickupKey,
+            cardId: res.cardId,
+            customerName: userNickname.trim() || undefined,
+            personaId: activePersona?.id,
+            personaMbti: activePersona?.mbti,
+            personaName: activePersona?.name,
+            materialIds: selectedMaterials.map((m) => m.id),
+            fabricChoice: selectedFabricChoice,
+          })
+          .then(({ order }) => {
+            saveCardPickupOrderId(res.cardId, order.id);
+            emitPickupOrderSync(`card:${res.cardId}`, order);
+          })
+          .catch(() => {});
       }
       navigate(`/create/processing?cardId=${encodeURIComponent(res.cardId)}`);
     } catch (err) {
