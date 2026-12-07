@@ -18,6 +18,14 @@
 | 执行 | Express 接收定制请求，Vercel Queues 异步调度生成。GPT Image 按所选实材参考图和配色出图。OpenAI 按备料清单复核画面的部件与材质，通过后保存为可选版本。 |
 | 绑定与续聊 | 选定生成版本后绑定娃娃并生成专属链接与二维码。OpenAI 提供流式角色对话并从新对话整理长期记忆。Turso 保存会话、任务和版本，私有 Vercel Blob 存储照片及作品图。 |
 
+## 硬件部分
+
+展台使用 AIRBOT P7 七自由度机械臂和 G2P 二指夹爪夹取娃娃的主体果壳。目前由工作人员在 Windows 工位电脑上发起抓取，电脑通过网线直连臂内的 RDK X5。装在机械臂末端的 RealSense 深度相机采集桌面深度图，X5 上的 ROS 2 程序先拟合桌面，再按尺寸和位置从高于桌面的物体中筛选果壳。
+
+实机测试中，夹爪从闭合逐级张开到 80 mm 后平稳闭合，机械臂也完成了短距离直线移动。首轮取放演示选用固定料盘中的一种果壳，还需复核手眼标定、验证实物夹持力和抓空判定，并确定可达的放置点。
+
+官网与工位的下一步联调从一条具体的备料记录开始，例如「半碗木橘壳 1 片」。计划由观众在手机上提交取料单，工位电脑按取料号接单。工作人员启动机械臂，确认果壳放入领取盘后，手机显示「可领取」。布料和绳材由现场人员按清单尺寸备齐。
+
 ## 成员贡献
 
 | 署名 | 分工与交付 |
@@ -67,5 +75,3 @@ npm run dev
 ```
 
 聊天、记忆整理、照片分析、成品验收和生图共用服务端 `OPENAI_API_KEY`。本地可在 `.env` 中设置 `CHAT_PROVIDER=mock` 和 `IMAGE_PROVIDER=mock` 使用示例服务。本地使用 SQLite 和文件存储。摄像头体验需要 HTTPS 或 localhost。[环境变量示例](https://github.com/kongleiwork-art/guokepengpeng/blob/main/.env.example) · [API 文档](https://github.com/kongleiwork-art/guokepengpeng/blob/main/docs/API.md)
-
-## 硬件部分
