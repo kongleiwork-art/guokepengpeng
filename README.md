@@ -18,6 +18,8 @@
 | 执行 | Express 接收定制请求，Vercel Queues 异步调度生成。GPT Image 按所选实材参考图和配色出图。OpenAI 按备料清单复核画面的部件与材质，通过后保存为可选版本。 |
 | 绑定与续聊 | 写有 `/nfc/{alias}` 短链的标签在首次绑定前打开激活页，绑定后直达角色对话。OpenAI 提供流式对话，Turso 按访客会话和娃娃分别保存聊天与记忆，私有 Vercel Blob 存储照片及作品图。访客可查看、更正或删除记忆，换设备时可在角色档案使用 6 位一次性口令续聊，口令 10 分钟内有效。 |
 
+[后续接入方案（飞书，需阅读权限）](https://acnt91qe8v0o.feishu.cn/docx/MzE5dofQnoutFNxPY1CcXz0nnZb)
+
 ## 硬件部分
 
 ### 机器狗迎宾与引导
